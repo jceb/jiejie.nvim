@@ -312,16 +312,20 @@ cc                      Commit currently edited change (or file under the
                         cursor and all its ancestors. With <bang>, ignore
                         immutability settings.
 
-                                                          *jiejie_ci* *jiejie_!ci*
-[!]ci                   Interactively split the change or file under the
-                        cursor (`jj split -i`) in a terminal split. With
-                        <bang>, ignore immutability settings.
-
                                                           *jiejie_cI* *jiejie_!cI*
 [!]cI                   Interactively split the change or file under the
                         cursor into parallel commits (`jj split -i --parallel`)
                         in a terminal split. With <bang>, ignore immutability
                         settings.
+
+                                                          *jiejie_ci* *jiejie_!ci*
+[!]ci                   Interactively split the change or file under the
+                        cursor (`jj split -i`) in a terminal split. With
+                        <bang>, ignore immutability settings.
+
+                                                          *jiejie_cn* *jiejie_!cn*
+[!]cN                   Create a new change branch base on one or multiple
+                        changes With <bang>, ignore immutability settings.
 
                                                           *jiejie_cn* *jiejie_!cn*
 [!]cn                   Create a new change branch after the change under the

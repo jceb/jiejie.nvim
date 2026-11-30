@@ -391,14 +391,27 @@ M.fns = {
   end,
 
   --- @param opts {with_action?: number, args?: string[]}
-  --- - with_action: 1 (default): new branch, 2: change before, 4: change inbetween
+  --- - with_action: 1 (default): new branch, 2: change before, 4: change inbetween, 8: user entry
   --- - args: Additional arguments
   --- @return fun(args?: WithArgs): boolean
   cn = function(opts)
     local lopts = opts or {}
     --- @param args WithArgs
     return helpers.search_change(function(args)
-      if lopts.with_action == 2 ^ 2 then
+      if lopts.with_action == 2 ^ 3 then
+        return helpers.with_target_change(function(_args)
+          vim.print()
+          api.change_new(args.ctx, {
+            force = _args.force,
+            changes = _args.dst_changes and _args.dst_changes or _args.dst_change and { _args.dst_change },
+            args = lopts.args,
+            on_exit = function()
+              vim.notify("Added new change inbetween " .. api.get_change_id(_args.src_change, true) .. " and its children", vim.log.levels.INFO)
+            end,
+          })
+          return true
+        end)(args)
+      elseif lopts.with_action == 2 ^ 2 then
         api.change_new(args.ctx, {
           force = args.force,
           before = { args.src_change },
@@ -1515,6 +1528,12 @@ M.nmaps = {
     fn = M.fns.cm({ with_action = 2 ^ 2, remote = false }),
     with_force = true,
     desc = "Merge @ with any bookmark",
+  },
+  {
+    key = "cN",
+    fn = M.fns.cn({ with_action = 2 ^ 3 }),
+    with_force = true,
+    desc = "New branch after any change",
   },
   {
     key = "cn",

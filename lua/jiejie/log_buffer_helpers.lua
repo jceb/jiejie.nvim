@@ -14,6 +14,7 @@ local M = {}
 --- @field pos_change? Change Change at position
 --- @field src_change? Change Source change
 --- @field dst_change? Change Destination change
+--- @field dst_changes? Change[] Destination changes
 --- @field file? ModifiedFile Modified file
 --- @field cur_file? ModifiedFile Modified file
 --- @field hunk? Hunk Hunk that has been found
@@ -173,7 +174,7 @@ function M.with_target_change(fn, opts)
     local change_prompt = lopts.default_target and lopts.default_target ~= "" and (" (" .. lopts.default_target .. ")")
       or (not lopts.default_target and " (@-)")
       or ""
-    vim.ui.input({ prompt = "Target change" .. change_prompt .. ": " }, function(target)
+    vim.ui.input({ prompt = "Target change(s)" .. change_prompt .. ": " }, function(target)
       if not target and not lopts.err_continue then
         if lopts.err_notify or lopts.err_notify == nil then
           vim.notify("Target change ID nil.", vim.log.levels.WARN)
@@ -187,7 +188,16 @@ function M.with_target_change(fn, opts)
         fn(largs)
       else
         -- TODO: verify existence of id before passing it on + generate a proper Change object
-        fn(vim.tbl_extend("force", largs, { [lopts.args_key or "dst_change"] = { id = target, id_short = target } }))
+        local targets = vim.split(target, " ", { trimempty = true })
+        local _opts = { [lopts.args_key or "dst_change"] = { id = target[1], id_short = target[1] } }
+        if #targets > 1 then
+          local dst_changes = {}
+          for _, t in ipairs(targets) do
+            table.insert(dst_changes, { id = t, id_short = t })
+          end
+          _opts["dst_changes"] = dst_changes
+        end
+        fn(vim.tbl_extend("force", largs, _opts))
       end
     end)
   end
