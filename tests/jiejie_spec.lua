@@ -146,6 +146,63 @@ describe("jiejie parse_change", function()
     eq(expected, result)
   end)
 
+  it("When parsing a change in a complex multi-column graph with wide spacing, the parser shall yield the correct status and id", function()
+    local result = require("jiejie.parsers").parse_change(
+      "◆   │  qmk	†‡src/pages/de/trainings/kubernetes.astro aktualisiert⌠⌡∫∬∮ immutable∴qmktnnnszvzxyrvuzlrsnumomtxzxnnz∵ test@localhost∶∷83acb7060334046bdba3e170a2184020e3336fb9∼∾1",
+      23
+    )
+    local expected = {
+      status = "◆",
+      id = "qmktnnnszvzxyrvuzlrsnumomtxzxnnz",
+      id_short = "qmk",
+      empty = false,
+      description_first_line = "src/pages/de/trainings/kubernetes.astro aktualisiert",
+      bookmarks = {},
+      tags = {},
+      git_head = false,
+      conflict = false,
+      immutable = true,
+      email = "test@localhost",
+      linenr = 23,
+      divergent = false,
+      commit_id = "83acb7060334046bdba3e170a2184020e3336fb9",
+      current_working_copy = false,
+      parents = 1,
+    }
+    eq(expected, result)
+  end)
+
+  it("When parsing a change in a graph with multiple trailing columns, the parser shall yield the correct status and id", function()
+    local result = require("jiejie.parsers").parse_change(
+      "◆ │ │  qxzu	†‡fix(kubernetes): correct typos⌠⌡∫∬∮ immutable∴qxzulopvowxuowpxlwutryqtmxuzmtxz∵ test@localhost∶∷b26cec969b3e8bd27ec719689d945ac3b3cae260∼∾1",
+      23
+    )
+    local expected = {
+      status = "◆",
+      id = "qxzulopvowxuowpxlwutryqtmxuzmtxz",
+      id_short = "qxzu",
+      empty = false,
+      description_first_line = "fix(kubernetes): correct typos",
+      bookmarks = {},
+      tags = {},
+      git_head = false,
+      conflict = false,
+      immutable = true,
+      email = "test@localhost",
+      linenr = 23,
+      divergent = false,
+      commit_id = "b26cec969b3e8bd27ec719689d945ac3b3cae260",
+      current_working_copy = false,
+      parents = 1,
+    }
+    eq(expected, result)
+  end)
+
+  it("When parsing a graph connector line without a change, the parser shall yield nil", function()
+    eq(nil, require("jiejie.parsers").parse_change("├─╮", 23))
+    eq(nil, require("jiejie.parsers").parse_change("│ ├─╮", 23))
+  end)
+
   --
 end)
 
@@ -178,6 +235,18 @@ describe("jiejie parse_evolog_change", function()
       id = "ts/1",
       id_short = "ts/1",
       -- commit_id = "d4674573",
+      email = "test@localhost",
+      linenr = 23,
+    }
+    eq(expected, result)
+  end)
+
+  it("When parsing an evolog change in a multi-column graph, the parser shall yield the correct status and id", function()
+    local result = require("jiejie.parsers").parse_evolog_change("◆   │  ts/1 test@localhost 2026-03-10 12:19:57 d4674573 (hidden)", 23)
+    local expected = {
+      status = "◆",
+      id = "ts/1",
+      id_short = "ts/1",
       email = "test@localhost",
       linenr = 23,
     }
@@ -413,6 +482,36 @@ describe("jiejie parse_filename", function()
     local expected = {
       modification = "C",
       filename = "lua/test/log_duff.lua",
+      linenr = 23,
+    }
+    eq(expected, result)
+  end)
+
+  it("When parsing a filename in a complex multi-column graph with wide spacing, the parser shall yield the filename", function()
+    local result = require("jiejie.parsers").parse_filename("│   │  M src/pages/de/trainings/kubernetes.astro", 23)
+    local expected = {
+      modification = "M",
+      filename = "src/pages/de/trainings/kubernetes.astro",
+      linenr = 23,
+    }
+    eq(expected, result)
+  end)
+
+  it("When parsing a filename after a merged graph branch, the parser shall yield the filename", function()
+    local result = require("jiejie.parsers").parse_filename("├─╯ │  M src/pages/trainings/kubernetes.astro", 23)
+    local expected = {
+      modification = "M",
+      filename = "src/pages/trainings/kubernetes.astro",
+      linenr = 23,
+    }
+    eq(expected, result)
+  end)
+
+  it("When parsing a filename with an elided graph marker, the parser shall yield the filename", function()
+    local result = require("jiejie.parsers").parse_filename("~  M src/pages/technology.astro", 23)
+    local expected = {
+      modification = "M",
+      filename = "src/pages/technology.astro",
       linenr = 23,
     }
     eq(expected, result)

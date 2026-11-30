@@ -10,7 +10,7 @@ local M = {}
 function M.parse_evolog_change(line, linenr)
   local match = vim.fn.matchlist(
     line,
-    [[^\%( \?[╭╮├┤╰─╯│] \?\)*\([@×◆○]\)\%( \?[╭╮├┤╰─╯│] \?\)*  \+\([a-z0-9]\+\%(\/[0-9]\+\)\?\) \([^ ]\+\) .*$]]
+    [[^[ ╭╮├┤╰─╯│┬┴┼~]*\([@×◆○]\)[ ╭╮├┤╰─╯│┬┴┼~]*  \+\([a-z0-9]\+\%(\/[0-9]\+\)\?\) \([^ ]\+\) .*$]]
   )
   if #match == 0 then
     return nil
@@ -47,7 +47,7 @@ end
 --- @return OperationChange?
 function M.parse_oplog_change(line, linenr)
   local match =
-    vim.fn.matchlist(line, [[^\%( \?[╭╮├┤╰─╯│] \?\)*\([@×◆○]\)\%( \?[╭╮├┤╰─╯│] \?\)*  \+\([a-z0-9]\+\) \([^ ]\+\) .*$]])
+    vim.fn.matchlist(line, [[^[ ╭╮├┤╰─╯│┬┴┼~]*\([@×◆○]\)[ ╭╮├┤╰─╯│┬┴┼~]*  \+\([a-z0-9]\+\) \([^ ]\+\) .*$]])
   if #match == 0 then
     return nil
   end
@@ -72,7 +72,7 @@ end
 function M.parse_change(line, linenr)
   local match = vim.fn.matchlist(
     line,
-    [[^\%( \?[╭╮├┤╰─╯│] \?\)*\([@×◆○]\)\%( \?[╭╮├┤╰─╯│] \?\)*  \+\([a-z]\+\)\%(??\)\?\t†\([^‡]*\)‡\([^⌠]*\)⌠\([^⌡]*\)⌡\([^∫]*\)∫\([^∬]*\)∬\([^∮]*\)\(∮.*\)$]]
+    [[^[ ╭╮├┤╰─╯│┬┴┼~]*\([@×◆○]\)[ ╭╮├┤╰─╯│┬┴┼~]*  \+\([a-z]\+\)\%(??\)\?\t†\([^‡]*\)‡\([^⌠]*\)⌠\([^⌡]*\)⌡\([^∫]*\)∫\([^∬]*\)∬\([^∮]*\)\(∮.*\)$]]
   )
   if #match == 0 then
     return nil
@@ -150,7 +150,7 @@ end
 --- @param linenr number Line number in log buffer that contains filename
 --- @return ModifiedFile?
 function M.parse_filename(line, linenr)
-  local match = vim.fn.matchlist(line, [[^[╭╮├┤╰─╯│]\%( \?[╭╮├┤╰─╯│] \?\)*  \+\([MADRC]\) \(.\+\)$]])
+  local match = vim.fn.matchlist(line, [[^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\([MADRC]\) \(.\+\)$]])
   if #match == 0 then
     return nil
   end

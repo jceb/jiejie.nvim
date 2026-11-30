@@ -27,7 +27,7 @@ hi def link jiejieLineOne Identifier
 
 syn match jiejieElided /^\~  .*$/
 
-syn region jiejieChangeSection start=/^\%( \?[╭╮├┤╰─╯│] \?\)*[@×◆○]\%( \?[╭╮├┤╰─╯│] \?\)*  \+/ end=/^\%(\%( \?[╭╮├┤╰─╯│] \?\)*[@×◆○]\)\@=/ fold
+syn region jiejieChangeSection start=/^[ ╭╮├┤╰─╯│┬┴┼~]*[@×◆○][ ╭╮├┤╰─╯│┬┴┼~]*  \+/ end=/^\%([ ╭╮├┤╰─╯│┬┴┼~]*[@×◆○][ ╭╮├┤╰─╯│┬┴┼~]*  \+\)\@=/ fold
 " syn match jiejieChangeGraph /\%( \?[╭╮├┤╰─╯│] \?\)*  \+/ contained nextgroup=jiejieOperationId,jiejieArgs skipwhite
 " syn match jiejieChangeGraphHead /^\%( \?[╭╮├┤╰─╯│] \?\)*/ contained containedin=jiejieChangeSection nextgroup=jiejieChangeStatusMutable,jiejieChangeStatusCurrent,jiejieChangeStatusConflict,jiejieChangeStatusImmutable
 " syn match jiejieChangeStatusMutable /○/ contained nextgroup=jiejieChangeGraph skipwhite
@@ -38,7 +38,7 @@ syn region jiejieChangeSection start=/^\%( \?[╭╮├┤╰─╯│] \?\)*[@�
 syn match jiejieArgs /^args: / nextgroup=jiejieArgument
 syn match jiejieArgument /.\+$/ contained
 
-syn match jiejieChange /^\%(\%( \?[╭╮├┤╰─╯│ ] \?\)*\|[@×◆○] \+\)\%([-+] \)\@=/ nextgroup=jiejieChangeDelete,jiejieChangeAdd containedin=jiejieChangeSection
+syn match jiejieChange /^\%([ ╭╮├┤╰─╯│┬┴┼~]*\|[@×◆○] \+\)\%([-+] \)\@=/ nextgroup=jiejieChangeDelete,jiejieChangeAdd containedin=jiejieChangeSection
 syn match jiejieChangeDelete /-/ contained nextgroup=jiejieChangeIdShort skipwhite
 syn match jiejieChangeAdd /+/ contained nextgroup=jiejieChangeIdShort skipwhite
 syn match jiejieChangeIdShort /[a-z0-9]\+\(\/[0-9]\+\)\?/ contained nextgroup=jiejieCommitId skipwhite
@@ -49,8 +49,8 @@ syn match jiejieChangeStatusConflict /(conflict)/ contained nextgroup=jiejieChan
 syn match jiejieChangeMessageEmpty /(no description set)/ contained
 syn match jiejieChangeMessage /.\+/ contained
 
-syn region jiejieFileSection start=/^[╭╮├┤╰─╯│ ]\%( \?[╭╮├┤╰─╯│] \?\)*  \+[MADRC] / end=/^\%(^[^ ]\)\@=/  containedin=jiejieChangeSection  fold
-syn match jiejieFileGraph /^[╭╮├┤╰─╯│ ]\%( \?[╭╮├┤╰─╯│] \?\)*  \+\%([MADRC] \)\@=/ contained containedin=jiejieFileSection nextgroup=jiejieFileModified,jiejieFileDeleted,jiejieFileAdded,jiejieFileRenamed,jiejieFileCopied
+syn region jiejieFileSection start=/^[ ╭╮├┤╰─╯│┬┴┼~]*  \+[MADRC] / end=/^\%(^[^ ]\)\@=/  containedin=jiejieChangeSection  fold
+syn match jiejieFileGraph /^[ ╭╮├┤╰─╯│┬┴┼~]*  \+\%([MADRC] \)\@=/ contained containedin=jiejieFileSection nextgroup=jiejieFileModified,jiejieFileDeleted,jiejieFileAdded,jiejieFileRenamed,jiejieFileCopied
 syn match jiejieFileModified /M/ contained nextgroup=jiejieFilename skipwhite
 syn match jiejieFileDeleted /D/ contained nextgroup=jiejieFilename skipwhite
 syn match jiejieFileAdded /A/ contained nextgroup=jiejieFilename skipwhite
