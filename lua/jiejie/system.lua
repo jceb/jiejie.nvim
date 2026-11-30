@@ -10,29 +10,56 @@ local M = {}
 --- - on_exit? fun(out: vim.SystemCompleted) Options to the CLI
 --- - error_on_failure? boolean Throws an error if command fails, default true
 --- - notify_on_failure? boolean Display an error message when a failure occurs, default false
---- @return table
+--- @return table?
 function M.exec(ctx, cmd, opts)
+  local context = require("jiejie.context")
+  if ctx and ctx.root and context.is_busy(ctx.root) then
+    context.notify_busy(ctx.root)
+    return nil
+  end
   local lopts = opts or {}
   local command = vim.list_extend({ cmd }, lopts.args or {})
-  local exec = vim.system(
+  local cmd_label = table.concat(command, " ")
+  context.set_busy(ctx, cmd_label)
+
+  local user_on_exit = lopts.on_exit
+  local wrapped_on_exit = user_on_exit
+      and function(out)
+        context.clear_busy(ctx)
+        user_on_exit(out)
+      end
+    or nil
+
+  local ok, exec = pcall(
+    vim.system,
     command,
     vim.tbl_extend("keep", {
       text = true,
       cwd = ctx.root,
       env = vim.tbl_extend("keep", { LANG = "C" }, lopts.sys_opts and lopts.sys_opts.env or {}),
     }, lopts.sys_opts or {}),
-    lopts.on_exit
+    wrapped_on_exit
   )
-  if lopts.on_exit then
+  if not ok then
+    context.clear_busy(ctx)
+    error(exec)
+  end
+  if user_on_exit then
     return exec
   end
-  local out = exec:wait()
+  local wait_ok, out = pcall(function()
+    return exec:wait()
+  end)
+  context.clear_busy(ctx)
+  if not wait_ok then
+    error(out)
+  end
   if out and out.code ~= 0 then
     if lopts.notify_on_failure then
       vim.notify((out.stdout or "") .. "\n" .. (out.stderr or ""), vim.log.levels.ERROR)
     end
     if not lopts.error_on_failure or lopts.error_on_failure then
-      error("Command failed with non-zero exit code: " .. out.code .. "\n\t" .. table.concat(command, " "))
+      error("Command failed with non-zero exit code: " .. out.code .. "\n\t" .. cmd_label)
     end
   end
   vim.schedule(function()
@@ -48,21 +75,30 @@ end
 --- - args? string[] List of CLI arguments
 --- - env? table<string, string> Extra environment variables
 --- - on_exit? fun(out: {code: integer}) Callback invoked when the terminal process exits
---- @return integer job_id
+--- @return integer? job_id
 function M.term(ctx, cmd, opts)
+  local context = require("jiejie.context")
+  if ctx and ctx.root and context.is_busy(ctx.root) then
+    context.notify_busy(ctx.root)
+    return nil
+  end
   local lopts = opts or {}
   local command = vim.list_extend({ cmd }, lopts.args or {})
+  local cmd_label = table.concat(command, " ")
+  context.set_busy(ctx, cmd_label)
+
   local prev_win = vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.cmd.split()
   local win = vim.api.nvim_get_current_win()
   vim.api.nvim_win_set_buf(win, buf)
   vim.bo[buf].bufhidden = "wipe"
-  local job_id = vim.fn.jobstart(command, {
+  local ok, job_id = pcall(vim.fn.jobstart, command, {
     term = true,
     cwd = ctx.root,
     env = lopts.env,
     on_exit = function(_, code, _)
+      context.clear_busy(ctx)
       vim.schedule(function()
         if code == 0 then
           if vim.api.nvim_win_is_valid(win) then
@@ -78,11 +114,12 @@ function M.term(ctx, cmd, opts)
       end)
     end,
   })
-  if job_id <= 0 then
+  if not ok or job_id <= 0 then
+    context.clear_busy(ctx)
     if vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
     end
-    error("Failed to start terminal command: " .. table.concat(command, " "))
+    error(not ok and job_id or ("Failed to start terminal command: " .. cmd_label))
   end
   vim.cmd.startinsert()
   return job_id

@@ -892,3 +892,80 @@ describe("jiejie parse_bookmark_or_tag", function()
 
   --
 end)
+
+describe("jiejie workspace busy lock", function()
+  --
+
+  it("Should prevent parallel commands per workspace, set busy on workspace log buffers, and allow other workspaces", function()
+    local context = require("jiejie.context")
+    local system = require("jiejie.system")
+    context.setup()
+
+    local ws_a = vim.fn.getcwd()
+    local ws_b = "/tmp"
+    local buf_a1 = vim.api.nvim_create_buf(false, true)
+    local buf_a2 = vim.api.nvim_create_buf(false, true)
+    local buf_b1 = vim.api.nvim_create_buf(false, true)
+    context.setup_buffer({ root = ws_a, buf = buf_a1 })
+    context.setup_buffer({ root = ws_a, buf = buf_a2 })
+    context.setup_buffer({ root = ws_b, buf = buf_b1 })
+
+    local orig_notify = vim.notify
+    local warnings = {}
+    vim.notify = function(msg, level)
+      if level == vim.log.levels.WARN then
+        table.insert(warnings, msg)
+      end
+    end
+
+    local done_a = false
+    local handle_a = system.exec({ root = ws_a, buf = buf_a1 }, "sleep", {
+      args = { "0.2" },
+      on_exit = function()
+        done_a = true
+      end,
+    })
+
+    eq(true, handle_a ~= nil)
+    eq(true, context.is_busy(ws_a))
+    eq(false, context.is_busy(ws_b))
+    if vim.fn.exists("+busy") == 1 then
+      eq(1, vim.bo[buf_a1].busy)
+      eq(1, vim.bo[buf_a2].busy)
+      eq(0, vim.bo[buf_b1].busy)
+    end
+
+    -- Parallel command in workspace A is ignored with a warning
+    local blocked = system.exec({ root = ws_a, buf = buf_a2 }, "echo", { args = { "ignored" } })
+    eq(nil, blocked)
+    vim.wait(100, function()
+      return #warnings > 0
+    end)
+    eq(1, #warnings)
+
+    -- Command in workspace B runs without interference
+    local res_b = system.exec({ root = ws_b, buf = buf_b1 }, "echo", { args = { "ok_b" } })
+    eq(0, res_b.code)
+    eq("ok_b", vim.trim(res_b.stdout))
+
+    -- Wait for workspace A command to finish
+    vim.wait(2000, function()
+      return done_a
+    end)
+    vim.wait(100, function()
+      return vim.fn.exists("+busy") == 0 or vim.bo[buf_a1].busy == 0
+    end)
+    eq(false, context.is_busy(ws_a))
+    if vim.fn.exists("+busy") == 1 then
+      eq(0, vim.bo[buf_a1].busy)
+      eq(0, vim.bo[buf_a2].busy)
+    end
+
+    vim.notify = orig_notify
+    vim.api.nvim_buf_delete(buf_a1, { force = true })
+    vim.api.nvim_buf_delete(buf_a2, { force = true })
+    vim.api.nvim_buf_delete(buf_b1, { force = true })
+  end)
+
+  --
+end)

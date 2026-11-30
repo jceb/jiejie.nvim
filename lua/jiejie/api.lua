@@ -50,6 +50,10 @@ local function start_dummy_editor(ctx, cmd, args, opts)
       end
     end,
   })
+  if not exec then
+    editor.delete()
+    return
+  end
   -- wait for a maximum of 50msec * 100 = 5 sec for the editor to start
   local i = 1
   timer.set_interval(50, function(t)
@@ -135,6 +139,9 @@ function M.get_adjacent_changes(ctx, change, opts)
   local cmd = "log"
   local args = { "-r", M.get_change_id(change) .. (lopts.children and "+" or "-"), "-T", log.template }
   local res = jujutsu.cli(ctx, cmd, { args = args })
+  if not res then
+    return {}
+  end
   local ancestors = {}
   local log_lines = vim.split(vim.trim(res.stdout), "\n")
   for _, line in ipairs(log_lines) do
@@ -588,6 +595,9 @@ function M.change_describe(ctx, change, opts)
   local cmd_log = "log"
   local args = { "--no-graph", "-r", M.get_change_id(change), "-T", "description" }
   local res = jujutsu.cli(ctx, cmd_log, { args = args })
+  if not res then
+    return false
+  end
   local data = vim.trim(res.stdout)
   local current_description = vim.split(data, "\n")
   -- edit description

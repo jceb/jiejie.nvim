@@ -137,6 +137,9 @@ function M.diff_show(ctx, file, change)
   local cmd = "diff"
   local args = { "--git", "-r", api.get_change_id(change), file.filename }
   local res = jujutsu.cli(ctx, cmd, { args = args, notify_on_failure = false, error_on_failure = false })
+  if not res then
+    return
+  end
   if res.code ~= 0 then
     vim.notify("Diff failed for " .. file.filename, vim.log.levels.WARN)
     return

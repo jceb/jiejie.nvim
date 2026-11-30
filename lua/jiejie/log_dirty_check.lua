@@ -27,7 +27,7 @@ function M.dirty_check()
   end
   local bufid = vim.api.nvim_get_current_buf()
   local ctx = context.get_context(vim.b.jiejie_root)
-  if not ctx then
+  if not ctx or context.is_busy(ctx.root) then
     return
   end
   ctx.buf = bufid -- work on the local buffer

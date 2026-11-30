@@ -76,7 +76,7 @@ M.load = function(ctx, callback)
       local res = jujutsu.cli(ctx, cmd_op, {
         args = { "log", "-n", "1", "--no-graph", "-T", 'id.short(4) ++ " " ++ user ++ " " ++ description' },
       })
-      if res.code == 0 then
+      if res and res.code == 0 then
         headers = vim.list_extend(headers, { buffer.create_header("Last operation", "so " .. vim.trim(res.stdout)) })
       end
       ctx.curpos = buffer.render(ctx, data, headers)

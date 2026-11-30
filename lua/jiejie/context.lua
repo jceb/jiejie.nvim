@@ -2,6 +2,97 @@ local jujutsu = require("jiejie.jujutsu")
 
 local M = {}
 
+local HAS_BUSY_OPT = vim.fn.exists("+busy") == 1
+
+--- Active command per workspace root (key: root path, value: command string)
+--- @type table<string, string>
+local BUSY = {}
+
+local function set_buf_busy(buf, busy)
+  if not HAS_BUSY_OPT then
+    return
+  end
+  if buf and vim.api.nvim_buf_is_valid(buf) then
+    if vim.version.ge(vim.version(), "0.13.0-dev") then
+      vim.bo[buf].busy = busy and 1 or 0
+    end
+  end
+end
+
+local function sync_workspace_busy(root)
+  if not root then
+    return
+  end
+  local apply = function()
+    local busy = BUSY[root] ~= nil
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].jiejie_root == root then
+        set_buf_busy(buf, busy)
+      end
+    end
+  end
+  if vim.in_fast_event() then
+    vim.schedule(apply)
+  else
+    apply()
+  end
+end
+
+--- Check whether a workspace currently has a running command
+--- @param root? string Workspace root
+--- @return boolean
+function M.is_busy(root)
+  return root ~= nil and BUSY[root] ~= nil
+end
+
+--- Return the active command description for a busy workspace, if any
+--- @param root? string Workspace root
+--- @return string?
+function M.get_busy(root)
+  if root then
+    return BUSY[root]
+  end
+end
+
+--- Mark a workspace as busy and update the 'busy' option on all its log buffers
+--- @param ctx Context Context
+--- @param cmd string Command description
+function M.set_busy(ctx, cmd)
+  if not ctx or not ctx.root then
+    return
+  end
+  BUSY[ctx.root] = cmd or "jj"
+  sync_workspace_busy(ctx.root)
+end
+
+--- Clear the busy state for a workspace and update the 'busy' option on all its log buffers
+--- @param ctx Context Context
+function M.clear_busy(ctx)
+  if not ctx or not ctx.root then
+    return
+  end
+  BUSY[ctx.root] = nil
+  sync_workspace_busy(ctx.root)
+end
+
+--- Sync the 'busy' option for a single buffer based on its workspace state
+--- @param buf number Buffer ID
+--- @param root? string Workspace root
+function M.sync_busy(buf, root)
+  set_buf_busy(buf, M.is_busy(root))
+end
+
+--- Notify the user that a command is already running in the workspace
+--- @param root? string Workspace root
+function M.notify_busy(root)
+  local active = M.get_busy(root)
+  local msg = active and ("Another jj command is already running in this workspace (" .. active .. "). Ignoring command.")
+    or "Another jj command is already running in this workspace. Ignoring command."
+  vim.schedule(function()
+    vim.notify(msg, vim.log.levels.WARN)
+  end)
+end
+
 -- Each repository can have its own log buffer - one repository
 -- Key: Absolute path to the repository
 -- Value:
@@ -43,13 +134,24 @@ end
 --- @param ctx Context context
 --- @return Context
 function M.setup_buffer(ctx)
-  vim.b.jiejie_root = ctx.root
+  local buf = ctx.buf or vim.api.nvim_get_current_buf()
+  vim.b[buf].jiejie_root = ctx.root
+  M.sync_busy(buf, ctx.root)
+  local group = vim.api.nvim_create_augroup("JiejieBusy_" .. buf, { clear = true })
+  vim.api.nvim_create_autocmd("BufEnter", {
+    group = group,
+    buffer = buf,
+    callback = function(ev)
+      M.sync_busy(ev.buf, vim.b[ev.buf].jiejie_root)
+    end,
+  })
   return ctx
 end
 
 --- Configure context
 function M.setup()
   vim.g.jiejie_contexts = {}
+  BUSY = {}
 end
 
 return M
