@@ -134,15 +134,13 @@ function M.focus(ctx, opts)
   else
     vim.cmd.sp(filename)
   end
+  local log_buffer = require("jiejie.log_buffer")
   if lopts.buffer_type == M.BUFFER_TYPE.OPLOG then
-    local oplog_buffer = require("jiejie.oplog_buffer")
-    oplog_buffer.setup_buffer(ctx)
+    log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.OPLOG)
   elseif lopts.buffer_type == M.BUFFER_TYPE.EVOLOG then
-    local evolog_buffer = require("jiejie.evolog_buffer")
-    evolog_buffer.setup_buffer(ctx)
+    log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.OPLOG)
   else
-    local log_buffer = require("jiejie.log_buffer")
-    log_buffer.setup_buffer(ctx)
+    log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.LOG)
   end
   return ctx
 end

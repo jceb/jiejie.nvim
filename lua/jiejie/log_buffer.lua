@@ -1,4 +1,5 @@
 local api = require("jiejie.api")
+local buffer = require("jiejie.buffer")
 local helpers = require("jiejie.log_buffer_helpers")
 
 --- Opeations that manipulate the log buffer
@@ -6,8 +7,9 @@ local M = {}
 
 --- Setup log buffer
 --- @param ctx Context context
+--- @param _type JiejieBufferType Buffer type
 --- @return Context
-function M.setup_buffer(ctx)
+function M.setup_buffer(ctx, _type)
   local winid = nil
   local tmp_winid = vim.api.nvim_get_current_win()
   local bufid = vim.api.nvim_win_get_buf(tmp_winid)
@@ -33,7 +35,7 @@ function M.setup_buffer(ctx)
   vim.bo[ctx.buf].readonly = true
   vim.bo[ctx.buf].modifiable = false
   vim.bo[ctx.buf].bufhidden = "delete"
-  vim.bo[ctx.buf].filetype = "jiejie"
+  vim.bo[ctx.buf].filetype = _type == buffer.BUFFER_TYPE.OPLOG and "jiejie_oplog" or _type == buffer.BUFFER_TYPE.EVOLOG and "jiejie_evolog" or "jiejie"
   vim.bo[ctx.buf].softtabstop = 4
   vim.bo[ctx.buf].tabstop = 4
   vim.bo[ctx.buf].undolevels = -1
@@ -44,6 +46,7 @@ function M.setup_buffer(ctx)
   vim.wo[winid][0].relativenumber = false
   if vim.version.ge(vim.version(), "0.13.0-dev") then
     vim.wo[winid][0].winpinned = true
+    vim.wo[winid][0].winbar = "Workspace: " .. ctx.root
   end
   vim.wo[winid][0].conceallevel = 2
   vim.wo[winid][0].concealcursor = "nvic"
@@ -56,7 +59,11 @@ function M.setup_buffer(ctx)
     -- disable keys that would cause a modification of the buffer
     vim.keymap.set("", key, "<Nop>", { buffer = true })
   end
-  local mappings = require("jiejie.log_buffer_mappings")
+  local mappings = require(
+    _type == buffer.BUFFER_TYPE.OPLOG and "jiejie.oplog_buffer_mappings"
+      or _type == buffer.BUFFER_TYPE.EVOLOG and "jiejie.evolog_buffer_mappings"
+      or "jiejie.log_buffer_mappings"
+  )
   --- @param fn fun(args?: WithArgs): boolean Callback function
   --- @param opts? WithOpts Options
   local with_root_context = function(fn, opts)
@@ -76,9 +83,11 @@ function M.setup_buffer(ctx)
       end
     end
   end
-  require("jiejie.log_diff").setup_buffer(ctx)
-  require("jiejie.log_dirty_check").setup_buffer(ctx)
-  require("jiejie.log_view").setup_buffer(ctx)
+  if _type == buffer.BUFFER_TYPE.LOG then
+    require("jiejie.log_diff").setup_buffer(ctx)
+    require("jiejie.log_dirty_check").setup_buffer(ctx)
+    require("jiejie.log_view").setup_buffer(ctx)
+  end
   require("jiejie.context").setup_buffer(ctx)
   return ctx
 end
