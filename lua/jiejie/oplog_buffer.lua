@@ -42,6 +42,9 @@ function M.setup_buffer(ctx)
   vim.wo[winid][0].foldmethod = "syntax"
   vim.wo[winid][0].foldtext = "v:folddashes.substitute(substitute(getline(v:foldstart),'⌠.*','','g'), '[†‡]', '', 'g')"
   vim.wo[winid][0].relativenumber = false
+  if vim.version.ge(vim.version(), "0.13.0-dev") then
+    vim.wo[winid][0].winpinned = true
+  end
   vim.wo[winid][0].conceallevel = 2
   vim.wo[winid][0].concealcursor = "nvic"
   vim.wo[winid][0].listchars = "tab:  "
