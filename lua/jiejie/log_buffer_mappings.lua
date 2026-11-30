@@ -2062,6 +2062,15 @@ M.nmaps = {
     desc = "Reload log",
   },
   {
+    key = "U",
+    --- @type fun(args?: WithArgs): boolean Callback function
+    fn = function(args)
+      api.cli(args.ctx, "workspace", { args = { "update-stale" } })
+      return true
+    end,
+    desc = "Update stale working copy",
+  },
+  {
     key = "<C-a>",
     fn = M.fns.ctrl_a(),
     desc = "Show more revisions",

@@ -137,6 +137,7 @@ reference.
 | `[[` / `]]`        | Prev / next section                              |
 | `<C-a>` / `<C-x>`  | Show more / fewer revisions                      |
 | `R`                | Reload log                                       |
+| `U`                | Update stale working copy                        |
 | `q` / `gq`         | Close log window / close preview                 |
 | `.` / `!!`         | Pre-populate `:` or `:!` command with file       |
 | `yy` / `yc` / `yC` | Copy message or filename / change ID / commit ID |

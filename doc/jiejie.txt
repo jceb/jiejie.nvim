@@ -647,6 +647,10 @@ gq                      Close the preview window.
                                                                       *jiejie_R*
 R                       Reload log.
 
+                                                                      *jiejie_U*
+U                       Update a stale working copy (`jj workspace
+                        update-stale`).
+
                                                                      *jiejie_yy*
 yy                      Copy commit message or file name under the cursor.
 
