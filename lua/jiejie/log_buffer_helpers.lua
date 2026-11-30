@@ -160,8 +160,8 @@ end
 
 --- Request a target change ID
 --- @param fn fun(args?: WithArgs): boolean Callback function
---- @param opts? WithOpts | {defualt_target?: string} Options
---- - defualt_target Default target change
+--- @param opts? WithOpts | {default_target?: string} Options
+--- - default_target Default target change
 --- @return function
 function M.with_target_change(fn, opts)
   --- @param args? WithArgs Arguments
@@ -170,8 +170,8 @@ function M.with_target_change(fn, opts)
     local largs = args or {}
     local lopts = opts or {}
     assert(largs.ctx, "Context not provided: ctx")
-    local change_prompt = lopts.defualt_target and lopts.defualt_target ~= "" and (" (" .. lopts.defualt_target .. ")")
-      or (not lopts.defualt_target and " (@-)")
+    local change_prompt = lopts.default_target and lopts.default_target ~= "" and (" (" .. lopts.default_target .. ")")
+      or (not lopts.default_target and " (@-)")
       or ""
     vim.ui.input({ prompt = "Target change" .. change_prompt .. ": " }, function(target)
       if not target and not lopts.err_continue then
@@ -180,8 +180,8 @@ function M.with_target_change(fn, opts)
         end
         return
       end
-      if lopts.defualt_target and (not target or target == "") then
-        target = lopts.defualt_target
+      if lopts.default_target and (not target or target == "") then
+        target = lopts.default_target
       end
       if not target or target == "" then
         fn(largs)
