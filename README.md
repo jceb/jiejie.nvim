@@ -259,6 +259,7 @@ See [ROADMAP.md](./ROADMAP.md).
 - [Jujutsu documentation](https://docs.jj-vcs.dev/latest/)
 - [Jujutsu Wiki — Vim & Neovim integration](https://github.com/jj-vcs/jj/wiki/Vim,-Neovim)
 - [Jujutsu Tutorial by Steve Klabnik](https://steveklabnik.github.io/jujutsu-tutorial/)
+- [Jujutsu for Everyone](https://jj-for-everyone.github.io/)
 - Introductions & talks:
   - [Git Merge 2024 intro](https://www.youtube.com/watch?app=desktop&v=LV0JzI8IcCY)
     by Martin von Zweigbergk
