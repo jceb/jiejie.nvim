@@ -445,10 +445,50 @@ function M.change_commit(ctx, opts)
   })
 end
 
---- Squash changes
+--- Split change interactively in a terminal
 --- @param ctx Context context
 --- @param src_change Change Source change
 --- @param opts? {dst_change?: Change, files?: string[], force?: boolean} Options
+--- - dst_change Destination change
+--- - files List of file names relative to the root of the repository
+--- - force Edit immutable change
+function M.change_split(ctx, src_change, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(src_change, "Change not provided: src_change")
+  local lopts = opts or {}
+  local args = vim.list_extend({ "-i", "-r", M.get_change_id(src_change) }, lopts.files or {})
+  if notify_immutable(src_change, { force = lopts.force }) then
+    return
+  end
+  local dst = "it's parent"
+  if lopts.dst_change then
+    args = vim.list_extend(args, { "-A", M.get_change_id(lopts.dst_change) })
+    dst = M.get_change_id(lopts.dst_change, true)
+    local children = M.get_adjacent_changes(ctx, lopts.dst_change, { children = true })
+    for _, child in ipairs(children) do
+      args = vim.list_extend(args, { "-B", M.get_change_id(child) })
+    end
+  end
+  local cmd = "split"
+  jujutsu.term(ctx, cmd, {
+    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    on_exit = M.reload_or_error(
+      ctx,
+      table.concat(vim.list_extend({ cmd }, args), " "),
+      vim.tbl_extend("force", lopts, {
+        on_exit = function()
+          vim.notify("Split change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+        end,
+      })
+    ),
+  })
+end
+
+--- Squash changes
+--- @param ctx Context context
+--- @param src_change Change Source change
+--- @param opts? {dst_change?: Change, files?: string[], interactive?: boolean, force?: boolean} Options
+--- - interactive Start interactive commit
 --- - dst_change Destination change
 --- - files List of file names relative to the root of the repository
 --- - force Edit immutable change
@@ -460,24 +500,42 @@ function M.change_squash(ctx, src_change, opts)
   if notify_immutable(src_change, { force = lopts.force }) then
     return
   end
+  if lopts.interactive then
+    table.insert(args, "-i")
+  end
   local dst = "it's parent"
   if lopts.dst_change then
     args = vim.list_extend(args, { "-t", M.get_change_id(lopts.dst_change) })
     dst = M.get_change_id(lopts.dst_change, true)
   end
   local cmd = "squash"
-  start_dummy_editor(ctx, cmd, args, {
-    force = lopts.force,
-    on_exit = M.reload_or_error(
-      ctx,
-      table.concat(vim.list_extend({ cmd }, args), " "),
-      vim.tbl_extend("force", lopts, {
-        on_exit = function()
-          vim.notify("Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
-        end,
-      })
-    ),
-  })
+  if lopts.interactive then
+    jujutsu.term(ctx, cmd, {
+      args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+      on_exit = M.reload_or_error(
+        ctx,
+        table.concat(vim.list_extend({ cmd }, args), " "),
+        vim.tbl_extend("force", lopts, {
+          on_exit = function()
+            vim.notify("Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+          end,
+        })
+      ),
+    })
+  else
+    start_dummy_editor(ctx, cmd, args, {
+      force = lopts.force,
+      on_exit = M.reload_or_error(
+        ctx,
+        table.concat(vim.list_extend({ cmd }, args), " "),
+        vim.tbl_extend("force", lopts, {
+          on_exit = function()
+            vim.notify("Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+          end,
+        })
+      ),
+    })
+  end
 end
 
 --- Edit change
@@ -535,7 +593,10 @@ function M.change_describe(ctx, change, opts)
   -- edit description
   if lopts.firstline then
     vim.schedule(function()
-      vim.ui.input({ prompt = "Describe change (" .. M.get_change_id(change, true) .. "): ", default = current_description[1] }, function(input)
+      vim.ui.input({
+        prompt = "Describe change (" .. M.get_change_id(change, true) .. "): ",
+        default = current_description[1],
+      }, function(input)
         if input == nil then
           return
         end

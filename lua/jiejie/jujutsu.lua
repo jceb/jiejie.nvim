@@ -49,6 +49,17 @@ function M.cli(ctx, cmd, opts)
   return system.exec(ctx, "jj", lopts)
 end
 
+--- Execute an interactive jj CLI command in a terminal split
+--- @param ctx Context Context
+--- @param cmd string Sub command
+--- @param opts? {args?: string[], env?: table<string, string>, on_exit?: fun(out: {code: integer})} Options
+--- @return integer
+function M.term(ctx, cmd, opts)
+  local lopts = opts or {}
+  lopts.args = vim.list_extend({ cmd }, lopts.args or {})
+  return system.term(ctx, "jj", lopts)
+end
+
 --- @class Editor
 --- @field script string Path to dummy editor script
 --- @field delete function Delete editor script and all other related files

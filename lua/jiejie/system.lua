@@ -41,4 +41,51 @@ function M.exec(ctx, cmd, opts)
   return out
 end
 
+--- Execute an interactive command in a new terminal split
+--- @param ctx Context Context
+--- @param cmd string Command
+--- @param opts? {args?: string[], env?: table<string, string>, on_exit?: fun(out: {code: integer})} Options
+--- - args? string[] List of CLI arguments
+--- - env? table<string, string> Extra environment variables
+--- - on_exit? fun(out: {code: integer}) Callback invoked when the terminal process exits
+--- @return integer job_id
+function M.term(ctx, cmd, opts)
+  local lopts = opts or {}
+  local command = vim.list_extend({ cmd }, lopts.args or {})
+  local prev_win = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.cmd.split()
+  local win = vim.api.nvim_get_current_win()
+  vim.api.nvim_win_set_buf(win, buf)
+  vim.bo[buf].bufhidden = "wipe"
+  local job_id = vim.fn.jobstart(command, {
+    term = true,
+    cwd = ctx.root,
+    env = lopts.env,
+    on_exit = function(_, code, _)
+      vim.schedule(function()
+        if code == 0 then
+          if vim.api.nvim_win_is_valid(win) then
+            vim.api.nvim_win_close(win, true)
+          end
+          if vim.api.nvim_win_is_valid(prev_win) then
+            vim.api.nvim_set_current_win(prev_win)
+          end
+        end
+        if lopts.on_exit then
+          lopts.on_exit({ code = code })
+        end
+      end)
+    end,
+  })
+  if job_id <= 0 then
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+    error("Failed to start terminal command: " .. table.concat(command, " "))
+  end
+  vim.cmd.startinsert()
+  return job_id
+end
+
 return M

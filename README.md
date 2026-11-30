@@ -155,23 +155,24 @@ reference.
 
 ### Changes & Commits
 
-| Key                            | Action                                                      |
-| ------------------------------ | ----------------------------------------------------------- |
-| `cc`                           | Commit change or file                                       |
-| `[!]ce` / `[!]cd`              | Edit description / edit first line                          |
-| `[!]a` / `[!]A`                | Append change after cursor (`A`: `--no-edit`)               |
-| `[!]i` / `[!]I`                | Insert change before cursor (`I`: `--no-edit`)              |
-| `[!]cn`                        | New branch after change                                     |
-| `[!]cm` / `[!]cM` / `[!]crB`   | Merge `@` with change / any change / any bookmark           |
-| `[!]cs` / `[!]cS`              | Squash into parent or change / into any change              |
-| `[!]cpp` / `[!]cpP`            | Duplicate `@` onto change / onto any change                 |
-| `[!]cpm` / `[!]cpM` / `[!]cpt` | Duplicate `@` onto branch bookmark / any bookmark / any tag |
-| `cR`                           | Revert change                                               |
-| `[!]X`                         | Abandon change or restore file                              |
-| `[!]x`                         | Untrack file (`!x` to track)                                |
-| `u` / `<C-r>`                  | Undo / redo operation                                       |
-| `c<Space>` / `s<Space>`        | Pre-populate `:Jj commit` / `:Jj squash`                    |
-| `c?`                           | Commit help                                                 |
+| Key                                   | Action                                                         |
+| ------------------------------------- | -------------------------------------------------------------- |
+| `cc`                                  | Commit change or file                                          |
+| `[!]ce` / `[!]cd`                     | Edit description / edit first line                             |
+| `[!]a` / `[!]A`                       | Append change after cursor (`A`: `--no-edit`)                  |
+| `[!]i` / `[!]I`                       | Insert change before cursor (`I`: `--no-edit`)                 |
+| `[!]cn`                               | New branch after change                                        |
+| `[!]cm` / `[!]cM` / `[!]crB`          | Merge `@` with change / any change / any bookmark              |
+| `[!]cs` / `[!]cS` / `[!]ci` / `[!]cI` | Squash (interactively) into parent or change / into any change |
+| `[!]cl` / `[!]cL`                     | Split change or file interactively / onto any change           |
+| `[!]cpp` / `[!]cpP`                   | Duplicate `@` onto change / onto any change                    |
+| `[!]cpm` / `[!]cpM` / `[!]cpt`        | Duplicate `@` onto branch bookmark / any bookmark / any tag    |
+| `cR`                                  | Revert change                                                  |
+| `[!]X`                                | Abandon change or restore file                                 |
+| `[!]x`                                | Untrack file (`!x` to track)                                   |
+| `u` / `<C-r>`                         | Undo / redo operation                                          |
+| `c<Space>` / `s<Space>`               | Pre-populate `:Jj commit` / `:Jj squash`                       |
+| `c?`                                  | Commit help                                                    |
 
 ### Rebasing
 

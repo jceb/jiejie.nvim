@@ -115,7 +115,12 @@ M.fns = {
             linenr_offset = linenr_offset,
             err_continue = true,
           }),
-          { search_downwards = lopts.search_downwards, linenr_offset = linenr_offset, skip_past_change = true, err_continue = true }
+          {
+            search_downwards = lopts.search_downwards,
+            linenr_offset = linenr_offset,
+            skip_past_change = true,
+            err_continue = true,
+          }
         ),
         { args_key = "cur_change", err_continue = true }
       ),
@@ -282,7 +287,10 @@ M.fns = {
             end,
           })
           return true
-        end, { prompt = "Enter new name for bookmark " .. args.bookmark.name .. ": " })({ ctx = args.ctx, args_key = "bookmark" })
+        end, { prompt = "Enter new name for bookmark " .. args.bookmark.name .. ": " })({
+          ctx = args.ctx,
+          args_key = "bookmark",
+        })
       elseif lopts.with_action == 2 ^ 3 then
         api.cli(args.ctx, "bookmark", {
           args = { "delete", args.bookmark.name },
@@ -1328,28 +1336,167 @@ M.nmaps = {
     desc = "Copy message or filename",
   },
   {
-    key = { "A", "cA" },
+    key = "A",
     fn = M.fns.cn({ with_action = 2 ^ 1, args = { "--no-edit" } }),
     with_force = true,
     desc = "Append change (no-edit)",
   },
   {
-    key = { "a", "ca" },
+    key = "a",
     fn = M.fns.cn({ with_action = 2 ^ 1 }),
     with_force = true,
     desc = "Append change",
   },
   {
-    key = { "I", "cI" },
+    key = "I",
     fn = M.fns.cn({ with_action = 2 ^ 2, args = { "--no-edit" } }),
     with_force = true,
     desc = "Insert change before (no-edit)",
   },
   {
-    key = { "i", "ci" },
+    key = "i",
     fn = M.fns.cn({ with_action = 2 ^ 2 }),
     with_force = true,
     desc = "Insert change before",
+  },
+  {
+    key = "cI",
+    fn = helpers.search_file(
+      helpers.search_change(helpers.with_target_change(function(args)
+        api.change_squash(args.ctx, args.src_change, {
+          dst_change = args.dst_change,
+          files = { args.file and args.file.filename or nil },
+          interactive = true,
+          force = args.force,
+        })
+        return true
+      end, { err_notify = false })),
+      { err_notify = false, err_continue = true }
+    ),
+    with_force = true,
+    desc = "Split into any change",
+  },
+  {
+    key = "ci",
+    fn = helpers.search_file(
+      helpers.search_change(function(args)
+        local src_change, dst_change
+        if not args.src_change.current_working_copy then
+          src_change = api.construct_dummy_change("@")
+          dst_change = args.src_change
+        else
+          src_change = args.src_change
+        end
+        local action = function(_dst_change)
+          api.change_squash(
+            args.ctx,
+            ---@diagnostic disable-next-line: param-type-mismatch src_change is always set
+            src_change,
+            {
+              files = { args.file and args.file.filename or nil },
+              dst_change = _dst_change,
+              interactive = true,
+              force = args.force,
+            }
+          )
+        end
+        if not dst_change then
+          local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
+          if #ancestors > 1 then
+            vim.ui.select(ancestors, {
+              prompt = "Select ancestor",
+              format_item = function(change)
+                return api.get_change_id(change, true) .. (change.description_first_line or "")
+              end,
+            }, function(change, _)
+              if not change then
+                return vim.notify("Selection failed", vim.log.levels.WARN)
+              end
+              action(change)
+            end)
+          elseif #ancestors > 0 then
+            action(ancestors[1])
+          else
+            vim.notify("No ancestors found", vim.log.levels.ERROR)
+          end
+        else
+          action(dst_change)
+        end
+        return true
+      end),
+      { err_notify = true, err_continue = true }
+    ),
+    with_force = true,
+    desc = "Split into parent or change interactively",
+  },
+  {
+    key = "cL",
+    fn = helpers.search_file(
+      helpers.search_change(helpers.with_target_change(function(args)
+        api.change_split(args.ctx, args.src_change, {
+          dst_change = args.dst_change,
+          files = { args.file and args.file.filename or nil },
+          parallel = false,
+          force = args.force,
+        })
+        return true
+      end, { err_notify = false })),
+      { err_notify = false, err_continue = true }
+    ),
+    with_force = true,
+    desc = "Split onto any change interactively",
+  },
+  {
+    key = "cl",
+    fn = helpers.search_file(
+      helpers.search_change(function(args)
+        local src_change, dst_change
+        if not args.src_change.current_working_copy then
+          src_change = api.construct_dummy_change("@")
+          dst_change = args.src_change
+        else
+          src_change = args.src_change
+        end
+        local action = function(_dst_change)
+          api.change_split(
+            args.ctx,
+            ---@diagnostic disable-next-line: param-type-mismatch src_change is always set
+            src_change,
+            {
+              files = { args.file and args.file.filename or nil },
+              dst_change = _dst_change,
+              force = args.force,
+            }
+          )
+        end
+        if not dst_change then
+          local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
+          if #ancestors > 1 then
+            vim.ui.select(ancestors, {
+              prompt = "Select ancestor",
+              format_item = function(change)
+                return api.get_change_id(change, true) .. (change.description_first_line or "")
+              end,
+            }, function(change, _)
+              if not change then
+                return vim.notify("Selection failed", vim.log.levels.WARN)
+              end
+              action(change)
+            end)
+          elseif #ancestors > 0 then
+            action(ancestors[1])
+          else
+            vim.notify("No ancestors found", vim.log.levels.ERROR)
+          end
+        else
+          action(dst_change)
+        end
+        return true
+      end),
+      { err_notify = true, err_continue = true }
+    ),
+    with_force = true,
+    desc = "Split onto change interactively",
   },
   {
     key = { "cM", "crR" },
@@ -1396,7 +1543,11 @@ M.nmaps = {
     key = "cS",
     fn = helpers.search_file(
       helpers.search_change(helpers.with_target_change(function(args)
-        api.change_squash(args.ctx, args.src_change, { dst_change = args.dst_change, files = { args.file and args.file.filename or nil }, force = args.force })
+        api.change_squash(args.ctx, args.src_change, {
+          dst_change = args.dst_change,
+          files = { args.file and args.file.filename or nil },
+          force = args.force,
+        })
         return true
       end, { err_notify = false })),
       { err_notify = false, err_continue = true }
@@ -1420,7 +1571,11 @@ M.nmaps = {
             args.ctx,
             ---@diagnostic disable-next-line: param-type-mismatch src_change is always set
             src_change,
-            { files = { args.file and args.file.filename or nil }, dst_change = _dst_change, force = args.force }
+            {
+              files = { args.file and args.file.filename or nil },
+              dst_change = _dst_change,
+              force = args.force,
+            }
           )
         end
         if not dst_change then
