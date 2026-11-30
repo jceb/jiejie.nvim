@@ -1,123 +1,41 @@
-# jiejie
+# jiejie.nvim
 
-Neovim plugin that adds support for the Jujutsu source control management
-system. The design is heavily inspired by
+A Neovim plugin for the [Jujutsu](https://github.com/jj-vcs/jj) (`jj`) version
+control system, heavily inspired by
 [vim-fugitive](https://github.com/tpope/vim-fugitive).
 
 ![jiejie](./jiejie.png)
 
-## Usage
-
-jiejie provides a large amount of key mappings in the status log window to
-expose as much of jujutsu's functionality as possible. For remembering the
-mappings more easily, these rules might prove helpful:
-
-- The current change (`@`) is at the center of all interactions. Rebasing a
-  commit, squashing changes, all references the current change.
-- When the cursor is on another change, this other change becomes the target of
-  the operation, e.g. the current change (`@`) is rebased upon the change under
-  the cursor.
-- Breaking operations, e.g. moving a bookmark backwards (`--allow-backwards`) or
-  modifying an immutable change (`--ignore-immutable`), can be achieved by
-  adding a leading `!` to the mapping.
-- Destructive operations or operations that prompt the user for an arbitrary
-  change id use upper case letters, e.g. `cbM` for moving an arbitrary bookmark
-  to the change under the cursor.
-- Shortcuts follow jujutsu's aliases where possible, e.g. all bookmark related
-  `cb` mappings start with `c` (change) and `b` (bookmark alias).
-
 ## Features
 
-### UX very close to [tpope's vim-fugitive](https://github.com/tpope/vim-fugitive)
+- **Fugitive-style workflow** — status log window with modified files, inline
+  diffs, split diffs, preview window, and quickfix/location-list history.
+- **Complete Jujutsu operations** — edit, describe, commit, squash, duplicate,
+  merge, revert, abandon, rebase, bookmarks, tags, git fetch/push, and
+  undo/redo.
+- **Flexible log views** — switch between built-in revset views, create dynamic
+  filters (by author, description, file, bookmark, tag, or revset), or define
+  custom views in config.
+- **Operation log & evolution log** — browse `:J oplog` to restore past
+  operations and `:J evolog` to inspect change evolution.
+- **CLI wrapper** — run any `jj` command directly via `:J`, `:Jj`, or `:JJ`.
 
-- Edit file (`<CR>`, `o`, `gO`, `O`)
-- Edit file at a certain revision (`:Jedit [revision]:[file]`, or by selecting
-  the file in the status log window via `<CR>`, `o`, `gO`, `O`)
-- Open full change in preview window (`K`)
-- Toggle inline diff (`=`)
-- Compare multiple versions of a file (`d?`, `:Jdiffsplit [revision]`,
-  `:Jvdiffsplit [revision]`, `:Jhdiffsplit [revision]`, `dD`, `dd`, `dV`, `dv`,
-  `dS`, `ds`, `dH`, `dh`, `dq`)
-- Wrapper for `jj` CLI (`:J`, `:Jj`, or `:JJ`)
-- Show help (`g?`, `c?`, `d?`, `r?`, `s?`)
-- Use quickfix and location list to navigate the change history via `:JcLog`
-  and `:JlLog`
+## Requirements
 
-### Status log buffer (`:J`, `:JJ`, `:Jj`, `:JJ log`)
-
-- Includes the list of modified files alongside the status log
-- Adjust view of displayed log entries (`s?`, `sA`, `sa`, `sB`, `sb`, `sD`,
-  `sd`, `sf`, `sr`, `sq`, `ss`, `1ss`, `..ss`, `sT`, `st`)
-- Navigation between changes, files and hunks (`(`, `)`, `{`, `}`, `[m`, `]m`,
-  `[[`, `]]`, `<Tab>`)
-- Increase or decrease the number of log entries shown (`<C-a>`, `<C-x>`)
-- Close status log buffer (`q`, `gq`)
-- Reload status log (`R`)
-- Populate a `:` or `:!` command with the file under the cursor (`.`, `!!`)
-- Exclude revsets, e.g. bookmarks, from being displayed via configuration
-  options.
-
-#### Modify commits from the status log buffer
-
-- Add `!` prefix to mappings when modifying immutable changes
-- Edit change (`<CR>`)
-- Pull and push changes to git (`gu`, `gP`, `gp`, `grA`, `gra`, `grB`, `grM`,
-  `grb`, `grm`, `grT`, `grt`)
-- Modify change description in an editor window (`ce`) or quick edit the first
-  line (`cd`)
-- Copy change description, file name, change ID, or commit ID (`yy`, `yc`, `yC`)
-- Create a new change (`c?`, `A`, `a`, `cA`, `ca`, `cI`, `ci`, `i`, `I`, `cn`)
-- Create a merge commit (`cm`, `cM`, `crB`, `crM`, `crr`, `crR`)
-- Commit change or file under the cursor (`cc`)
-- Squash change or file into parent or into the change under the cursor (`cs`,
-  `cS`)
-- Duplicate / cherry-pick change under the cursor (`cpP`, `cpp`, `cpM`, `cpm`,
-  `cpT`, `cpt`)
-- Revert change under the cursor (`cR`)
-- Abandon change or restore file under the cursor (`X`)
-- Rebase branch, tree or individual change (`r?`, `<<`, `>>`, `rbD`, `rbd`,
-  `rbH`, `rbh`, `rbM`, `rbm`, `rbO`, `rbo`, `rbt`, `rD`, `rS`, `rd`, `rs`,
-  `rO`, `ro`, `rR`, `rr`, `rtD`, `rtd`, `rtO`, `rto`, `rtt`, `rtT`)
-- Undo / redo last operation (`u`, `<C-r>`)
-- Bookmark management (`cba`, `cbb`, `cbc`, `cbF`, `cbf`, `cbK`, `cbk`, `cbM`,
-  `cbm`, `cbR`, `cbr`, `cbt`, `cbu`, `cbX`, `cbx`)
-- Tag management (`ctc`, `ctm`, `ctt`, `ctX`, `ctx`)
-- Untrack and track files (`x`, `!x`)
-- Focus / open operation log (`so`, `sO`)
-- Focus / open evolog (`se`, `sE`)
-
-### Operation log buffer (`:J oplog`)
-
-- Focus / open status log buffer (`so`, `sO`)
-- Restore repository at operation (`<CR>`)
-- Close operation log buffer (`q`)
-- Reload operation log (`R`)
-- Open full operation change in preview window (`K`)
-- Increase or decrease the number of log entries shown (`<C-a>`, `<C-x>`)
-- Show help (`g?`)
-
-### Evolog buffer (`:J evolog [rev]`)
-
-- Focus / open status log buffer (`se`, `sE`)
-- Edit change (`<CR>`, `!<CR>`)
-- Close evolog buffer (`q`)
-- Reload evolog (`R`)
-- Open full change in preview window (`K`)
-- Increase or decrease the number of log entries shown (`<C-a>`, `<C-x>`)
-- Show help (`g?`)
+- Neovim
+- [Jujutsu (`jj`)](https://docs.jj-vcs.dev/latest/install-and-setup/)
 
 ## Installation
 
-With Lazy, add this configuration to nvim:
+### [lazy.nvim](https://github.com/folke/lazy.nvim)
 
 ```lua
 {
-  -- https://github.com/jceb/jiejie.nvim
   "jceb/jiejie.nvim",
 }
 ```
 
-With vim.pack add this configuration to nvim:
+### `vim.pack`
 
 ```lua
 vim.pack.add({ "https://github.com/jceb/jiejie.nvim" })
@@ -125,22 +43,29 @@ vim.pack.add({ "https://github.com/jceb/jiejie.nvim" })
 
 ## Configuration
 
-Available configuration options: see
-[lua/jiejie/config.lua](./lua/jiejie/config.lua).
+Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
+`vim.g.jiejie_config` (for `vim.pack`). See
+[lua/jiejie/config.lua](./lua/jiejie/config.lua) for full type annotations.
 
-With Lazy:
+| Option            | Type        | Default | Description                                                                                        |
+| ----------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `excluded_revset` | `string`    | `""`    | [Revset](https://docs.jj-vcs.dev/latest/revsets/) excluded from log views and bookmark/tag pickers |
+| `default_view`    | `integer`   | `1`     | Index of the default log view                                                                      |
+| `dynamic_views`   | `LogView[]` | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                          |
+| `log_revisions`   | `integer`   | `10`    | Number of revisions shown by default in the log                                                    |
+
+<details>
+<summary>Example configuration (lazy.nvim &amp; vim.pack)</summary>
+
+**lazy.nvim:**
 
 ```lua
 {
-  -- https://github.com/jceb/jiejie.nvim.git
   "jceb/jiejie.nvim",
-  -- Custom configuration settings
   opts = {
-    -- Excluded revset expression, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
     excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
     default_view = 1,
     dynamic_views = {
-      -- Dynamic view that displays all merges, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
       { revset = "merges()" },
     },
     log_revisions = 10,
@@ -148,51 +73,196 @@ With Lazy:
 }
 ```
 
-With vim.pack:
+**vim.pack:**
 
 ```lua
 vim.g.jiejie_config = {
-  -- Excluded revset expression, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
   excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
   default_view = 1,
   dynamic_views = {
-    -- Dynamic view that displays all merges, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
     { revset = "merges()" },
   },
   log_revisions = 10,
 }
 ```
 
+</details>
+
+## Commands
+
+| Command                | Description                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `:J` / `:Jj` / `:JJ`   | Open or focus the status log buffer                                                                              |
+| `:J [args]`            | Run any `jj` CLI command (`:J!` adds `--ignore-immutable`)                                                       |
+| `:J log [file...]`     | Open status log, optionally filtered to specific file(s)                                                         |
+| `:J oplog`             | Open the operation log buffer                                                                                    |
+| `:J evolog [rev]`      | Open the evolution log buffer (defaults to `@`)                                                                  |
+| `:Jedit [object]`      | Edit a file at a given revision (e.g. `:Jedit @-:%`)                                                             |
+| `:Jdiffsplit [object]` | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal) |
+| `:JcLog[!] [file]`     | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
+| `:JlLog[!] [file]`     | Load change history into the location list (`:0JlLog` for current file)                                          |
+
+## Keybindings
+
+### Conventions
+
+- **`@` is the center** — operations like rebase, squash, merge, and duplicate
+  act on the current change (`@`).
+- **Cursor is the target** — placing the cursor on another change targets that
+  change (e.g. rebasing `@` onto it).
+- **`!` prefix forces** — prepend `!` to ignore immutability
+  (`--ignore-immutable`), move bookmarks backwards (`--allow-backwards`),
+  overwrite on rename, or track an untracked file.
+- **Uppercase prompts** — uppercase variants prompt for an arbitrary target
+  (e.g. `cbM` moves any bookmark here, while `cbm` picks from the current
+  branch).
+- **Jujutsu mnemonics** — prefixes mirror `jj` aliases (e.g. `c` for change,
+  `cb` for bookmark, `ct` for tag, `r` for rebase, `s` for views/splits).
+
+Only primary keybindings are listed below (aliases are omitted for brevity).
+Press `g?` in any jiejie buffer or run `:help jiejie` for the complete
+reference.
+
+### Navigation & Window
+
+| Key                | Action                                           |
+| ------------------ | ------------------------------------------------ |
+| `[!]<CR>`          | Edit change or file                              |
+| `o` / `gO` / `O`   | Open file in split / vertical split / tab        |
+| `K`                | Preview change                                   |
+| `<Tab>`            | Next file or hunk (auto-expands inline diff)     |
+| `(` / `)`          | Prev / next change or file                       |
+| `{` / `}`          | Prev / next change                               |
+| `[m` / `]m`        | Prev / next file                                 |
+| `[[` / `]]`        | Prev / next section                              |
+| `<C-a>` / `<C-x>`  | Show more / fewer revisions                      |
+| `R`                | Reload log                                       |
+| `q` / `gq`         | Close log window / close preview                 |
+| `.` / `!!`         | Pre-populate `:` or `:!` command with file       |
+| `yy` / `yc` / `yC` | Copy message or filename / change ID / commit ID |
+| `g?`               | Show help                                        |
+
+### Diffs
+
+| Key         | Action                                |
+| ----------- | ------------------------------------- |
+| `=`         | Toggle inline diff                    |
+| `dd` / `dD` | Diff file vs `@` / vs ancestors       |
+| `dv` / `dV` | Vertical diff vs `@` / vs ancestors   |
+| `dh` / `dH` | Horizontal diff vs `@` / vs ancestors |
+| `dq`        | Close diff                            |
+| `d?`        | Diff help                             |
+
+### Changes & Commits
+
+| Key                            | Action                                                      |
+| ------------------------------ | ----------------------------------------------------------- |
+| `cc`                           | Commit change or file                                       |
+| `[!]ce` / `[!]cd`              | Edit description / edit first line                          |
+| `[!]a` / `[!]A`                | Append change after cursor (`A`: `--no-edit`)               |
+| `[!]i` / `[!]I`                | Insert change before cursor (`I`: `--no-edit`)              |
+| `[!]cn`                        | New branch after change                                     |
+| `[!]cm` / `[!]cM` / `[!]crB`   | Merge `@` with change / any change / any bookmark           |
+| `[!]cs` / `[!]cS`              | Squash into parent or change / into any change              |
+| `[!]cpp` / `[!]cpP`            | Duplicate `@` onto change / onto any change                 |
+| `[!]cpm` / `[!]cpM` / `[!]cpt` | Duplicate `@` onto branch bookmark / any bookmark / any tag |
+| `cR`                           | Revert change                                               |
+| `[!]X`                         | Abandon change or restore file                              |
+| `[!]x`                         | Untrack file (`!x` to track)                                |
+| `u` / `<C-r>`                  | Undo / redo operation                                       |
+| `c<Space>` / `s<Space>`        | Pre-populate `:Jj commit` / `:Jj squash`                    |
+| `c?`                           | Commit help                                                 |
+
+### Rebasing
+
+| Key                                       | Action                                                         |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `[!]<<` / `[!]>>`                         | Shift `@` after / before change                                |
+| `[!]rr` / `[!]rR`                         | Rebase `@`+branch onto change / any change                     |
+| `[!]rd` / `[!]rD`                         | Rebase `@`+descendants onto change / any change                |
+| `[!]ro` / `[!]rO`                         | Rebase `@` onto change / any change                            |
+| `rbt` / `rbH` / `rbh`                     | Rebase `@`+branch / `@`+descendants / `@` onto `trunk()`       |
+| `[!]rbm` / `[!]rbM` / `[!]rbd` / `[!]rbD` | Rebase `@`+branch / `@`+descendants onto branch / any bookmark |
+| `[!]rbo` / `[!]rbO`                       | Rebase `@` onto branch bookmark / any bookmark                 |
+| `[!]rtt` / `[!]rtd` / `[!]rto`            | Rebase `@`+branch / `@`+descendants / `@` onto any tag         |
+| `r<Space>`                                | Pre-populate `:Jj rebase`                                      |
+| `r?`                                      | Rebase help                                                    |
+
+### Bookmarks & Tags
+
+| Key                         | Action                                               |
+| --------------------------- | ---------------------------------------------------- |
+| `cbc` / `cba`               | Create bookmark / advance closest bookmark here      |
+| `[!]cbm` / `[!]cbM` / `cbt` | Move branch bookmark / any bookmark / `trunk()` here |
+| `[!]cbr` / `[!]cbR`         | Rename bookmark here / any bookmark                  |
+| `cbk` / `cbK` / `cbu`       | Track remote / track local / untrack remote bookmark |
+| `cbf` / `cbF`               | Forget bookmark here / any bookmark (locally)        |
+| `cbx` / `cbX`               | Delete bookmark here / any bookmark (incl. remote)   |
+| `ctc` / `ctm`               | Create tag / move any tag here                       |
+| `ctx` / `ctX`               | Delete tag here / any tag                            |
+
+### Git
+
+| Key           | Action                                                   |
+| ------------- | -------------------------------------------------------- |
+| `gu`          | Git fetch all remotes                                    |
+| `gp` / `gP`   | Git push / push to specific remote                       |
+| `gra` / `grA` | Git push all bookmarks / to specific remote              |
+| `grb` / `grB` | Git push bookmark here / any bookmark to specific remote |
+| `grt` / `grT` | Git push tags / to specific remote                       |
+
+### Views, Filters & Logs
+
+| Key                       | Action                                           |
+| ------------------------- | ------------------------------------------------ |
+| `[count]ss` / `[count]sq` | Switch log view / close dynamic view             |
+| `sa` / `sA`               | Filter by author here / prompt for author        |
+| `sb` / `sB`               | View bookmark + direct children / + all children |
+| `sd`                      | Filter by description                            |
+| `sf`                      | Filter by change or file                         |
+| `sr`                      | Filter by revset                                 |
+| `st` / `sT`               | View tag + direct children / + all children      |
+| `so` / `sO`               | Open operation log (horizontal / vertical)       |
+| `se` / `sE`               | Open evolution log (horizontal / vertical)       |
+| `s?`                      | View/filter help                                 |
+
+### Operation Log (`:J oplog`) & Evolution Log (`:J evolog`)
+
+| Key               | Operation Log                           | Evolution Log                           |
+| ----------------- | --------------------------------------- | --------------------------------------- |
+| `<CR>`            | Restore operation                       | Edit change (`!<CR>` forces)            |
+| `K`               | Preview operation                       | Preview change                          |
+| `so` / `sO`       | Open status log (horizontal / vertical) | —                                       |
+| `se` / `sE`       | —                                       | Open status log (horizontal / vertical) |
+| `R`               | Reload oplog                            | Reload evolog                           |
+| `<C-a>` / `<C-x>` | Show more / fewer revisions             | Show more / fewer revisions             |
+| `q`               | Close oplog window                      | Close evolog window                     |
+| `g?`              | Show help                               | Show help                               |
+
+## Limitations
+
+- Changing the commit log or operation log
+  [node icon style](https://docs.jj-vcs.dev/latest/config/#node-style) will
+  break the plugin.
+- `jj` does not yet support pushing tags directly (see
+  <https://github.com/jj-vcs/jj/issues/7908#issuecomment-3585357172>). Use `grt`
+  / `grT` or run `git push --tags` manually.
+
 ## Roadmap
 
 See [ROADMAP.md](./ROADMAP.md).
 
-## Limitations
-
-- Changing the commit log and operation log
-  [node icon style](https://docs.jj-vcs.dev/latest/config/#node-style) will
-  break the plugin!
-- jj currently doesn't support pushing tags, see
-  <https://github.com/jj-vcs/jj/issues/7908#issuecomment-3585357172>. If you
-  create a tag via jj or jiejie, use the key binding `grt` or run
-  `git push --tags` manually to push them upstream. There's no command
-  `jj git push --tags`, yet!
-
 ## References
 
-There isn't too much information about Jujutsu on the web, yet. Here are a
-number of references that I find helpful:
-
 - [Jujutsu documentation](https://docs.jj-vcs.dev/latest/)
-- [Jujutsu's Wiki - Neovim integration](https://github.com/jj-vcs/jj/wiki/Vim,-Neovim)
+- [Jujutsu Wiki — Vim & Neovim integration](https://github.com/jj-vcs/jj/wiki/Vim,-Neovim)
 - [Jujutsu Tutorial by Steve Klabnik](https://steveklabnik.github.io/jujutsu-tutorial/)
-- Jujutsu introductions:
-  - Git Merge 2024
-    [intro](https://www.youtube.com/watch?app=desktop&v=LV0JzI8IcCY) by Martin
-    von Zweigbergk
+- Introductions & talks:
+  - [Git Merge 2024 intro](https://www.youtube.com/watch?app=desktop&v=LV0JzI8IcCY)
+    by Martin von Zweigbergk
   - GitButler's [intro](https://www.youtube.com/watch?app=desktop&v=dwyMlLYIrPk)
     and [advanced](https://www.youtube.com/watch?v=PsiXflgIC8Q) videos
-  - And [more](https://github.com/jj-vcs/jj/wiki/Media)
-- Other relevant articles:
+  - [More media](https://github.com/jj-vcs/jj/wiki/Media)
+- Articles:
   - [Git Is Not Fine by Bridget Phillips](https://www.billjings.com/posts/title/git-is-not-fine/)
   - [Jujutsu megamerges for fun and profit](https://isaaccorbrey.com/notes/jujutsu-megamerges-for-fun-and-profit)
