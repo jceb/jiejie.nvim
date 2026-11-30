@@ -982,22 +982,22 @@ M.nmaps = {
       { err_continue = true, args_key = "pos_change" }
     ),
     with_force = true,
-    desc = "Edit change or file under the cursor",
+    desc = "Edit change or file",
   },
   {
     key = "o",
     fn = M.fns.o({ split_direction = api.SPLIT_DIRECTION.horizontal }),
-    desc = "Open the file or jiejie-object under the cursor in a new split",
+    desc = "Open in split",
   },
   {
     key = "gO",
     fn = M.fns.o({ split_direction = api.SPLIT_DIRECTION.vertical }),
-    desc = "Open the file or jiejie-object under the cursor in a new vertical split",
+    desc = "Open in vertical split",
   },
   {
     key = "O",
     fn = M.fns.o({ split_direction = api.SPLIT_DIRECTION.tab }),
-    desc = "Open the file or jiejie-object under the cursor in a new vertical split",
+    desc = "Open in tab",
   },
   {
     key = "<Tab>",
@@ -1041,7 +1041,7 @@ M.nmaps = {
       ),
       { args_key = "cur_file", err_continue = true }
     ),
-    desc = "Open the file or jiejie-object under the cursor in a new vertical split",
+    desc = "Next file or hunk",
   },
   {
     key = "K",
@@ -1050,47 +1050,47 @@ M.nmaps = {
       api.object_edit(args.ctx, nil, args.src_change, { edit_cmd = vim.cmd.pedit })
       return true
     end),
-    desc = "Open change under the cursor",
+    desc = "Preview change",
   },
   {
     key = "(",
     fn = M.fns["]"]({ key = "(", search_downwards = false, to_every_section = true }),
-    desc = "Jump [count] changes or files backward",
+    desc = "Prev change or file",
   },
   {
     key = ")",
     fn = M.fns["]"]({ key = ")", search_downwards = true, to_every_section = true }),
-    desc = "Jump [count] changes or files forward",
+    desc = "Next change or file",
   },
   {
     key = "{",
     fn = M.fns["]"]({ key = "{", search_downwards = false, to_change = true }),
-    desc = "Jump [count] changes forward",
+    desc = "Prev change",
   },
   {
     key = "}",
     fn = M.fns["]"]({ key = "}", search_downwards = true, to_change = true }),
-    desc = "Jump [count] changes forward",
+    desc = "Next change",
   },
   {
     key = "[[",
     fn = M.fns["]"]({ key = "[[", search_downwards = false }),
-    desc = "Jump [count] sections backward",
+    desc = "Prev section",
   },
   {
     key = "]]",
     fn = M.fns["]"]({ key = "]]", search_downwards = true }),
-    desc = "Jump [count] sections forward",
+    desc = "Next section",
   },
   {
     key = "[m",
     fn = M.fns["]"]({ key = "[m", search_downwards = false, to_file = true }),
-    desc = "Jump [count] files backward",
+    desc = "Prev file",
   },
   {
     key = "]m",
     fn = M.fns["]"]({ key = "]m", search_downwards = true, to_file = true }),
-    desc = "Jump [count] files forward",
+    desc = "Next file",
   },
 
   -- Diff maps {{{1
@@ -1099,7 +1099,7 @@ M.nmaps = {
     fn = function()
       api.show_help("d")
     end,
-    desc = "Show diff maps help",
+    desc = "Diff help",
   },
   {
     key = "=",
@@ -1110,54 +1110,54 @@ M.nmaps = {
       end),
       { err_continue = true }
     ),
-    desc = "Toggle an inline diff of the change or file under the cursor",
+    desc = "Toggle inline diff",
   },
   {
     key = "dD",
     fn = M.fns.d({ diff_commit_under_cursor = true }),
-    desc = "Perform a :Jdiffsplit on the file and change under the cursor.",
+    desc = "Diff file vs ancestors",
   },
   {
     key = "dd",
     fn = M.fns.d(),
-    desc = "Perform a :Jdiffsplit on the file under the cursor and change @.",
+    desc = "Diff file vs @",
   },
   {
     key = "dV",
     fn = M.fns.d({ diff_commit_under_cursor = true, split_direction = api.SPLIT_DIRECTION.vertical }),
-    desc = "Perform a :Jvdiffsplit on the file and change under the cursor.",
+    desc = "Vertical diff vs ancestors",
   },
   {
     key = "dv",
     fn = M.fns.d({ split_direction = api.SPLIT_DIRECTION.vertical }),
-    desc = "Perform a :Jvdiffsplit on the file under the cursor and change @.",
+    desc = "Vertical diff vs @",
   },
   {
     key = "dH",
     fn = M.fns.d({ diff_commit_under_cursor = true, split_direction = api.SPLIT_DIRECTION.horizontal }),
-    desc = "Perform a :Jhdiffsplit on the file and change under the cursor.",
+    desc = "Horizontal diff vs ancestors",
   },
   {
     key = "dh",
     fn = M.fns.d({ split_direction = api.SPLIT_DIRECTION.horizontal }),
-    desc = "Perform a :Jhdiffsplit on the file under the cursor and change @.",
+    desc = "Horizontal diff vs @",
   },
   {
     key = "dS",
     fn = M.fns.d({ diff_commit_under_cursor = true, split_direction = api.SPLIT_DIRECTION.horizontal }),
-    desc = "Perform a :Jhdiffsplit on the file and change under the cursor.",
+    desc = "Horizontal diff vs ancestors",
   },
   {
     key = "ds",
     fn = M.fns.d({ split_direction = api.SPLIT_DIRECTION.horizontal }),
-    desc = "Perform a :Jhdiffsplit on the file under the cursor and change @.",
+    desc = "Horizontal diff vs @",
   },
   {
     key = "dq",
     fn = function(args)
       log_diff.diff_close(args.ctx)
     end,
-    desc = "Close all but the currently focused diff buffer, and invoke :diffoff!",
+    desc = "Close diff",
   },
 
   -- Commit maps {{{1
@@ -1166,39 +1166,39 @@ M.nmaps = {
     fn = function()
       api.show_help("c")
     end,
-    desc = "Show help for commit maps",
+    desc = "Commit help",
   },
   {
     key = "c<space>",
     fn = function()
       vim.fn.feedkeys(":Jj commit ", "n")
     end,
-    desc = 'Populate command line with ":Jj commit "',
+    desc = "Cmd: :Jj commit",
   },
   {
     key = "cba",
     fn = M.fns.cb({ with_action = 2 ^ 6 }),
-    desc = "Advance closest bookmark to change under the cursor",
+    desc = "Advance closest bookmark",
   },
   {
     key = { "cbb", "cbc" },
     fn = M.fns.cb({ with_action = 2 ^ 0 }),
-    desc = "Create new bookmark at change under the cursor",
+    desc = "Create bookmark",
   },
   {
     key = "cbF",
     fn = M.fns.cb({ with_action = 2 ^ 2, drop_change = true, remote = false }),
-    desc = "Forget any one bookmark locally keeping the remote intact",
+    desc = "Forget any bookmark",
   },
   {
     key = "cbf",
     fn = M.fns.cb({ with_action = 2 ^ 2, limit_to_change = true, remote = false }),
-    desc = "Forget bookmark locally keeping the remote intact at change under the cursor",
+    desc = "Forget bookmark here",
   },
   {
     key = "cbK",
     fn = M.fns.cb({ with_action = 2 ^ 7, remote = false, tracked = true, drop_change = true }),
-    desc = "Track local bookmark on a remote",
+    desc = "Track local bookmark",
   },
   {
     key = "cbk",
@@ -1209,30 +1209,30 @@ M.nmaps = {
     key = "cbM",
     fn = M.fns.cb({ with_action = 2 ^ 1, remote = false }),
     with_force = true,
-    desc = "Move any one bookmark to the change under the cursor",
+    desc = "Move any bookmark here",
   },
   {
     key = "cbm",
     fn = M.fns.cb({ with_action = 2 ^ 1, limit_to_branch = true, remote = false }),
     with_force = true,
-    desc = "Move one bookmark from the current branch to the change under the cursor",
+    desc = "Move branch bookmark here",
   },
   {
     key = "cbR",
     fn = M.fns.cb({ with_action = 2 ^ 4, drop_change = true, remote = false }),
-    desc = "Rename any one bookmark",
+    desc = "Rename any bookmark",
     with_force = true,
   },
   {
     key = "cbr",
     fn = M.fns.cb({ with_action = 2 ^ 4, limit_to_change = true, remote = false }),
-    desc = "Rename bookmark at change under the cursor",
+    desc = "Rename bookmark here",
     with_force = true,
   },
   {
     key = "cbt",
     fn = M.fns.cb({ with_action = 2 ^ 5 }),
-    desc = "Move default bookmark (`trunk()`) to the change under the cursor",
+    desc = "Move trunk() here",
   },
   {
     key = "cbu",
@@ -1242,12 +1242,12 @@ M.nmaps = {
   {
     key = "cbX",
     fn = M.fns.cb({ with_action = 2 ^ 3, drop_change = true, remote = false }),
-    desc = "Delete any one bookmark including the remote boomark",
+    desc = "Delete any bookmark",
   },
   {
     key = "cbx",
     fn = M.fns.cb({ with_action = 2 ^ 3, limit_to_change = true, remote = false }),
-    desc = "Delete bookmark including remote boomark at change under the cursor",
+    desc = "Delete bookmark here",
   },
   {
     key = "cc",
@@ -1262,37 +1262,37 @@ M.nmaps = {
       end),
       { err_continue = true }
     ),
-    desc = "Commit currently edited change and create a new change",
+    desc = "Commit change or file",
   },
   {
     key = "cpM",
     fn = M.fns.cp({ with_change = 2 ^ 2, remote = false }),
     with_force = true,
-    desc = "Duplicate / cherry-pick current change `@` after any one bookmark",
+    desc = "Duplicate @ onto any bookmark",
   },
   {
     key = "cpm",
     fn = M.fns.cp({ with_change = 2 ^ 2, limit_to_branch = true, remote = false }),
     with_force = true,
-    desc = "Duplicate / cherry-pick current change `@` after a bookmark in the current branch",
+    desc = "Duplicate @ onto branch bookmark",
   },
   {
     key = "cpP",
     fn = M.fns.cp({ with_change = 2 ^ 1 }),
     with_force = true,
-    desc = "Duplicate / cherry-pick current change `@` after any change ID",
+    desc = "Duplicate @ onto any change",
   },
   {
     key = "cpp",
     fn = M.fns.cp({ with_change = 2 ^ 0 }),
     with_force = true,
-    desc = "Duplicate / cherry-pick current change after the change under the cursor",
+    desc = "Duplicate @ onto change",
   },
   {
     key = { "cpt", "cpT" },
     fn = M.fns.cp({ with_change = 2 ^ 2, tags = true }),
     with_force = true,
-    desc = "Duplicate / cherry-pick current change `@` after any one tag",
+    desc = "Duplicate @ onto any tag",
   },
   {
     key = "ce",
@@ -1301,7 +1301,7 @@ M.nmaps = {
       return true
     end),
     with_force = true,
-    desc = "Edit change description",
+    desc = "Edit description",
   },
   {
     key = "cd",
@@ -1310,70 +1310,70 @@ M.nmaps = {
       return true
     end),
     with_force = true,
-    desc = "Edit first line of change description",
+    desc = "Edit description first line",
   },
   {
     key = "yC",
     fn = M.fns.y({ commit_id = true }),
-    desc = "Copy commit id under the cursor",
+    desc = "Copy commit ID",
   },
   {
     key = "yc",
     fn = M.fns.y({ commit_id = false }),
-    desc = "Copy change id under the cursor",
+    desc = "Copy change ID",
   },
   {
     key = "yy",
     fn = M.fns.y({ message_or_filename = true }),
-    desc = "Copy commit message or file name under the cursor",
+    desc = "Copy message or filename",
   },
   {
     key = { "A", "cA" },
     fn = M.fns.cn({ with_action = 2 ^ 1, args = { "--no-edit" } }),
     with_force = true,
-    desc = "No-edit append a new change after the change under the cursor and before all its children",
+    desc = "Append change (no-edit)",
   },
   {
     key = { "a", "ca" },
     fn = M.fns.cn({ with_action = 2 ^ 1 }),
     with_force = true,
-    desc = "No-edit append a new change after the change under the cursor and before all its children",
+    desc = "Append change",
   },
   {
     key = { "I", "cI" },
     fn = M.fns.cn({ with_action = 2 ^ 2, args = { "--no-edit" } }),
     with_force = true,
-    desc = "Non-edit insert a new change inbetween the change under the cursor all its ancestors",
+    desc = "Insert change before (no-edit)",
   },
   {
     key = { "i", "ci" },
     fn = M.fns.cn({ with_action = 2 ^ 2 }),
     with_force = true,
-    desc = "Insert a new change inbetween the change under the cursor and all its ancestors",
+    desc = "Insert change before",
   },
   {
     key = { "cM", "crR" },
     fn = M.fns.cm({ with_action = 2 ^ 1 }),
     with_force = true,
-    desc = "Merge `@` with any change ID",
+    desc = "Merge @ with any change",
   },
   {
     key = { "cm", "crr" },
     fn = M.fns.cm({ with_action = 2 ^ 0 }),
     with_force = true,
-    desc = "Merge `@` with the change under the cursor",
+    desc = "Merge @ with change",
   },
   {
     key = { "crM", "crB" },
     fn = M.fns.cm({ with_action = 2 ^ 2, remote = false }),
     with_force = true,
-    desc = "Merge `@` with any one bookmark",
+    desc = "Merge @ with any bookmark",
   },
   {
     key = "cn",
     fn = M.fns.cn({ with_action = 2 ^ 0 }),
     with_force = true,
-    desc = "Create a new change branch after the change under the cursor",
+    desc = "New branch after change",
   },
   {
     key = "s<space>",
@@ -1381,7 +1381,7 @@ M.nmaps = {
       vim.fn.feedkeys(":Jj squash -f " .. api.get_change_id(args.src_change, true) .. " ", "n")
       return true
     end),
-    desc = 'Populate command line with ":Jj squash "',
+    desc = "Cmd: :Jj squash",
   },
   {
     key = "cR",
@@ -1390,7 +1390,7 @@ M.nmaps = {
       vim.notify("Change reverted: " .. args.src_change.id_short, vim.log.levels.INFO)
       return true
     end),
-    desc = "Revert the change under the cursor",
+    desc = "Revert change",
   },
   {
     key = "cS",
@@ -1402,7 +1402,7 @@ M.nmaps = {
       { err_notify = false, err_continue = true }
     ),
     with_force = true,
-    desc = "Squash current changes into the selecated change",
+    desc = "Squash into any change",
   },
   {
     key = "cs",
@@ -1450,27 +1450,27 @@ M.nmaps = {
       { err_notify = true, err_continue = true }
     ),
     with_force = true,
-    desc = "Squash current change into it's parent or into the change under the cursor if the cursor is not on the currently edited changed",
+    desc = "Squash into parent or change",
   },
   {
     key = { "ctt", "ctc" },
     fn = M.fns.ct({ with_action = 2 ^ 0 }),
-    desc = "Create new tag at change under the cursor",
+    desc = "Create tag",
   },
   {
     key = "ctm",
     fn = M.fns.ct({ with_action = 2 ^ 1 }),
-    desc = "Move any one tag to change under the cursor",
+    desc = "Move any tag here",
   },
   {
     key = "ctX",
     fn = M.fns.ct({ with_action = 2 ^ 2 }),
-    desc = "Delete any one tag",
+    desc = "Delete any tag",
   },
   {
     key = "ctx",
     fn = M.fns.ct({ with_action = 2 ^ 2, limit_to_change = true }),
-    desc = "Delete tag at change under the cursor",
+    desc = "Delete tag here",
   },
   {
     key = "u",
@@ -1479,7 +1479,7 @@ M.nmaps = {
       api.cli(args.ctx, "op", { args = { "revert" } })
       return true
     end,
-    desc = "Undo last operation",
+    desc = "Undo operation",
   },
   {
     key = "<C-r>",
@@ -1490,7 +1490,7 @@ M.nmaps = {
       })
       return true
     end,
-    desc = "Redo last operation",
+    desc = "Redo operation",
   },
   {
     key = "X",
@@ -1533,7 +1533,7 @@ M.nmaps = {
       { err_continue = true, args_key = "pos_change" }
     ),
     with_force = true,
-    desc = "Abandon change or restore file to change under the cursor",
+    desc = "Abandon change or restore file",
   },
   {
     key = "x",
@@ -1554,7 +1554,7 @@ M.nmaps = {
       return true
     end)),
     with_force = true,
-    desc = "Untrack the file under the cursor. With <bang>, track the file again",
+    desc = "Untrack file (! to track)",
   },
 
   -- Rebase maps {{{1
@@ -1563,7 +1563,7 @@ M.nmaps = {
     fn = function()
       api.show_help("r")
     end,
-    desc = "Show help for rebase maps",
+    desc = "Rebase help",
   },
   {
     key = "r<space>",
@@ -1571,118 +1571,118 @@ M.nmaps = {
       vim.fn.feedkeys(":Jj rebase -s " .. api.get_change_id(args.src_change, true) .. " ", "n")
       return true
     end),
-    desc = "Populate command line with `:Jj rebase `",
+    desc = "Cmd: :Jj rebase",
   },
   {
     key = "<<",
     fn = M.fns[">"](),
     with_force = true,
-    desc = "Shift up the current change `@`, after the change under the cursor",
+    desc = "Shift @ after change",
   },
   {
     key = ">>",
     fn = M.fns[">"]({ before = true }),
     with_force = true,
-    desc = "Shift down the current change `@`, before the change under the cursor",
+    desc = "Shift @ before change",
   },
   {
     key = "rbD",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 2 }),
     with_force = true,
-    desc = "Rebase the current change `@` on any one bookmark, together with its descendants",
+    desc = "Rebase @+descendants onto any bookmark",
   },
   {
     key = "rbd",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 2, limit_to_branch = true }),
     with_force = true,
-    desc = "Rebase the current change `@` on a bookmark in the current branch, together with its descendants",
+    desc = "Rebase @+descendants onto branch bookmark",
   },
   {
     key = "rbH",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 3 }),
-    desc = "Rebase only the current change `@` on the default bookmark (`trunk`), with its descendants",
+    desc = "Rebase @+descendants onto trunk()",
   },
   {
     key = "rbh",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 3 }),
-    desc = "Rebase only the current change `@` on the default bookmark (`trunk`), without its descendants",
+    desc = "Rebase @ onto trunk()",
   },
   {
     key = { "rbm", "rbM" },
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, remote = false }),
     with_force = true,
-    desc = "Rebase the current change `@` on any one bookmark, together with its branch",
+    desc = "Rebase @+branch onto any bookmark",
   },
   {
     key = "rbO",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, remote = false }),
     with_force = true,
-    desc = "Rebase only the current change `@` on any bookmark, without its descendants",
+    desc = "Rebase @ onto any bookmark",
   },
   {
     key = "rbo",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, limit_to_branch = true, remote = false }),
     with_force = true,
-    desc = "Rebase only the current change `@` on a bookmark in the current branch, without its descendants",
+    desc = "Rebase @ onto branch bookmark",
   },
   {
     key = "rbt",
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 3 }),
-    desc = "Rebase the current change `@` on the default bookmark (`trunk`), together with its branch",
+    desc = "Rebase @+branch onto trunk()",
   },
   {
     key = { "rS", "rD" },
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 1 }),
     with_force = true,
-    desc = "Rebase the current change `@` on any change ID, together with its descendants",
+    desc = "Rebase @+descendants onto any change",
   },
   {
     key = { "rs", "rd" },
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 0 }),
     with_force = true,
-    desc = "Rebase the current change `@` on the change under the cursor, together with its descendants",
+    desc = "Rebase @+descendants onto change",
   },
   {
     key = "rO",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 1 }),
     with_force = true,
-    desc = "Rebase only the current change `@` on any change ID, without its descendants",
+    desc = "Rebase @ onto any change",
   },
   {
     key = "ro",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 0 }),
     with_force = true,
-    desc = "Rebase only the current change `@` on the change under the cursor, without its descendants",
+    desc = "Rebase @ onto change",
   },
   {
     key = "rR",
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 1 }),
     with_force = true,
-    desc = "Rebase the current change `@` on any change ID, together with its branch",
+    desc = "Rebase @+branch onto any change",
   },
   {
     key = "rr",
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 0 }),
     with_force = true,
-    desc = "Rebase the current change `@` on the change under the cursor, together with its branch",
+    desc = "Rebase @+branch onto change",
   },
   {
     key = { "rtd", "rtD" },
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 1, tags = true }),
     with_force = true,
-    desc = "Rebase the current change `@` on any one tag, together with its descendants",
+    desc = "Rebase @+descendants onto any tag",
   },
   {
     key = { "rto", "rtO" },
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, tags = true }),
     with_force = true,
-    desc = "Rebase only the current change `@` on any tag, without its descendants",
+    desc = "Rebase @ onto any tag",
   },
   {
     key = { "rtt", "rtT" },
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, tags = true }),
     with_force = true,
-    desc = "Rebase the current change `@` on any one tag, together with its branch",
+    desc = "Rebase @+branch onto any tag",
   },
 
   -- Git maps {{{1
@@ -1695,7 +1695,7 @@ M.nmaps = {
       })
       return true
     end,
-    desc = "Fetch changes from all git remotes",
+    desc = "Git fetch all remotes",
   },
   {
     key = "gP",
@@ -1706,7 +1706,7 @@ M.nmaps = {
       })
       return true
     end),
-    desc = "Push changes to a specific git remote",
+    desc = "Git push to remote",
   },
   {
     key = "gp",
@@ -1717,7 +1717,7 @@ M.nmaps = {
       })
       return true
     end,
-    desc = "Push changes to git remote",
+    desc = "Git push",
   },
   {
     key = "grA",
@@ -1731,7 +1731,7 @@ M.nmaps = {
       })
       return true
     end),
-    desc = "Push all bookmarks to git remote",
+    desc = "Git push all bookmarks to remote",
   },
   {
     key = "gra",
@@ -1745,19 +1745,19 @@ M.nmaps = {
       })
       return true
     end,
-    desc = "Push all bookmarks",
+    desc = "Git push all bookmarks",
   },
   {
     key = { "grM", "grB" },
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = M.fns.gr({ remote = false }),
-    desc = "Push any bookmark to a specific git remote",
+    desc = "Git push any bookmark to remote",
   },
   {
     key = { "grm", "grb" },
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = M.fns.gr({ limit_to_change = true, remote = false }),
-    desc = "Push the bookmark under the cursor to a specific git remote",
+    desc = "Git push bookmark here to remote",
   },
   {
     key = "grT",
@@ -1772,7 +1772,7 @@ M.nmaps = {
       })
       return true
     end),
-    desc = "Push git tags to a specific git remote",
+    desc = "Git push tags to remote",
   },
   {
     key = "grt",
@@ -1786,7 +1786,7 @@ M.nmaps = {
       })
       return true
     end,
-    desc = "Push git tags",
+    desc = "Git push tags",
   },
 
   -- Status log filter maps {{{1
@@ -1795,57 +1795,57 @@ M.nmaps = {
     fn = function()
       api.show_help("s")
     end,
-    desc = "Show help for status log filter maps",
+    desc = "View/filter help",
   },
   {
     key = "sA",
     fn = M.fns.s({ with_action = 2 ^ 7 }),
-    desc = "Add dynamic view that filters changes for the author of the change under the cursor",
+    desc = "Filter by author",
   },
   {
     key = "sa",
     fn = helpers.search_change(M.fns.s({ with_action = 2 ^ 6 })),
-    desc = "Add dynamic view that filters changes for the author of the change under the cursor",
+    desc = "Filter by author here",
   },
   {
     key = "sB",
     fn = M.fns.s({ with_action = 2 ^ 2, args = "::" }),
-    desc = "Add dynamic view that displays all changes that belong to the selected bookmark and all its children",
+    desc = "View bookmark + all children",
   },
   {
     key = "sb",
     fn = M.fns.s({ with_action = 2 ^ 2, args = "+" }),
-    desc = "Add dynamic view that displays all changes that belong to the selected bookmark and its direct children",
+    desc = "View bookmark + direct children",
   },
   {
     key = { "sd", "sD" },
     fn = M.fns.s({ with_action = 2 ^ 5 }),
-    desc = "Add dynamic view that filters changes for a description",
+    desc = "Filter by description",
   },
   {
     key = "sf",
     fn = M.fns.s({ with_action = 2 ^ 3 }),
-    desc = "Add dynamic view that lists changes for that belong to the change or modify the file name under the cursor",
+    desc = "Filter by change or file",
   },
   {
     key = "sE",
     fn = helpers.search_change(M.fns.so({ vertical = true, log = buffer.BUFFER_TYPE.EVOLOG })),
-    desc = "Show evolog in a vertical spilt",
+    desc = "Open evolog (vertical)",
   },
   {
     key = "se",
     fn = helpers.search_change(M.fns.so({ log = buffer.BUFFER_TYPE.EVOLOG })),
-    desc = "Show evolog in a horizontal spilt",
+    desc = "Open evolog (horizontal)",
   },
   {
     key = "sO",
     fn = M.fns.so({ vertical = true, log = buffer.BUFFER_TYPE.OPLOG }),
-    desc = "Show operation log in a vertical spilt",
+    desc = "Open oplog (vertical)",
   },
   {
     key = "so",
     fn = M.fns.so({ log = buffer.BUFFER_TYPE.OPLOG }),
-    desc = "Show operation log in a horizontal spilt",
+    desc = "Open oplog (horizontal)",
   },
   {
     key = "sq",
@@ -1855,44 +1855,44 @@ M.nmaps = {
   {
     key = "sr",
     fn = M.fns.s({ with_action = 2 ^ 4 }),
-    desc = "Add dynamic view that filters for a revset provided by the user",
+    desc = "Filter by revset",
   },
   {
     key = "ss",
     fn = M.fns.s({ with_action = 2 ^ 0 }),
-    desc = "Set log view or switch to the previous view, if no count is given",
+    desc = "Switch log view",
   },
   {
     key = "sT",
     fn = M.fns.s({ with_action = 2 ^ 2, tags = true, args = "::" }),
-    desc = "Add dynamic view that displays all changes that belong to the selected tag and all its children",
+    desc = "View tag + all children",
   },
   {
     key = "st",
     fn = M.fns.s({ with_action = 2 ^ 2, tags = true, args = "+" }),
-    desc = "Add dynamic view that displays all changes that belong to the selected tag and its direct children",
+    desc = "View tag + direct children",
   },
 
   -- Miscellaneous maps {{{1
   {
     key = "gq",
     fn = M.fns.q({ close_current_window = false }),
-    desc = "Close the preview window",
+    desc = "Close preview",
   },
   {
     key = "q",
     fn = M.fns.q({ close_current_window = true }),
-    desc = "Close the status log window and the preview window, if open",
+    desc = "Close log window",
   },
   {
     key = ".",
     fn = M.fns["."](),
-    desc = "Start a : command line with the file under the cursor prepopulated",
+    desc = "Cmd: : <file>",
   },
   {
     key = "!!",
     fn = M.fns["."]({ bang = true }),
-    desc = "Start a :! command line with the file under the cursor prepopulated",
+    desc = "Cmd: :! <file>",
   },
   {
     key = "g?",
@@ -1909,12 +1909,12 @@ M.nmaps = {
   {
     key = "<C-a>",
     fn = M.fns.ctrl_a(),
-    desc = "Increase the number of displayed revisions in log",
+    desc = "Show more revisions",
   },
   {
     key = "<C-x>",
     fn = M.fns.ctrl_a({ negate = true }),
-    desc = "Decrease the number of displayed revisions in log",
+    desc = "Show fewer revisions",
   },
 }
 

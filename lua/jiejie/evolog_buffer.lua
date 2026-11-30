@@ -68,8 +68,8 @@ function M.setup_buffer(ctx)
       vim.keymap.set("n", plug, fn, { desc = value.desc, buffer = true })
       if value.with_force then
         local force_plug = "<Plug>(jiejie-!" .. key .. ")"
-        vim.keymap.set("n", "!" .. key, force_plug, { desc = value.desc, nowait = true, buffer = true })
-        vim.keymap.set("n", force_plug, helpers.with_force(fn), { desc = "Ignoring immutuability. " .. value.desc, buffer = true })
+        vim.keymap.set("n", "!" .. key, force_plug, { desc = "Force: " .. value.desc, nowait = true, buffer = true })
+        vim.keymap.set("n", force_plug, helpers.with_force(fn), { desc = "Force: " .. value.desc, buffer = true })
       end
     end
   end

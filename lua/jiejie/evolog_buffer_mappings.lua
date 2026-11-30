@@ -60,7 +60,7 @@ M.nmaps = {
       return true
     end, { args_key = "pos_change" }),
     with_force = true,
-    desc = "Edit change under the cursor",
+    desc = "Edit change",
   },
   {
     key = "K",
@@ -69,19 +69,19 @@ M.nmaps = {
       api.object_edit(args.ctx, nil, args.src_change, { edit_cmd = vim.cmd.pedit })
       return true
     end),
-    desc = "Open change under the cursor",
+    desc = "Preview change",
   },
 
-  -- Operation log filter maps {{{1
+  -- Evolution log maps {{{1
   {
     key = "sE",
     fn = log_buffer_mappings.fns.so({ vertical = true, log = buffer.BUFFER_TYPE.LOG }),
-    desc = "Show log in a vertical spilt",
+    desc = "Open log (vertical)",
   },
   {
     key = "se",
     fn = log_buffer_mappings.fns.so({ log = buffer.BUFFER_TYPE.LOG }),
-    desc = "Show log in a horizontal spilt",
+    desc = "Open log (horizontal)",
   },
 
   -- Miscellaneous maps {{{1
@@ -97,23 +97,23 @@ M.nmaps = {
   {
     key = "q",
     fn = log_buffer_mappings.fns.q({ close_current_window = true }),
-    desc = "Close the operation log window",
+    desc = "Close evolog window",
   },
 
   {
     key = "R",
     fn = log_buffer_mappings.fns.R,
-    desc = "Reload log",
+    desc = "Reload evolog",
   },
   {
     key = "<C-a>",
     fn = log_buffer_mappings.fns.ctrl_a(),
-    desc = "Increase the number of displayed revisions in log",
+    desc = "Show more revisions",
   },
   {
     key = "<C-x>",
     fn = log_buffer_mappings.fns.ctrl_a({ negate = true }),
-    desc = "Decrease the number of displayed revisions in log",
+    desc = "Show fewer revisions",
   },
 }
 
