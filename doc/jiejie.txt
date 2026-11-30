@@ -9,14 +9,62 @@ For further examples, see https://github.com/jceb/jiejie.nvim.
 
 INSTALLATION                                                      *jiejie-intro*
 
+Install with lazy.nvim: >lua
+  {
+    "jceb/jiejie.nvim",
+  }
+<
+Or with |vim.pack|: >lua
+  vim.pack.add({ "https://github.com/jceb/jiejie.nvim" })
+<
 CONFIGURATION                                                    *jiejie-config*
 
+Configure jiejie via `require("jiejie").setup(opts)` (or `opts` in lazy.nvim),
+or by setting `vim.g.jiejie_config` before the plugin loads.
+
+Available options:
+
+- `excluded_revset` (string, default `""`):
+  Excluded revset expression applied to the log view and bookmark/tag
+  selection. See https://docs.jj-vcs.dev/latest/revsets/.
+- `default_view` (integer, default `1`):
+  Index of the default log view.
+- `dynamic_views` (table, default `{}`):
+  List of custom log views. Each entry is a table with `revset` (string,
+  required), and optional `id` (string), `paths` (string[]), and
+  `description` (string).
+- `log_revisions` (integer, default `10`):
+  Number of revisions shown by default in the log.
+
+Example with lazy.nvim: >lua
+  {
+    "jceb/jiejie.nvim",
+    opts = {
+      excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
+      default_view = 1,
+      dynamic_views = {
+        { revset = "merges()" },
+      },
+      log_revisions = 10,
+    },
+  }
+<
+Example with |vim.pack|: >lua
+  vim.g.jiejie_config = {
+    excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
+    default_view = 1,
+    dynamic_views = {
+      { revset = "merges()" },
+    },
+    log_revisions = 10,
+  }
+<
 COMMANDS                                                       *jiejie-commands*
 
                                                                             *:J*
-:J [args]               Same as :JJ, but one character shorter.
+:J [args]               Same as |:JJ|, but one character shorter.
 
-                                                                *jiejie-summary*
+                                                           *:JJ* *jiejie-summary*
 :JJ                     With no arguments, bring up a log window. If a summary
 :Jj                     window is already open for the current repository, it
                         is focused instead.
@@ -24,11 +72,14 @@ COMMANDS                                                       *jiejie-commands*
 
                                                                       *:Jj* *:Jj!*
 :Jj[!] [args]           Run an arbitrary jj command and display any output.
-                        With <bang>, add `--ignore-immutuable` to the command.
-                        |:Jj| log: opens log view.
-                        |:Jj| log: [FILE] sets the log view.
-                        |:Jj| evolog: opens the evolog view.
-                        |:Jj| oplog: opens the oplog view.
+                        With <bang>, add `--ignore-immutable` to the command.
+                        |:Jj| log: opens the log view.
+                        |:Jj| log [FILE...]: opens the log view filtered to
+                        the given file(s).
+                        |:Jj| evolog [rev]: opens the evolog view for [rev]
+                        (defaults to `@`). See |jiejie-evolog-maps|.
+                        |:Jj| oplog: opens the oplog view. See
+                        |jiejie-oplog-maps|.
 
                                                                    *:Jdiffsplit*
 :Jdiffsplit [object]    Perform a |vimdiff| against the given file, or if a
@@ -40,7 +91,7 @@ COMMANDS                                                       *jiejie-commands*
 
                                                                   *:Jdiffsplit!*
 :Jdiffsplit!            Diff against any and all direct ancestors, retaining
-                        focus on the current window.  During a merge conflict,
+                        focus on the current window. During a merge conflict,
                         this is a three-way diff against the "ours" and
                         "theirs" ancestors.
                         TODO: Additional d2o and d3o maps are provided to
@@ -50,25 +101,27 @@ COMMANDS                                                       *jiejie-commands*
 :Jdiffsplit! {object}   Like |:Jdiffsplit|, but retain focus on the current
                         window.
 
-                                                                  *:Jvdiffsplit*
-:Jvdiffsplit [object]   Like |:Jdiffsplit|, but always split vertically.
+                                                   *:Jvdiffsplit* *:Jvdiffsplit!*
+:Jvdiffsplit[!] [object]
+                        Like |:Jdiffsplit|, but always split vertically.
 
-                                                                  *:Jhdiffsplit*
-:Jhdiffsplit [object]   Like |:Jdiffsplit|, but always split vertically.
+                                                   *:Jhdiffsplit* *:Jhdiffsplit!*
+:Jhdiffsplit[!] [object]
+                        Like |:Jdiffsplit|, but always split horizontally.
 
                                                                         *:Jedit*
 :Jedit [object]         |:edit| a |jiejie-object|.
 
-                                                                       *:JcLog!*
+                                                                *:JcLog* *:JcLog!*
 :JcLog[!] [fname]       Load the change history into the |quickfix| list.
                         Jumps to the first commit unless [!] is given. This
                         command wraps |:cfile|. Use :0JcLog to target the
-                        entire file or provide a specific file name {fname}.
+                        current file or provide a specific file name {fname}.
 
-                                                                       *:JlLog!*
+                                                                *:JlLog* *:JlLog!*
 :JlLog[!] [fname]       Load the change history into the location list. Jumps
                         to the first commit unless [!] is given. This command
-                        wraps |:cfile|. Use :0JlLog to target the entire file.
+                        wraps |:lfile|. Use :0JlLog to target the current file
                         or provide a specific file name {fname}.
 
 MAPS                                                               *jiejie-maps*
@@ -98,7 +151,7 @@ O                       Open the file or |jiejie-object| under the cursor in a
                         automatically.
 
                                                                       *jiejie_K*
-K                       Open change under the cursor.
+K                       Open full change under the cursor in a preview window.
 
                                                                       *jiejie_(*
 (                       Jump [count] changes or files backward.
@@ -110,7 +163,7 @@ K                       Open change under the cursor.
 {                       Jump [count] changes backward.
 
                                                                       *jiejie_}*
-}                       Jump [count] changes forward
+}                       Jump [count] changes forward.
 
                                                                      *jiejie_[[*
 [[                      Jump [count] sections backward.
@@ -135,12 +188,13 @@ d?                      Show this help.
                         cursor.
 
                                                                      *jiejie_dD*
-dD                      Perform a :Jdiffsplit on the file and change under the
-                        cursor. The file under the cursor is compared to all
-                        its direct ancestors.
+dD                      Perform a |:Jdiffsplit| on the file and change under
+                        the cursor. The file under the cursor is compared to
+                        all its direct ancestors.
+
                                                                      *jiejie_dd*
-dd                      Perform a :Jdiffsplit on the file under the cursor and
-                        change @.
+dd                      Perform a |:Jdiffsplit| on the file under the cursor
+                        and change `@`.
                         If the cursor is on the currently edited change `@`,
                         the file is compared to the revisions of all direct
                         ancestors.
@@ -154,7 +208,7 @@ dV                      Perform a |:Jvdiffsplit| on the file under the cursor.
 
                                                                      *jiejie_dv*
 dv                      Perform a |:Jvdiffsplit| on the file under the cursor
-                        and change @. See |jiejie_dd|.
+                        and change `@`. See |jiejie_dd|.
 
                                                            *jiejie_dS* *jiejie_dH*
 dS                      Perform a |:Jhdiffsplit| on the file under the cursor.
@@ -162,7 +216,7 @@ dH                      See |jiejie_dD|.
 
                                                            *jiejie_ds* *jiejie_dh*
 ds                      Perform a |:Jhdiffsplit| on the file under the cursor
-                        and dh change @. See |jiejie_dd|.
+dh                      and change `@`. See |jiejie_dd|.
 
                                                                      *jiejie_dq*
 dq                      Close all but the currently focused diff buffer, and
@@ -193,47 +247,46 @@ cbf                     Forget bookmark locally keeping the remote intact at
                         change under the cursor.
 
                                                                     *jiejie_cbK*
-cbK                     Track local bookmark.
+cbK                     Track local bookmark on a remote.
 
                                                                     *jiejie_cbk*
 cbk                     Track remote bookmark.
 
                                                         *jiejie_cbM* *jiejie_!cbM*
 [!]cbM                  Move any one bookmark to the change under the cursor.
-                        With <>, allow backwards
-                        movement.
+                        With <bang>, allow backwards movement.
 
                                                         *jiejie_cbm* *jiejie_!cbm*
 [!]cbm                  Move one bookmark from the current branch to the
                         change under the cursor. With <bang>, allow backwards
                         movement.
 
-                                                                    *jiejie_cbR*
+                                                        *jiejie_cbR* *jiejie_!cbR*
 [!]cbR                  Rename any one bookmark. With <bang>, allow renaming
                         to overwrite an existing bookmark.
 
-                                                                    *jiejie_cbr*
+                                                        *jiejie_cbr* *jiejie_!cbr*
 [!]cbr                  Rename bookmark at change under the cursor. With
                         <bang>, allow renaming to overwrite an existing
                         bookmark.
 
-                                                        *jiejie_cbt* *jiejie_!cbt*
-[!]cbt                  Move default bookmark (`trunk()`) to the change under
-                        the cursor. With <bang>, allow backwards movement.
+                                                                    *jiejie_cbt*
+cbt                     Move default bookmark (`trunk()`) to the change under
+                        the cursor.
 
                                                                     *jiejie_cbu*
 cbu                     Untrack remote bookmark.
 
                                                                     *jiejie_cbX*
-cbX                     Delete any one bookmark including the remote boomark.
+cbX                     Delete any one bookmark including the remote bookmark.
 
                                                                     *jiejie_cbx*
-cbx                     Delete bookmark including remote boomark at change
+cbx                     Delete bookmark including remote bookmark at change
                         under the cursor.
 
                                                                      *jiejie_cc*
-cc                      Commit currently edited change and create a new
-                        change.
+cc                      Commit currently edited change (or file under the
+                        cursor) and create a new change.
 
                                                           *jiejie_cd* *jiejie_!cd*
 [!]cd                   Edit first line of change description. With <bang>,
@@ -257,7 +310,7 @@ cc                      Commit currently edited change and create a new
 [!]I
 
                                        *jiejie_i* *jiejie_!i* *jiejie_ci* *jiejie_!ci*
-[!]ci                   Insert a new change inbetween the change under the
+[!]ci                   Insert a new change in between the change under the
 [!]i                    cursor and all its ancestors. With <bang>, ignore
                         immutability settings.
 
@@ -294,13 +347,13 @@ cR                      Revert the change under the cursor.
 
                                                         *jiejie_crM* *jiejie_!crM*
                                                         *jiejie_crB* *jiejie_!crB*
-[!]crB                 Merge `@` with any one bookmark. With <bang>, ignore
-[!]crM                 immutability settings.
+[!]crB                  Merge `@` with any one bookmark. With <bang>, ignore
+[!]crM                  immutability settings.
 
                                                           *jiejie_cM* *jiejie_!cM*
                                                         *jiejie_crR* *jiejie_!crR*
-[!]crR                 Merge `@` with any change ID. With <bang>, ignore
-[!]cM                  immutability settings.
+[!]crR                  Merge `@` with any change ID. With <bang>, ignore
+[!]cM                   immutability settings.
 
                                                           *jiejie_cm* *jiejie_!cm*
                                                         *jiejie_crr* *jiejie_!crr*
@@ -308,13 +361,12 @@ cR                      Revert the change under the cursor.
 [!]cm                   <bang>, ignore immutability settings.
 
                                                                *jiejie_s<space>*
-s<space>                Populate command line with ":Jj squash ".
+s<space>                Populate command line with ":Jj squash -f <id> ".
 
-x
                                                           *jiejie_cs* *jiejie_!cs*
-[!]cs                   Squash current change or file into it's parent or into
+[!]cs                   Squash current change or file into its parent or into
                         the change under the cursor if the cursor is not on
-                        the currently edited changed. With <bang>, ignore
+                        the currently edited change. With <bang>, ignore
                         immutability settings.
 
                                                           *jiejie_cS* *jiejie_!cS*
@@ -355,20 +407,20 @@ Rebase maps ~
                                                                      *jiejie_r?*
 r?                      Show help for rebase maps.
 
-                                                                     *jiejie_<<*
+                                                          *jiejie_<<* *jiejie_!<<*
 [!]<<                   Shift up the current change `@`, after the change under
                         the cursor. If the change under the cursor is the
                         current change, it swaps its position with its
-                        parent.
+                        parent. With <bang>, ignore immutability settings.
 
-                                                                     *jiejie_>>*
+                                                          *jiejie_>>* *jiejie_!>>*
 [!]>>                   Shift down the current change `@`, before the change
                         under the cursor. If the change under the cursor is
-                        the current change, make it swaps its position with
-                        its child.
+                        the current change, it swaps its position with its
+                        child. With <bang>, ignore immutability settings.
 
                                                                *jiejie_r<space>*
-r<space>                Populate command line with `:Jj rebase`.
+r<space>                Populate command line with ":Jj rebase -s <id> ".
 
                                                         *jiejie_rbD* *jiejie_!rbD*
 [!]rbD                  Rebase the current change `@` on any one bookmark,
@@ -380,15 +432,13 @@ r<space>                Populate command line with `:Jj rebase`.
                         current branch, together with its descendants. With
                         <bang>, ignore immutability settings.
 
-                                                        *jiejie_rbH* *jiejie_!rbH*
-[!]rbH                  Rebase only the current change `@` on the default
-                        bookmark (`trunk()`), with its descendants. With <bang>,
-                        ignore immutability settings.
+                                                                    *jiejie_rbH*
+rbH                     Rebase the current change `@` on the default bookmark
+                        (`trunk()`), together with its descendants.
 
-                                                        *jiejie_rbh* *jiejie_!rbh*
-[!]rbh                  Rebase only the current change `@` on the default
-                        bookmark (`trunk()`), without its descendants. With
-                        <bang>, ignore immutability settings.
+                                                                    *jiejie_rbh*
+rbh                     Rebase only the current change `@` on the default
+                        bookmark (`trunk()`), without its descendants.
 
                                                         *jiejie_rbM* *jiejie_!rbM*
                                                         *jiejie_rbm* *jiejie_!rbm*
@@ -406,17 +456,18 @@ r<space>                Populate command line with `:Jj rebase`.
                         the current branch, without its descendants. With
                         <bang>, ignore immutability settings.
 
-                                                        *jiejie_rbt* *jiejie_!rbt*
-[!]rbt                  Rebase the current change `@` on the default bookmark
-                        (`trunk()`), together with its branch. With <bang>, ignore
-                        immutability settings.
+                                                                    *jiejie_rbt*
+rbt                     Rebase the current change `@` on the default bookmark
+                        (`trunk()`), together with its branch.
 
                                                           *jiejie_rD* *jiejie_!rD*
+                                                          *jiejie_rS* *jiejie_!rS*
 [!]rD                   Rebase the current change `@` on any change ID,
 [!]rS                   together with its descendants. With <bang>, ignore
                         immutability settings.
 
                                                           *jiejie_rd* *jiejie_!rd*
+                                                          *jiejie_rs* *jiejie_!rs*
 [!]rd                   Rebase the current change `@` on the change under the
 [!]rs                   cursor, together with its descendants. With
                         <bang>, ignore immutability settings.
@@ -459,7 +510,7 @@ r<space>                Populate command line with `:Jj rebase`.
 [!]rtt                  with its branch. With <bang>, ignore immutability
                         settings.
 
-                                                                      *jiejie_g*
+                                                             *jiejie-g* *jiejie_g*
 Git maps ~
 
                                                                      *jiejie_gu*
@@ -506,8 +557,8 @@ sA                      Add dynamic view that filters for an author provided
                                                                      *jiejie_sa*
 sa                      Add dynamic view that filters changes for the author
                         of the change under the cursor. The revset of the
-                        current view is taken into account and applied it to
-                        the filtered view.
+                        current view is taken into account and applied to the
+                        filtered view.
 
                                                                      *jiejie_sB*
 sB                      Add dynamic view that displays all changes that belong
@@ -520,7 +571,15 @@ sb                      Add dynamic view that displays all changes that belong
                                                            *jiejie_sD* *jiejie_sd*
 sD                      Add dynamic view that filters changes for a
 sd                      description. The revset of the current view is taken
-                        into account and applied it to the filtered view.
+                        into account and applied to the filtered view.
+
+                                                                     *jiejie_se*
+se                      Open evolution log for the change under the cursor in
+                        a horizontal split. See |jiejie-evolog-maps|.
+
+                                                                     *jiejie_sE*
+sE                      Open evolution log for the change under the cursor in
+                        a vertical split. See |jiejie-evolog-maps|.
 
                                                                      *jiejie_sf*
 sf                      Add dynamic view that lists changes that belong to
@@ -529,10 +588,12 @@ sf                      Add dynamic view that lists changes that belong to
                         the current view and applies it to the filtered view.
 
                                                                      *jiejie_so*
-so                      Open operation log in a horizontal spilt.
+so                      Open operation log in a horizontal split. See
+                        |jiejie-oplog-maps|.
 
                                                                      *jiejie_sO*
-sO                      Open operation log in a vertical spilt.
+sO                      Open operation log in a vertical split. See
+                        |jiejie-oplog-maps|.
 
                                                                      *jiejie_sq*
 [count]sq               Close dynamic view.
@@ -557,7 +618,7 @@ st                      Add dynamic view that displays all changes that belong
 Miscellaneous maps ~
 
                                                                      *jiejie_!!*
-!!                      Start a |!:| command line with the file under the
+!!                      Start a |:!| command line with the file under the
                         cursor prepopulated.
 
                                                                       *jiejie_.*
@@ -571,7 +632,7 @@ g?                      Show help for |jiejie-maps|.
 q                       Close the status log window and the preview window, if
                         open.
 
-                                                                     *jiejie_qq*
+                                                                     *jiejie_gq*
 gq                      Close the preview window.
 
                                                                       *jiejie_R*
@@ -595,11 +656,9 @@ yC                      Copy commit id under the cursor.
 SPECIFYING OBJECTS                               *jiejie-object* *jiejie-revision*
 
 Jiejie objects are either work space files or Jujutsu revisions as defined in
-the "Operators" section in the jj documtenation,
+the "Operators" section in the jj documentation,
 https://docs.jj-vcs.dev/latest/revsets/, with expansions inspired by
-|cmdline-special| layered on top. For commands that accept an optional object,
-the default is the file in the index for work tree files and the work tree
-file for everything else. Example objects follow.
+|cmdline-special| layered on top. Example objects follow.
 
 Object          Meaning ~
 @               The change referenced by @ aka HEAD

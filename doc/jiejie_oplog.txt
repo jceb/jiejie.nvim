@@ -8,19 +8,22 @@ MAPS                                                         *jiejie-oplog-maps*
 Navigation maps ~
 
                                                              *jiejie_oplog_<CR>*
-<CR>                    Restore repository at the change under the cursor.
+<CR>                    Restore repository at the operation under the cursor.
+
+                                                                *jiejie_oplog_K*
+K                       Open full operation change under the cursor in a
+                        preview window.
 
                                                                 *jiejie-oplog-s*
-Status log filter maps ~
-
-                                                               *jiejie_oplog_s?*
-s?                      Show help for operation log filter maps.
+Operation log maps ~
 
                                                                *jiejie_oplog_sO*
-sO                      Open status log in a vertical spilt.
+sO                      Open status log in a vertical split. See
+                        |jiejie-maps|.
 
                                                                *jiejie_oplog_so*
-so                      Open status log in a horizontal spilt.
+so                      Open status log in a horizontal split. See
+                        |jiejie-maps|.
 
                                                         *jiejie-misc-oplog-maps*
 Miscellaneous maps ~
@@ -29,10 +32,11 @@ Miscellaneous maps ~
 g?                      Show help for |jiejie-oplog-maps|.
 
                                                                 *jiejie_oplog_q*
-q                       Close the operation log window.
+q                       Close the operation log window and the preview window,
+                        if open.
 
                                                                 *jiejie_oplog_R*
-R                       Reload log.
+R                       Reload operation log.
 
                                                             *jiejie_oplog_<C-a>*
 <C-a>                   Increase the number of displayed revisions in log.

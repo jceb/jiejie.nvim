@@ -35,18 +35,19 @@ mappings more easily, these rules might prove helpful:
   the file in the status log window via `<CR>`, `o`, `gO`, `O`)
 - Open full change in preview window (`K`)
 - Toggle inline diff (`=`)
-- Compare multiple versions of a file (`d?`, `:Jdiffsplit [revision]`, `dD`,
-  `dd`, `dV`, `dv`, `dS`, `ds`, `dH`, `dh`, `dq`)
-- Wraper for `jj` CLI (`:J` or `:Jj`)
+- Compare multiple versions of a file (`d?`, `:Jdiffsplit [revision]`,
+  `:Jvdiffsplit [revision]`, `:Jhdiffsplit [revision]`, `dD`, `dd`, `dV`, `dv`,
+  `dS`, `ds`, `dH`, `dh`, `dq`)
+- Wrapper for `jj` CLI (`:J`, `:Jj`, or `:JJ`)
 - Show help (`g?`, `c?`, `d?`, `r?`, `s?`)
-- Use quickfix and location list to navigate the change history via `JcLog` and
-  `JlLog`
+- Use quickfix and location list to navigate the change history via `:JcLog`
+  and `:JlLog`
 
 ### Status log buffer (`:J`, `:JJ`, `:Jj`, `:JJ log`)
 
 - Includes the list of modified files alongside the status log
-- Adjust view of displayed log entries (`s?`, `sA`, `sa`, `sB`,`sb`, `sd`, `sf`,
-  `sr`, `sq`, `ss`, `1ss`, `..ss`, `sT`, `st`)
+- Adjust view of displayed log entries (`s?`, `sA`, `sa`, `sB`, `sb`, `sD`,
+  `sd`, `sf`, `sr`, `sq`, `ss`, `1ss`, `..ss`, `sT`, `st`)
 - Navigation between changes, files and hunks (`(`, `)`, `{`, `}`, `[m`, `]m`,
   `[[`, `]]`, `<Tab>`)
 - Increase or decrease the number of log entries shown (`<C-a>`, `<C-x>`)
@@ -60,26 +61,26 @@ mappings more easily, these rules might prove helpful:
 
 - Add `!` prefix to mappings when modifying immutable changes
 - Edit change (`<CR>`)
-- Pull and push changes to git (`gu`, `gP`, `gp`, `grA`, `gra`, `grB`, `grb`,
-  `grT`, `grt`)
+- Pull and push changes to git (`gu`, `gP`, `gp`, `grA`, `gra`, `grB`, `grM`,
+  `grb`, `grm`, `grT`, `grt`)
 - Modify change description in an editor window (`ce`) or quick edit the first
   line (`cd`)
-- Copy change description of change / commit ID (`yy`, `yc`, `yC`)
+- Copy change description, file name, change ID, or commit ID (`yy`, `yc`, `yC`)
 - Create a new change (`c?`, `A`, `a`, `cA`, `ca`, `cI`, `ci`, `i`, `I`, `cn`)
-- Create a merge commit (`cm`, `cM`, `crB`, `crr`, `crR`)
+- Create a merge commit (`cm`, `cM`, `crB`, `crM`, `crr`, `crR`)
 - Commit change or file under the cursor (`cc`)
 - Squash change or file into parent or into the change under the cursor (`cs`,
   `cS`)
 - Duplicate / cherry-pick change under the cursor (`cpP`, `cpp`, `cpM`, `cpm`,
   `cpT`, `cpt`)
 - Revert change under the cursor (`cR`)
-- Abandon change or file under the cursor (`X`)
+- Abandon change or restore file under the cursor (`X`)
 - Rebase branch, tree or individual change (`r?`, `<<`, `>>`, `rbD`, `rbd`,
-  `rbH`, `rbh`, `rbM`, `rbm`, `rbO`, `rbo`, `rbt`, `rD`, `rd`, `rO`, `ro`, `rR`,
-  `rr`, `rtD`, `rtd`, `rtO`, `rto`, `rtt` `rtT`)
+  `rbH`, `rbh`, `rbM`, `rbm`, `rbO`, `rbo`, `rbt`, `rD`, `rS`, `rd`, `rs`,
+  `rO`, `ro`, `rR`, `rr`, `rtD`, `rtd`, `rtO`, `rto`, `rtt`, `rtT`)
 - Undo / redo last operation (`u`, `<C-r>`)
-- Bookmark management (`cba`, `cbb`, `cbc`, `cbd`, `cbF`, `cbf`, `cbM`, `cbm`,
-  `cbR`, `cbr`, `cbT`, `cbt`, `cbu`, `cbX`, `cbx`)
+- Bookmark management (`cba`, `cbb`, `cbc`, `cbF`, `cbf`, `cbK`, `cbk`, `cbM`,
+  `cbm`, `cbR`, `cbr`, `cbt`, `cbu`, `cbX`, `cbx`)
 - Tag management (`ctc`, `ctm`, `ctt`, `ctX`, `ctx`)
 - Untrack and track files (`x`, `!x`)
 - Focus / open operation log (`so`, `sO`)
@@ -91,17 +92,19 @@ mappings more easily, these rules might prove helpful:
 - Restore repository at operation (`<CR>`)
 - Close operation log buffer (`q`)
 - Reload operation log (`R`)
-- Open full change in preview window (`K`)
+- Open full operation change in preview window (`K`)
 - Increase or decrease the number of log entries shown (`<C-a>`, `<C-x>`)
+- Show help (`g?`)
 
-### Evolog buffer (`:J evolog`)
+### Evolog buffer (`:J evolog [rev]`)
 
 - Focus / open status log buffer (`se`, `sE`)
-- Edit change (`<CR>`)
-- Close operation log buffer (`q`)
-- Reload operation log (`R`)
+- Edit change (`<CR>`, `!<CR>`)
+- Close evolog buffer (`q`)
+- Reload evolog (`R`)
 - Open full change in preview window (`K`)
 - Increase or decrease the number of log entries shown (`<C-a>`, `<C-x>`)
+- Show help (`g?`)
 
 ## Installation
 
@@ -123,7 +126,7 @@ vim.pack.add({ "https://github.com/jceb/jiejie.nvim" })
 ## Configuration
 
 Available configuration options: see
-<https://github.com/jceb/jiejie.nvim/blob/feat/exclude-revsets/lua/jiejie/config.lua>
+[lua/jiejie/config.lua](./lua/jiejie/config.lua).
 
 With Lazy:
 
@@ -133,15 +136,15 @@ With Lazy:
   "jceb/jiejie.nvim",
   -- Custom configuration settings
   opts = {
-      -- Excluded revset expression, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
+    -- Excluded revset expression, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
     excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
     default_view = 1,
     dynamic_views = {
-      -- Dynamic view that dispalys all merges, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
-      { revset = "merges()" }
+      -- Dynamic view that displays all merges, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
+      { revset = "merges()" },
     },
     log_revisions = 10,
-  }
+  },
 }
 ```
 
@@ -149,14 +152,14 @@ With vim.pack:
 
 ```lua
 vim.g.jiejie_config = {
-      -- Excluded revset expression, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
-    excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
-    default_view = 1,
-    dynamic_views = {
-      -- Dynamic view that dispalys all merges, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
-      { revset = "merges()" }
-    },
-    log_revisions = 10,
+  -- Excluded revset expression, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
+  excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
+  default_view = 1,
+  dynamic_views = {
+    -- Dynamic view that displays all merges, see https://docs.jj-vcs.dev/latest/revsets/ for the full language
+    { revset = "merges()" },
+  },
+  log_revisions = 10,
 }
 ```
 
@@ -170,14 +173,14 @@ See [ROADMAP.md](./ROADMAP.md).
   [node icon style](https://docs.jj-vcs.dev/latest/config/#node-style) will
   break the plugin!
 - jj currently doesn't support pushing tags, see
-  [https://github.com/jj-vcs/jj/issues/7908#issuecomment-3585357172](). If you
+  <https://github.com/jj-vcs/jj/issues/7908#issuecomment-3585357172>. If you
   create a tag via jj or jiejie, use the key binding `grt` or run
   `git push --tags` manually to push them upstream. There's no command
   `jj git push --tags`, yet!
 
 ## References
 
-There isn't too much information about Jujutus on the web, yet. Here are a
+There isn't too much information about Jujutsu on the web, yet. Here are a
 number of references that I find helpful:
 
 - [Jujutsu documentation](https://docs.jj-vcs.dev/latest/)

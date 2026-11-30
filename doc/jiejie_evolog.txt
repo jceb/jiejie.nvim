@@ -12,19 +12,18 @@ Navigation maps ~
                         immutability settings.
 
                                                                *jiejie_evolog_K*
-K                       Open change under the cursor.
+K                       Open full change under the cursor in a preview window.
 
                                                                *jiejie-evolog-s*
-Status log filter maps ~
-
-                                                              *jiejie_evolog_s?*
-s?                      Show help for operation log filter maps.
+Evolution log maps ~
 
                                                               *jiejie_evolog_sE*
-sE                      Open status log in a vertical spilt.
+sE                      Open status log in a vertical split. See
+                        |jiejie-maps|.
 
                                                               *jiejie_evolog_se*
-se                      Open status log in a horizontal spilt.
+se                      Open status log in a horizontal split. See
+                        |jiejie-maps|.
 
                                                        *jiejie-misc-evolog-maps*
 Miscellaneous maps ~
@@ -33,10 +32,11 @@ Miscellaneous maps ~
 g?                      Show help for |jiejie-evolog-maps|.
 
                                                                *jiejie_evolog_q*
-q                       Close the operation log window.
+q                       Close the evolution log window and the preview window,
+                        if open.
 
                                                                *jiejie_evolog_R*
-R                       Reload log.
+R                       Reload evolution log.
 
                                                            *jiejie_evolog_<C-a>*
 <C-a>                   Increase the number of displayed revisions in log.
