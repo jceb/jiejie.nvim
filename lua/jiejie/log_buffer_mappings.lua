@@ -254,6 +254,7 @@ M.fns = {
         else
           return helpers.with_remote(fn_action, { prompt = "Select remote to " .. action .. " bookmark " .. _args.bookmark.name .. ": " })(_args)
         end
+        return true
       end)))
     elseif lopts.with_action == 2 ^ 6 then
       return helpers.search_change(function(args)
@@ -381,7 +382,12 @@ M.fns = {
           vim.notify("Merged chagnes " .. vim
             .iter(changes)
             :map(function(change)
-              return api.get_change_id(change, true)
+              ---@diagnostic disable-next-line: missing-return-value it's correct
+              return api.get_change_id(
+                ---@diagnostic disable-next-line: param-type-mismatch it's a change object
+                change,
+                true
+              )
             end)
             :join(", "), vim.log.levels.INFO)
         end,

@@ -963,7 +963,7 @@ end
 --- @param opts? {on_exit?: fun(out: vim.SystemCompleted), args: string[]} Options
 --- - on_exit Callback function is executed in a scheduled context
 --- - args string[] List of CLI arguments
---- @return table
+--- @return table?
 function M.exec(ctx, cmd, opts)
   assert(ctx, "Context not provided: ctx")
   assert(cmd, "Command not provided: cmd")

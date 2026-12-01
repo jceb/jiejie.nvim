@@ -32,13 +32,13 @@ end
 --- Execute jj CLI with arguments
 --- @param ctx Context Context
 --- @param cmd string Sub command
---- @param opts? {args?: string[], sys_opts?: vim.SystemOpts, on_exit?: fun(out: vim.SystemCompleted), error_on_failure?: boolean, notify_on_failure?: boolean} Options
+--- @param opts? {args: string[], sys_opts?: vim.SystemOpts, on_exit?: fun(out: vim.SystemCompleted), error_on_failure?: boolean, notify_on_failure?: boolean} Options
 --- - args? string[] List of CLI arguments
 --- - sys_opts? vim.SystemOpts Options to the CLI
 --- - on_exit? fun(out: vim.SystemCompleted) Options to the CLI
 --- - error_on_failure? boolean Throws an error if command fails, default true
 --- - notify_on_failure? boolean Display an error message when a failure occurs, default false
---- @return table
+--- @return table?
 function M.cli(ctx, cmd, opts)
   local lopts = opts or {}
   lopts.args = vim.list_extend(vim.list_extend({ cmd }, lopts.args or {}), {
@@ -76,11 +76,13 @@ function M.cli(ctx, cmd, opts)
     { "workspace", "list" },
     { "workspace", "root" },
   }
+  ---@diagnostic disable-next-line: inject-field set_busy is allowed and only set here
   lopts.set_busy = true
   for _, _subcmd in ipairs(not_busy_subcmds) do
     if _subcmd[1] and _subcmd[1] == subcmd[1] then
       if _subcmd[2] == nil or _subcmd[2] == subcmd[2] then
         if _subcmd[3] == nil or _subcmd[3] == subcmd[3] then
+          ---@diagnostic disable-next-line: inject-field set_busy is allowed and only set here
           lopts.set_busy = false
           break
         end
@@ -93,8 +95,8 @@ end
 --- Execute an interactive jj CLI command in a terminal split
 --- @param ctx Context Context
 --- @param cmd string Sub command
---- @param opts? {args?: string[], env?: table<string, string>, on_exit?: fun(out: {code: integer})} Options
---- @return integer
+--- @param opts? {args: string[], env?: table<string, string>, on_exit?: fun(out: {code: integer})} Options
+--- @return integer?
 function M.term(ctx, cmd, opts)
   local lopts = opts or {}
   lopts.args = vim.list_extend({ cmd }, lopts.args or {})
