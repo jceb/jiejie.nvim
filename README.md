@@ -10,14 +10,26 @@ control system, heavily inspired by
 
 - **Fugitive-style workflow** — status log window with modified files, inline
   diffs, split diffs, preview window, and quickfix/location-list history.
-- **Complete Jujutsu operations** — edit, describe, commit, squash, duplicate,
-  merge, revert, abandon, rebase, bookmarks, tags, git fetch/push, and
-  undo/redo.
+- **Complete Jujutsu operations** — edit, describe, commit, squash, interactive
+  split/squash in a terminal split, duplicate/cherry-pick, merge, revert,
+  abandon/restore, rebase, bookmarks, tags, git fetch/push, and undo/redo.
+- **Visual mode & register workflows** — select multiple commits or files in
+  visual mode to yank IDs/filenames, duplicate, rebase, shift, merge, revert,
+  abandon/restore, commit/squash/split, toggle diffs, filter views, or pre-fill
+  `:`/`:!` commands. Yanked IDs in a named register can be passed directly to
+  duplicate/cherry-pick mappings (e.g. `"ayc` then `"acpp`).
+- **Multi-workspace support** — add, switch, rename, forget, and remove
+  workspaces (`ga`, `gw`, `gR`, `gF`, `gX`), view workspace names (`default@`,
+  etc.) in the log, update stale working copies (`U`), and work across multiple
+  workspaces in one session with per-workspace command locking (`'busy'`
+  indicator) and repository-scoped auto-reloading.
 - **Flexible log views** — switch between built-in revset views, create dynamic
   filters (by author, description, file, bookmark, tag, or revset), or define
   custom views in config.
 - **Operation log & evolution log** — browse `:J oplog` to restore past
   operations and `:J evolog` to inspect change evolution.
+- **Session restore** — `jiejie://` log, oplog, evolog, and revision buffers
+  restore automatically across `:mksession` and `:restart`.
 - **CLI wrapper** — run any `jj` command directly via `:J`, `:Jj`, or `:JJ`.
 
 ## Requirements
@@ -117,7 +129,15 @@ vim.g.jiejie_config = {
   (e.g. `cbM` moves any bookmark here, while `cbm` picks from the current
   branch).
 - **Jujutsu mnemonics** — prefixes mirror `jj` aliases (e.g. `c` for change,
-  `cb` for bookmark, `ct` for tag, `r` for rebase, `s` for views/splits).
+  `cb` for bookmark, `ct` for tag, `r` for rebase, `s` for views/splits, `g` for
+  git/workspaces).
+- **Visual mode & registers** — select multiple commits or files in visual mode
+  (`V` / `v`) to batch-operate on them. Yank multiple change/commit IDs into a
+  named register (e.g. `"ayc`) and pass that register to duplicate/cherry-pick
+  mappings (e.g. `"acpp`, `"acpm`, `"acpP`).
+- **Safe concurrency** — only one `jj` command runs at a time per workspace
+  (tracked via Neovim's `'busy'` buffer option); parallel commands in the same
+  workspace are ignored with a warning while other workspaces remain responsive.
 
 Only primary keybindings are listed below (aliases are omitted for brevity).
 Press `g?` in any jiejie buffer or run `:help jiejie` for the complete
@@ -197,8 +217,8 @@ reference.
 | `cbc` / `cba`               | Create bookmark / advance closest bookmark here      |
 | `[!]cbm` / `[!]cbM` / `cbt` | Move branch bookmark / any bookmark / `trunk()` here |
 | `[!]cbr` / `[!]cbR`         | Rename bookmark here / any bookmark                  |
-| `cbk` / `cbK` / `cbu`       | Track remote / track local / untrack remote bookmark |
-| `ctk` / `ctK` / `ctu`       | Track remote / track local / untrack remote tag      |
+| `cbk` / `cbK` / `cbu`       | Track local / remote / untrack bookmark              |
+| `ctk` / `ctK` / `ctu`       | Track local / remote / untrack tag                   |
 | `cbf` / `cbF`               | Forget bookmark here / any bookmark (locally)        |
 | `cbx` / `cbX`               | Delete bookmark here / any bookmark (incl. remote)   |
 | `ctc` / `ctm`               | Create tag / move any tag here                       |
@@ -206,13 +226,13 @@ reference.
 
 ### Workspaces
 
-| Key  | Action                     |
-| ---- | -------------------------- |
-| `ga` | Add workspace after change |
-| `gF` | Forget workspace           |
-| `gX` | Remove workspace           |
-| `gR` | Rename current workspace   |
-| `gw` | Switch workspace           |
+| Key  | Action                                   |
+| ---- | ---------------------------------------- |
+| `ga` | Add workspace after change               |
+| `gw` | Switch to another workspace's log buffer |
+| `gR` | Rename current workspace                 |
+| `gF` | Forget workspace (keeps files on disk)   |
+| `gX` | Remove workspace                         |
 
 ### Git
 
@@ -238,6 +258,24 @@ reference.
 | `so` / `sO`               | Open operation log (horizontal / vertical)       |
 | `se` / `sE`               | Open evolution log (horizontal / vertical)       |
 | `s?`                      | View/filter help                                 |
+
+### Visual Mode
+
+In the status log buffer, visual selections (`v` / `V`) work on:
+
+| Mappings                                             | Visual selection behavior                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `yy` / `yc` / `yC`                                   | Copy multiple filenames or descriptions / change IDs / commit IDs               |
+| `[!]cpp`, `[!]cpP`, `[!]cpm`, `[!]cpM`, `[!]cpt`     | Duplicate all selected commits onto `@` (`cpp`) or the chosen target            |
+| `[!]X`                                               | Abandon selected commits (confirms if >1) or restore selected files in 1 commit |
+| `[!]x`                                               | Untrack (`!x`: track) all selected files in `@`                                 |
+| `cc`                                                 | Commit all selected files from `@`                                              |
+| `[!]cs`, `[!]cS`, `[!]ci`, `[!]cI`, `[!]cl`, `[!]cL` | Squash or interactively split selected files within a single commit             |
+| `cR` / `[!]cm`                                       | Revert / merge all selected commits                                             |
+| `[!]<<` / `[!]>>`                                    | Shift all selected commits up / down                                            |
+| `[!]rr`/`rR`, `rd`/`rD`, `ro`/`rO`, `rb*`, `rt*`     | Rebase all selected commits onto `@` or the chosen target                       |
+| `=` / `sf`                                           | Toggle inline diffs / create dynamic view for all selected files or changes     |
+| `.` / `!!`                                           | Pre-populate `:` or `:!` with all selected file paths                           |
 
 ### Operation Log (`:J oplog`) & Evolution Log (`:J evolog`)
 
