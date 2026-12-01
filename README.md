@@ -162,7 +162,7 @@ reference.
 | `[!]ce` / `[!]cd`                     | Edit description / edit first line                             |
 | `[!]a` / `[!]A`                       | Append change after cursor (`A`: `--no-edit`)                  |
 | `[!]i` / `[!]I`                       | Insert change before cursor (`I`: `--no-edit`)                 |
-| `[!]cn` `[!]cN`                       | New branch after change / changes                              |
+| `cn` `cN`                             | New branch after change / changes                              |
 | `[!]cm` / `[!]cM` / `[!]crB`          | Merge `@` with change / any change / any bookmark              |
 | `[!]cs` / `[!]cS` / `[!]ci` / `[!]cI` | Squash (interactively) into parent or change / into any change |
 | `[!]cl` / `[!]cL`                     | Split change or file interactively / onto any change           |
