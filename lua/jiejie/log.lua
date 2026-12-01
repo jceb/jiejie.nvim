@@ -54,7 +54,7 @@ M.load = function(ctx, callback)
     "(" .. current_log_view.revset .. " | @)" .. (excluded_revset ~= "" and (" ~ (" .. excluded_revset .. ")") or ""),
   }
   args = vim.list_extend(args, current_log_view.paths or {})
-  jujutsu.cli(ctx, cmd, {
+  return jujutsu.cli(ctx, cmd, {
     args = args,
     on_exit = vim.schedule_wrap(function(out)
       if out.code ~= 0 then
@@ -114,7 +114,7 @@ M.load_object = function(ctx, url, callback)
       url.path,
     }
   end
-  jujutsu.cli(ctx, cmd, {
+  return jujutsu.cli(ctx, cmd, {
     args = args,
     on_exit = vim.schedule_wrap(function(res)
       local data
@@ -174,86 +174,186 @@ function M.setup(id)
       end
     end,
   })
+  --- Load a jiejie:// buffer (used by BufReadCmd, SessionLoadPost, and BufWinEnter)
+  --- @param buf number Buffer ID
+  --- @param file string Buffer name (jiejie:// URL)
+  --- @param opts? {from_bufread?: boolean, on_done?: fun()}
+  local function load_jiejie_buffer(buf, file, opts)
+    local lopts = opts or {}
+    if not vim.api.nvim_buf_is_valid(buf) then
+      if lopts.on_done then
+        lopts.on_done()
+      end
+      return
+    end
+    local target_file = (file and file ~= "") and file or vim.api.nvim_buf_get_name(buf)
+    if lopts.from_bufread then
+      vim.cmd.doau("BufReadPre")
+    end
+    local url = parsers.parse_url(target_file)
+    if not url then
+      if lopts.on_done then
+        lopts.on_done()
+      end
+      error("Error: unknown URL: " .. target_file)
+    end
+    vim.b[buf].jiejie_loading = true
+    local function finish()
+      if vim.api.nvim_buf_is_valid(buf) then
+        vim.b[buf].jiejie_loading = false
+        vim.b[buf].jiejie_loaded = true
+      end
+      if lopts.on_done then
+        lopts.on_done()
+      end
+    end
+    local function handle_started(handle)
+      if not handle then
+        if vim.api.nvim_buf_is_valid(buf) then
+          vim.b[buf].jiejie_loading = false
+        end
+        if lopts.on_done then
+          lopts.on_done()
+        end
+      end
+    end
+    if url.is_log or url.is_evolog or url.is_oplog then
+      local ctx = context.get_context(url.root)
+      if not ctx then
+        handle_started(nil)
+        return
+      end
+      ctx.buf = buf
+      if vim.api.nvim_get_current_buf() == buf and vim.version.ge(vim.version(), "0.13.0-dev") then
+        local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
+        if vim.fn.isdirectory(bdir) then
+          vim.cmd({ cmd = "bcd", args = { bdir } })
+        end
+      end
+      if url.is_log then
+        ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { log = ctx.buf })
+        handle_started(M.load(ctx, function(_ctx)
+          context.set_context(_ctx)
+          log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.LOG)
+          vim.cmd.doau("User JiejieLogLoaded")
+          finish()
+        end))
+      elseif url.is_evolog then
+        ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { evolog = ctx.buf })
+        handle_started(evolog.load(ctx, url.revision, function(_ctx)
+          context.set_context(_ctx)
+          log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.EVOLOG)
+          vim.cmd.doau("User JiejieEvoLogLoaded")
+          finish()
+        end))
+      elseif url.is_oplog then
+        ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { oplog = ctx.buf })
+        handle_started(oplog.load(ctx, function(_ctx)
+          context.set_context(_ctx)
+          log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.OPLOG)
+          vim.cmd.doau("User JiejieOpLogLoaded")
+          finish()
+        end))
+      end
+      if lopts.from_bufread then
+        vim.cmd.doau("BufReadPost")
+      end
+    else
+      -- Regular file / commit buffers
+      handle_started(M.load_object({ root = url.root, buf = buf, curpos = nil }, url, function()
+        local bufid = vim.api.nvim_get_current_buf()
+        if bufid == buf then
+          -- dectect file type
+          vim.cmd.filetype({ "detect" })
+          vim.cmd.doau("BufReadPost")
+          if vim.version.ge(vim.version(), "0.13.0-dev") then
+            local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
+            if vim.fn.isdirectory(bdir) then
+              vim.cmd({ cmd = "bcd", args = { bdir } })
+            end
+          end
+        else
+          -- special handling for when the file is loaded in a window that is not the current one
+          local current_winid = vim.api.nvim_get_current_win()
+          for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local win_bufid = vim.api.nvim_win_get_buf(winid)
+            if win_bufid == buf then
+              local winnr = vim.api.nvim_win_get_number(winid)
+              vim.cmd.windo({ range = { winnr }, args = { "filetype", "detect" } })
+              vim.cmd.windo({ range = { winnr }, args = { "doau", "BufReadPost" } })
+              if vim.version.ge(vim.version(), "0.13.0-dev") then
+                local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
+                if vim.fn.isdirectory(bdir) then
+                  vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
+                end
+                break
+              end
+            end
+          end
+          vim.api.nvim_tabpage_set_win(0, current_winid)
+        end
+        finish()
+      end))
+    end
+  end
+
+  local function restore_visible_buffers()
+    local queues = {}
+    local seen = {}
+    for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local buf = vim.api.nvim_win_get_buf(winid)
+      if not seen[buf] then
+        seen[buf] = true
+        local name = vim.api.nvim_buf_get_name(buf)
+        if vim.startswith(name, "jiejie://") and not vim.b[buf].jiejie_loaded and not vim.b[buf].jiejie_loading then
+          local ok, url = pcall(parsers.parse_url, name)
+          if ok and url and url.root and (url.is_log or url.is_evolog or url.is_oplog) then
+            queues[url.root] = queues[url.root] or {}
+            table.insert(queues[url.root], { buf = buf, file = name })
+          end
+        end
+      end
+    end
+    for _, queue in pairs(queues) do
+      local function next_item(idx)
+        local item = queue[idx]
+        if not item then
+          return
+        end
+        load_jiejie_buffer(item.buf, item.file, {
+          on_done = function()
+            next_item(idx + 1)
+          end,
+        })
+      end
+      next_item(1)
+    end
+  end
+
   vim.api.nvim_create_autocmd("BufReadCmd", {
     pattern = "jiejie://*",
     group = id,
     callback = function(ev)
-      -- Loader function for objects of type jiejie
-      vim.cmd.doau("BufReadPre")
-      local url = parsers.parse_url(ev.file)
-      if not url then
-        error("Error: unknown URL: " .. ev.file)
+      load_jiejie_buffer(ev.buf, ev.file, { from_bufread = true })
+    end,
+  })
+  if vim.version.ge(vim.version(), "0.13.0-dev") then
+    vim.api.nvim_create_autocmd("SessionLoadPost", {
+      pattern = "*",
+      group = id,
+      callback = function()
+        vim.schedule(restore_visible_buffers)
+      end,
+    })
+  end
+  vim.api.nvim_create_autocmd("BufWinEnter", {
+    pattern = "jiejie://*",
+    group = id,
+    callback = function(ev)
+      if vim.b[ev.buf].jiejie_loaded or vim.b[ev.buf].jiejie_loading then
+        return
       end
-      if url.is_log or url.is_evolog or url.is_oplog then
-        local ctx = context.get_context(url.root)
-        if not ctx then
-          return
-        end
-        ctx.buf = ev.buf
-        if vim.version.ge(vim.version(), "0.13.0-dev") then
-          local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
-          if vim.fn.isdirectory(bdir) then
-            vim.cmd({ cmd = "bcd", args = { bdir } })
-          end
-        end
-        if url.is_log then
-          ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { log = ctx.buf })
-          M.load(ctx, function(_ctx)
-            context.set_context(_ctx)
-            log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.LOG)
-            vim.cmd.doau("User JiejieLogLoaded")
-          end)
-        elseif url.is_evolog then
-          ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { evolog = ctx.buf })
-          evolog.load(ctx, url.revision, function(_ctx)
-            context.set_context(_ctx)
-            log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.EVOLOG)
-            vim.cmd.doau("User JiejieEvoLogLoaded")
-          end)
-        elseif url.is_oplog then
-          ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { oplog = ctx.buf })
-          oplog.load(ctx, function(_ctx)
-            context.set_context(_ctx)
-            log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.OPLOG)
-            vim.cmd.doau("User JiejieOpLogLoaded")
-          end)
-        end
-        vim.cmd.doau("BufReadPost")
-      else
-        M.load_object({ root = url.root, buf = ev.buf, curpos = nil }, url, function()
-          local bufid = vim.api.nvim_get_current_buf()
-          if bufid == ev.buf then
-            -- dectect file type
-            vim.cmd.filetype({ "detect" })
-            vim.cmd.doau("BufReadPost")
-            if vim.version.ge(vim.version(), "0.13.0-dev") then
-              local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
-              if vim.fn.isdirectory(bdir) then
-                vim.cmd({ cmd = "bcd", args = { bdir } })
-              end
-            end
-          else
-            -- special handling for when the file is loaded in a window that is not the current one
-            local current_winid = vim.api.nvim_get_current_win()
-            for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-              local win_bufid = vim.api.nvim_win_get_buf(winid)
-              if win_bufid == ev.buf then
-                local winnr = vim.api.nvim_win_get_number(winid)
-                vim.cmd.windo({ range = { winnr }, args = { "filetype", "detect" } })
-                vim.cmd.windo({ range = { winnr }, args = { "doau", "BufReadPost" } })
-                if vim.version.ge(vim.version(), "0.13.0-dev") then
-                  local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
-                  if vim.fn.isdirectory(bdir) then
-                    vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
-                  end
-                  break
-                end
-              end
-            end
-            vim.api.nvim_tabpage_set_win(0, current_winid)
-          end
-        end)
-      end
+      load_jiejie_buffer(ev.buf, ev.file)
     end,
   })
 end

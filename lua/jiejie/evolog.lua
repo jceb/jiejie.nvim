@@ -20,7 +20,7 @@ M.load = function(ctx, revision, callback)
     "-r",
     revision,
   }
-  jujutsu.cli(ctx, cmd, {
+  return jujutsu.cli(ctx, cmd, {
     args = args,
     on_exit = vim.schedule_wrap(function(res)
       if res.code ~= 0 then

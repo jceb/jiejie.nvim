@@ -16,7 +16,7 @@ M.load = function(ctx, callback)
     tostring(ctx.log_revisions or config.get().log_revisions),
     "-s",
   }
-  jujutsu.cli(ctx, cmd, {
+  return jujutsu.cli(ctx, cmd, {
     args = args,
     on_exit = vim.schedule_wrap(function(res)
       if res.code ~= 0 then
