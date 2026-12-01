@@ -26,6 +26,10 @@ local M = {}
 --- @field force? boolean Sets force
 --- @field view? LogView Log view
 --- @field workspace? Workspace Workspace
+--- @field visual? boolean True when invoked from visual mode
+--- @field changes? Change[] Changes selected in visual mode
+--- @field files? ModifiedFile[] Files selected in visual mode (each with .change set)
+--- @field single_change? Change Single owning change if all selected files belong to one commit
 
 --- @class WithOpts
 --- @field err_notify? boolean Send notification is change is not found
@@ -620,6 +624,138 @@ function M.search_file(fn, opts)
     else
       return fn(vim.tbl_extend("force", largs, { [lopts.args_key or "file"] = file }))
     end
+  end
+end
+
+--- Detect whether Neovim is currently in visual mode
+--- @return boolean
+function M.is_visual_mode()
+  local mode = vim.api.nvim_get_mode().mode
+  return mode == "v" or mode == "V" or mode == "\22"
+end
+
+--- Exit visual mode if currently active
+function M.stop_visual_mode()
+  if M.is_visual_mode() then
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+  end
+end
+
+--- Return 1-indexed {start_line, end_line} for the current visual selection (or current line in normal mode)
+--- @return number, number
+function M.get_visual_range()
+  if M.is_visual_mode() then
+    local vpos = vim.fn.getpos("v")[2]
+    local cpos = vim.fn.getpos(".")[2]
+    return math.min(vpos, cpos), math.max(vpos, cpos)
+  end
+  local cur = vim.api.nvim_win_get_cursor(0)[1]
+  return cur, cur
+end
+
+--- Return the default register name based on 'clipboard'
+--- @return string
+local function get_default_register()
+  local cb = vim.o.clipboard
+  if cb:find("unnamedplus") then
+    return "+"
+  elseif cb:find("unnamed") then
+    return "*"
+  end
+  return '"'
+end
+
+--- Read change/commit IDs from an explicitly supplied register (e.g. `"acpp`)
+--- Returns nil if the default register is active or the register is empty.
+--- @param reg? string Register name (defaults to vim.v.register)
+--- @return Change[]?
+function M.get_register_changes(reg)
+  local r = reg or vim.v.register
+  if not r or r == "" or r == get_default_register() then
+    return nil
+  end
+  local content = vim.trim(vim.fn.getreg(r) or "")
+  if content == "" then
+    return nil
+  end
+  local changes = {}
+  for token in content:gmatch("%S+") do
+    table.insert(changes, api.construct_dummy_change(token))
+  end
+  return #changes > 0 and changes or nil
+end
+
+--- Centralized visual-mode selection wrapper.
+--- In visual mode, extracts all selected changes and files in the visual range,
+--- determines whether all selected files belong to a single change, exits visual mode
+--- (unless opts.keep_visual is true), and passes visual/changes/files/single_change in args.
+--- In normal mode, passes args.visual = false transparently.
+--- @param fn fun(args?: WithArgs): boolean Callback function
+--- @param opts? {keep_visual?: boolean} Options
+--- @return fun(args?: WithArgs): boolean
+function M.with_visual_selection(fn, opts)
+  local lopts = opts or {}
+  --- @param args? WithArgs Arguments
+  --- @return boolean?
+  return function(args)
+    local largs = args or {}
+    local is_visual = M.is_visual_mode()
+    if not is_visual then
+      return fn(vim.tbl_extend("force", largs, { visual = false }))
+    end
+    assert(largs.ctx, "Context not provided: ctx")
+    local start_line, end_line = M.get_visual_range()
+    -- Find the enclosing change above start_line (for files selected without their header)
+    local current_change = nil
+    for lnr = start_line, 1, -1 do
+      local ch = parsers.parse_change(vim.fn.getbufoneline(largs.ctx.buf, lnr), lnr)
+      if ch then
+        current_change = ch
+        break
+      end
+    end
+    local changes = {}
+    local files = {}
+    local file_change_ids = {}
+    local lines = vim.api.nvim_buf_get_lines(largs.ctx.buf, start_line - 1, end_line, false)
+    for idx, line in ipairs(lines) do
+      local lnr = start_line + idx - 1
+      local ch = parsers.parse_change(line, lnr)
+      if ch then
+        current_change = ch
+        table.insert(changes, ch)
+      else
+        local f = parsers.parse_filename(line, lnr)
+        if f then
+          f.change = current_change
+          table.insert(files, f)
+          if current_change then
+            file_change_ids[current_change.id] = current_change
+          end
+        end
+      end
+    end
+    local single_change = nil
+    if #files > 0 then
+      local unique_count = 0
+      for _, ch in pairs(file_change_ids) do
+        unique_count = unique_count + 1
+        single_change = ch
+      end
+      if unique_count ~= 1 then
+        single_change = nil
+      end
+    end
+    if not lopts.keep_visual then
+      M.stop_visual_mode()
+    end
+    return fn(vim.tbl_extend("force", largs, {
+      visual = true,
+      changes = changes,
+      files = files,
+      single_change = single_change,
+      src_change = changes[1] or single_change or largs.src_change,
+    }))
   end
 end
 

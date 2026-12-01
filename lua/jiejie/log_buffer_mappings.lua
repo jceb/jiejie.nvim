@@ -16,16 +16,35 @@ M.fns = {
 	--- - bang: Execute a shell command instead of a vim command
 	--- @return fun(args?: WithArgs): boolean
 	["."] = function(opts)
-		return helpers.search_file(function(args)
-			local lopts = opts or {}
+		local lopts = opts or {}
+		return helpers.with_visual_selection(function(args)
 			local home = vim.api.nvim_replace_termcodes("<Home>" .. (lopts.bang and "<Right>" or ""), true, false, true)
-			vim.api.nvim_feedkeys(
-				":" .. (lopts.bang and "!" or "") .. " ./" .. vim.fn.fnameescape(args.file.filename) .. home,
-				"n",
-				false
-			)
-			return true
-		end)
+			if args.visual then
+				if not args.files or #args.files == 0 then
+					vim.notify("No files found in visual selection", vim.log.levels.WARN)
+					return false
+				end
+				local fnames = vim.tbl_map(function(f)
+					return "./" .. vim.fn.fnameescape(f.filename)
+				end, args.files)
+				local cmd = vim.api.nvim_replace_termcodes(
+					":<C-u>" .. (lopts.bang and "!" or "") .. " " .. table.concat(fnames, " "),
+					true,
+					false,
+					true
+				)
+				vim.api.nvim_feedkeys(cmd .. home, "n", false)
+				return true
+			end
+			return helpers.search_file(function(fargs)
+				vim.api.nvim_feedkeys(
+					":" .. (lopts.bang and "!" or "") .. " ./" .. vim.fn.fnameescape(fargs.file.filename) .. home,
+					"n",
+					false
+				)
+				return true
+			end)(args)
+		end, { keep_visual = true })
 	end,
 
 	--- @param opts {key: string, search_downwards?: boolean, to_change?: boolean, to_file?: boolean, to_every_section?: boolean}
@@ -152,28 +171,21 @@ M.fns = {
 	--- - before: Shift before the current commit
 	--- @return fun(args?: WithArgs): boolean
 	[">"] = function(opts)
+		local lopts = opts or {}
 		--- @param args WithArgs
-		return helpers.search_change(function(args)
-			local lopts = opts or {}
-			local src_change
-			local dst_change
-			local action = function(_dst_change)
-				if _dst_change.current_working_copy then
-					vim.notify(
-						"The working copy change "
-							.. api.get_change_id(_dst_change, true)
-							.. " is already in the position you asked to move it to",
-						vim.log.levels.WARN
-					)
-					return
+		return helpers.with_visual_selection(function(args)
+			local run_shift = function(src_changes, _dst_change)
+				local _args = {}
+				local src_short_ids = {}
+				for _, sc in ipairs(src_changes) do
+					table.insert(_args, "-r")
+					table.insert(_args, api.get_change_id(sc))
+					table.insert(src_short_ids, api.get_change_id(sc, true))
 				end
-				local _args = {
-					"-r",
-					---@diagnostic disable-next-line: param-type-mismatch src_change is always set
-					api.get_change_id(src_change),
+				vim.list_extend(_args, {
 					lopts.before and "-B" or "-A",
 					api.get_change_id(_dst_change),
-				}
+				})
 				local dst_adjacent_changes =
 					api.get_adjacent_changes(args.ctx, _dst_change, { children = not lopts.before })
 				for _, c in ipairs(dst_adjacent_changes) do
@@ -185,12 +197,10 @@ M.fns = {
 				api.cli(args.ctx, "rebase", {
 					args = jujutsu.ignore_immtuable(_args, { force = args.force }),
 					on_exit = function()
-						---@diagnostic disable-next-line: param-type-mismatch src_change is always set
-						local src_id = api.get_change_id(src_change, true)
 						local dst_id = api.get_change_id(_dst_change, true)
 						vim.notify(
-							"Shifted change "
-								.. src_id
+							"Shifted change(s) "
+								.. table.concat(src_short_ids, ", ")
 								.. " "
 								.. (lopts.before and "before" or "after")
 								.. " change "
@@ -200,12 +210,20 @@ M.fns = {
 					end,
 				})
 			end
-			if args.dst_change.current_working_copy then
-				src_change = args.dst_change
-				local dst_changes = api.get_adjacent_changes(args.ctx, args.dst_change, { children = not lopts.before })
+			if args.visual then
+				if not args.changes or #args.changes == 0 then
+					vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+					return false
+				end
+				local anchor = lopts.before and args.changes[#args.changes] or args.changes[1]
+				local dst_changes = api.get_adjacent_changes(args.ctx, anchor, { children = not lopts.before })
 				if #dst_changes > 1 then
 					vim.ui.select(dst_changes, {
-						prompt = "Select " .. (lopts.before and "parent" or "child") .. "to swap position with",
+						prompt = "Select "
+							.. (lopts.before and "parent" or "child")
+							.. " to shift "
+							.. (lopts.before and "before" or "after")
+							.. ": ",
 						format_item = function(change)
 							return api.get_change_id(change, true) .. (change.description_first_line or "")
 						end,
@@ -213,29 +231,75 @@ M.fns = {
 						if not change then
 							return vim.notify("Selection failed", vim.log.levels.WARN)
 						end
-						action(change)
+						run_shift(args.changes, change)
 					end)
 					return true
 				elseif #dst_changes > 0 then
-					dst_change = dst_changes[1]
+					run_shift(args.changes, dst_changes[1])
+					return true
 				else
-					---@diagnostic disable-next-line: param-type-mismatch srct_change is always set
 					vim.notify(
 						"No "
 							.. (lopts.before and "parent" or "child")
 							.. " found for change "
-							.. api.get_change_id(src_change, true),
+							.. api.get_change_id(anchor, true),
 						vim.log.levels.WARN
 					)
 					return false
 				end
-			else
-				src_change = api.construct_dummy_change("@")
-				dst_change = args.dst_change
 			end
-			action(dst_change)
-			return true
-		end, { args_key = "dst_change" })
+			return helpers.search_change(function(sargs)
+				local src_change
+				local dst_change
+				local action = function(_dst_change)
+					if _dst_change.current_working_copy then
+						vim.notify(
+							"The working copy change "
+								.. api.get_change_id(_dst_change, true)
+								.. " is already in the position you asked to move it to",
+							vim.log.levels.WARN
+						)
+						return
+					end
+					run_shift({ src_change }, _dst_change)
+				end
+				if sargs.dst_change.current_working_copy then
+					src_change = sargs.dst_change
+					local dst_changes =
+						api.get_adjacent_changes(sargs.ctx, sargs.dst_change, { children = not lopts.before })
+					if #dst_changes > 1 then
+						vim.ui.select(dst_changes, {
+							prompt = "Select " .. (lopts.before and "parent" or "child") .. "to swap position with",
+							format_item = function(change)
+								return api.get_change_id(change, true) .. (change.description_first_line or "")
+							end,
+						}, function(change, _)
+							if not change then
+								return vim.notify("Selection failed", vim.log.levels.WARN)
+							end
+							action(change)
+						end)
+						return true
+					elseif #dst_changes > 0 then
+						dst_change = dst_changes[1]
+					else
+						vim.notify(
+							"No "
+								.. (lopts.before and "parent" or "child")
+								.. " found for change "
+								.. api.get_change_id(src_change, true),
+							vim.log.levels.WARN
+						)
+						return false
+					end
+				else
+					src_change = api.construct_dummy_change("@")
+					dst_change = sargs.dst_change
+				end
+				action(dst_change)
+				return true
+			end, { args_key = "dst_change" })(args)
+		end)
 	end,
 
 	--- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean} Options
@@ -419,41 +483,64 @@ M.fns = {
 			end
 		end
 		--- @param args WithArgs
-		return helpers.search_change(with_input(function(args)
-			local changes = { api.construct_dummy_change("@") }
-			if lopts.with_action == 2 ^ 2 then
-				table.insert(changes, api.construct_dummy_change(args.bookmark.name))
-			elseif lopts.with_action == 2 ^ 1 then
-				table.insert(changes, args.dst_change)
-			elseif lopts.with_action == 2 ^ 0 then
-				if args.src_change.current_working_copy then
-					vim.notify("Can't merge @ with itself", vim.log.levels.ERROR)
+		return helpers.with_visual_selection(function(vargs)
+			if vargs.visual and lopts.with_action == 2 ^ 0 then
+				if not vargs.changes or #vargs.changes < 2 then
+					vim.notify("Select at least 2 changes to merge", vim.log.levels.WARN)
+					return false
+				end
+				api.change_new(vargs.ctx, {
+					force = vargs.force,
+					changes = vargs.changes,
+					on_exit = function()
+						vim.notify(
+							"Merged changes " .. vim.iter(vargs.changes)
+								:map(function(change)
+									return api.get_change_id(change, true)
+								end)
+								:join(", "),
+							vim.log.levels.INFO
+						)
+					end,
+				})
+				return true
+			end
+			return helpers.search_change(with_input(function(args)
+				local changes = { api.construct_dummy_change("@") }
+				if lopts.with_action == 2 ^ 2 then
+					table.insert(changes, api.construct_dummy_change(args.bookmark.name))
+				elseif lopts.with_action == 2 ^ 1 then
+					table.insert(changes, args.dst_change)
+				elseif lopts.with_action == 2 ^ 0 then
+					if args.src_change.current_working_copy then
+						vim.notify("Can't merge @ with itself", vim.log.levels.ERROR)
+						return
+					end
+					table.insert(changes, args.src_change)
+				else
+					vim.notify("Unknown action", vim.log.levels.ERROR)
+					error("Unknown action")
 					return
 				end
-				table.insert(changes, args.src_change)
-			else
-				vim.notify("Unknown action", vim.log.levels.ERROR)
-				error("Unknown action")
-				return
-			end
-			api.change_new(args.ctx, {
-				force = args.force,
-				changes = changes,
-				on_exit = function()
-					vim.notify("Merged chagnes " .. vim.iter(changes)
-						:map(function(change)
-							---@diagnostic disable-next-line: missing-return-value it's correct
-							return api.get_change_id(
-								---@diagnostic disable-next-line: param-type-mismatch it's a change object
-								change,
-								true
-							)
-						end)
-						:join(", "), vim.log.levels.INFO)
-				end,
-			})
-			return true
-		end))
+				api.change_new(args.ctx, {
+					force = args.force,
+					changes = changes,
+					on_exit = function()
+						vim.notify("Merged chagnes " .. vim.iter(changes)
+							:map(function(change)
+								---@diagnostic disable-next-line: missing-return-value it's correct
+								return api.get_change_id(
+									---@diagnostic disable-next-line: param-type-mismatch it's a change object
+									change,
+									true
+								)
+							end)
+							:join(", "), vim.log.levels.INFO)
+					end,
+				})
+				return true
+			end))(vargs)
+		end)
 	end,
 
 	--- @param opts {with_action?: number, args?: string[]}
@@ -566,32 +653,56 @@ M.fns = {
 			end
 		end
 		--- @param args WithArgs
-		return use_change(function(args)
-			local src_change = api.construct_dummy_change("@")
-			---@diagnostic disable-next-line: param-type-mismatch param is defined
-			local dst_change = lopts.with_change == 2 ^ 2
-					and api.construct_dummy_change(lopts.tags and args.tag.name or args.bookmark.name)
-				or args.dst_change
-			api.cli(args.ctx, "duplicate", {
-				args = jujutsu.ignore_immtuable({
-					"-d",
+		return function(raw_args)
+			local reg_changes = helpers.get_register_changes()
+			return helpers.with_visual_selection(function(vargs)
+				local src_changes
+				if vargs.visual then
+					if not vargs.changes or #vargs.changes == 0 then
+						vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+						return false
+					end
+					src_changes = vargs.changes
+				elseif reg_changes and #reg_changes > 0 then
+					src_changes = reg_changes
+				else
+					src_changes = { api.construct_dummy_change("@") }
+				end
+
+				local execute_duplicate = function(args)
 					---@diagnostic disable-next-line: param-type-mismatch param is defined
-					api.get_change_id(dst_change),
-					api.get_change_id(src_change),
-				}, { force = args.force }),
-				on_exit = function()
-					---@diagnostic disable-next-line: param-type-mismatch param is defined
-					vim.notify(
-						"Duplicated change "
-							.. api.get_change_id(src_change, true)
-							.. " onto "
-							.. api.get_change_id(dst_change, true),
-						vim.log.levels.INFO
+					local dst_change = lopts.with_change == 2 ^ 2
+							and api.construct_dummy_change(lopts.tags and args.tag.name or args.bookmark.name)
+						or args.dst_change
+					local cli_args = { "-d", api.get_change_id(dst_change) }
+					local src_short_ids = {}
+					for _, sc in ipairs(src_changes) do
+						table.insert(cli_args, api.get_change_id(sc))
+						table.insert(src_short_ids, api.get_change_id(sc, true))
+					end
+					api.cli(args.ctx, "duplicate", {
+						args = jujutsu.ignore_immtuable(cli_args, { force = args.force }),
+						on_exit = function()
+							vim.notify(
+								"Duplicated change(s) "
+									.. table.concat(src_short_ids, ", ")
+									.. " onto "
+									.. api.get_change_id(dst_change, true),
+								vim.log.levels.INFO
+							)
+						end,
+					})
+					return true
+				end
+
+				if vargs.visual and lopts.with_change == 2 ^ 0 then
+					return execute_duplicate(
+						vim.tbl_extend("force", vargs, { dst_change = api.construct_dummy_change("@") })
 					)
-				end,
-			})
-			return true
-		end)
+				end
+				return use_change(execute_duplicate)(vargs)
+			end)(raw_args)
+		end
 	end,
 
 	--- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean}
@@ -863,11 +974,18 @@ M.fns = {
 				return function() end
 			end
 		end
-		return use_change(
-			--- @param args WithArgs
-			--- @return boolean
-			function(args)
-				local src_change = api.construct_dummy_change("@")
+		return helpers.with_visual_selection(function(vargs)
+			local src_changes
+			if vargs.visual then
+				if not vargs.changes or #vargs.changes == 0 then
+					vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+					return false
+				end
+				src_changes = vargs.changes
+			else
+				src_changes = { api.construct_dummy_change("@") }
+			end
+			local execute_rebase = function(args)
 				---@diagnostic disable-next-line: param-type-mismatch tag or bookmark are always set
 				local dst_change = lopts.with_change == 2 ^ 2
 						and api.construct_dummy_change(lopts.tags and args.tag.name or args.bookmark.name)
@@ -875,19 +993,21 @@ M.fns = {
 				if lopts.with_change == 2 ^ 2 then
 					dst_change.immutable = false
 				end
+				local flag = lopts.rebase == 2 ^ 2 and "-b" or lopts.rebase == 2 ^ 1 and "-s" or "-r"
+				local cli_args = {}
+				local src_short_ids = {}
+				for _, sc in ipairs(src_changes) do
+					table.insert(cli_args, flag)
+					table.insert(cli_args, api.get_change_id(sc))
+					table.insert(src_short_ids, api.get_change_id(sc, true))
+				end
+				vim.list_extend(cli_args, { "-d", api.get_change_id(dst_change) })
 				api.cli(args.ctx, "rebase", {
-					args = jujutsu.ignore_immtuable({
-						lopts.rebase == 2 ^ 2 and "-b" or lopts.rebase == 2 ^ 1 and "-s" or "-r",
-						api.get_change_id(src_change),
-						"-d",
-						---@diagnostic disable-next-line: param-type-mismatch dst_change is always set
-						api.get_change_id(dst_change),
-					}, { force = args.force }),
+					args = jujutsu.ignore_immtuable(cli_args, { force = args.force }),
 					on_exit = function()
-						---@diagnostic disable-next-line: param-type-mismatch dst_change is always set
 						vim.notify(
-							"Rebased change "
-								.. api.get_change_id(src_change, true)
+							"Rebased change(s) "
+								.. table.concat(src_short_ids, ", ")
 								.. " onto "
 								.. api.get_change_id(dst_change, true),
 							vim.log.levels.INFO
@@ -896,7 +1016,11 @@ M.fns = {
 				})
 				return true
 			end
-		)
+			if vargs.visual and lopts.with_change == 2 ^ 0 then
+				return execute_rebase(vim.tbl_extend("force", vargs, { dst_change = api.construct_dummy_change("@") }))
+			end
+			return use_change(execute_rebase)(vargs)
+		end)
 	end,
 
 	--- @type fun(args?: WithArgs): boolean Callback function
@@ -994,20 +1118,56 @@ M.fns = {
 					end)
 					return true
 				elseif lopts.with_action == 2 ^ 3 then
-					return helpers.search_change(helpers.search_file(function(args)
-						local revset = (args.file and current_view and (current_view.revset or "::"))
-							or ("::" .. api.get_change_id(args.src_change))
-						local description = (args.file and vim.fs.basename(args.file.filename))
-							or ("::" .. args.src_change.id_short)
-						view = {
-							id = args.file and args.file.filename or args.src_change.id,
-							revset = revset,
-							paths = args.file and { args.file.filename },
-							description = description,
-						}
-						log_view.add_dynamic_view(view)
-						return fn(vim.tbl_extend("force", largs, { [lopts.args_key or "view"] = view }))
-					end, { err_continue = true }))(_args)
+					return helpers.with_visual_selection(function(vargs)
+						if vargs.visual then
+							if vargs.files and #vargs.files > 0 then
+								local paths = vim.tbl_map(function(f)
+									return f.filename
+								end, vargs.files)
+								local basenames = vim.tbl_map(function(p)
+									return vim.fs.basename(p)
+								end, paths)
+								view = {
+									id = table.concat(paths, "_"),
+									revset = current_view and (current_view.revset or "::") or "::",
+									paths = paths,
+									description = table.concat(basenames, ","),
+								}
+								log_view.add_dynamic_view(view)
+								return fn(vim.tbl_extend("force", largs, { [lopts.args_key or "view"] = view }))
+							elseif vargs.changes and #vargs.changes > 0 then
+								local parts = vim.tbl_map(function(c)
+									return "::" .. api.get_change_id(c)
+								end, vargs.changes)
+								local short_parts = vim.tbl_map(function(c)
+									return "::" .. c.id_short
+								end, vargs.changes)
+								view = {
+									id = table.concat(parts, "|"),
+									revset = table.concat(parts, " | "),
+									description = table.concat(short_parts, "|"),
+								}
+								log_view.add_dynamic_view(view)
+								return fn(vim.tbl_extend("force", largs, { [lopts.args_key or "view"] = view }))
+							end
+							vim.notify("No changes or files found in visual selection", vim.log.levels.WARN)
+							return false
+						end
+						return helpers.search_change(helpers.search_file(function(args)
+							local revset = (args.file and current_view and (current_view.revset or "::"))
+								or ("::" .. api.get_change_id(args.src_change))
+							local description = (args.file and vim.fs.basename(args.file.filename))
+								or ("::" .. args.src_change.id_short)
+							view = {
+								id = args.file and args.file.filename or args.src_change.id,
+								revset = revset,
+								paths = args.file and { args.file.filename },
+								description = description,
+							}
+							log_view.add_dynamic_view(view)
+							return fn(vim.tbl_extend("force", largs, { [lopts.args_key or "view"] = view }))
+						end, { err_continue = true }))(vargs)
+					end)(_args)
 				elseif lopts.with_action == 2 ^ 2 then
 					return helpers.with_bookmarks_or_tags(
 						--- @param args WithArgs
@@ -1120,45 +1280,99 @@ M.fns = {
 				return helpers.search_change(fn)
 			end
 		end
-		return locate(function(args)
-			local copy
-			local copied = ""
-			if lopts.message_or_filename then
-				if args.file then
-					copy = args.file.filename
-					copied = "filename"
-				else
-					if args.src_change then
-						copy = args.src_change.description_first_line
-						copied = "description"
+		return function(raw_args)
+			local reg = vim.v.register
+			return helpers.with_visual_selection(function(vargs)
+				if vargs.visual then
+					local copy
+					local copied = ""
+					if lopts.message_or_filename then
+						if vargs.files and #vargs.files > 0 then
+							copy = table.concat(
+								vim.tbl_map(function(f)
+									return f.filename
+								end, vargs.files),
+								" "
+							)
+							copied = "filename(s)"
+						elseif vargs.changes and #vargs.changes > 0 then
+							copy = table.concat(
+								vim.tbl_map(function(c)
+									return c.description_first_line or ""
+								end, vargs.changes),
+								"\n"
+							)
+							copied = "description(s)"
+						end
+					elseif vargs.changes and #vargs.changes > 0 then
+						if lopts.commit_id then
+							copy = table.concat(
+								vim.tbl_map(function(c)
+									return c.commit_id
+								end, vargs.changes),
+								" "
+							)
+							copied = "commit id(s)"
+						else
+							copy = table.concat(
+								vim.tbl_map(function(c)
+									return api.get_change_id(c, true)
+								end, vargs.changes),
+								" "
+							)
+							copied = "change id(s)"
+						end
 					end
+					if copy and copy ~= "" then
+						vim.fn.setreg(reg, copy)
+						vim.notify(
+							"Yanked " .. copied .. " " .. copy .. (reg ~= '"' and ' into "' .. reg or ""),
+							vim.log.levels.INFO
+						)
+					else
+						vim.notify("Nothing to yank in visual selection", vim.log.levels.WARN)
+					end
+					return true
 				end
-			else
-				if lopts.commit_id then
-					copy = args.src_change.commit_id
-					copied = "commit id"
-				else
-					copy = api.get_change_id(args.src_change, true)
-					copied = "change id"
-				end
-			end
-			if copy then
-				vim.cmd("let @" .. vim.v.register .. '="' .. vim.fn.fnameescape(copy) .. '"')
-				vim.notify(
-					"Yanked " .. copied .. " " .. copy .. (vim.v.register ~= '"' and ' into "' .. vim.v.register or ""),
-					vim.log.levels.INFO
-				)
-			else
-				vim.fn.feedkeys(vim.v.count1 .. '"' .. vim.v.register .. "yy", "n")
-			end
-			return true
-		end)
+				return locate(function(args)
+					local copy
+					local copied = ""
+					if lopts.message_or_filename then
+						if args.file then
+							copy = args.file.filename
+							copied = "filename"
+						elseif args.src_change then
+							copy = args.src_change.description_first_line
+							copied = "description"
+						end
+					else
+						if lopts.commit_id then
+							copy = args.src_change.commit_id
+							copied = "commit id"
+						else
+							copy = api.get_change_id(args.src_change, true)
+							copied = "change id"
+						end
+					end
+					if copy then
+						vim.fn.setreg(reg, copy)
+						vim.notify(
+							"Yanked " .. copied .. " " .. copy .. (reg ~= '"' and ' into "' .. reg or ""),
+							vim.log.levels.INFO
+						)
+					else
+						vim.fn.feedkeys(vim.v.count1 .. '"' .. reg .. "yy", "n")
+					end
+					return true
+				end)(vargs)
+			end)(raw_args)
+		end
 	end,
 
 	--
 }
 
---- @type table<number, {key: string|string[], fn: fun(args?: WithArgs), desc: string, with_force: boolean, with_allow_backwards?: boolean}>
+--- @type table<number, {key: string|string[], fn: fun(args?: WithArgs), desc: string, with_force?: boolean, with_allow_backwards?: boolean, visual?: boolean}>
 M.nmaps = {
 	--
 
@@ -1317,13 +1531,34 @@ M.nmaps = {
 	},
 	{
 		key = "=",
-		fn = helpers.search_file(
-			helpers.search_change(function(args)
-				api.toggle_diff(args.ctx, args.src_change, { file = args.file })
-				return true
-			end),
-			{ err_continue = true }
-		),
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if vargs.files and #vargs.files > 0 then
+					for idx = #vargs.files, 1, -1 do
+						local f = vargs.files[idx]
+						if f.change then
+							api.toggle_diff(vargs.ctx, f.change, { file = f })
+						end
+					end
+					return true
+				elseif vargs.changes and #vargs.changes > 0 then
+					for idx = #vargs.changes, 1, -1 do
+						api.toggle_diff(vargs.ctx, vargs.changes[idx], {})
+					end
+					return true
+				end
+				vim.notify("No changes or files found in visual selection", vim.log.levels.WARN)
+				return false
+			end
+			return helpers.search_file(
+				helpers.search_change(function(args)
+					api.toggle_diff(args.ctx, args.src_change, { file = args.file })
+					return true
+				end),
+				{ err_continue = true }
+			)(vargs)
+		end),
+		visual = true,
 		desc = "Toggle inline diff",
 	},
 	{
@@ -1467,50 +1702,69 @@ M.nmaps = {
 	},
 	{
 		key = "cc",
-		fn = helpers.search_file(
-			helpers.search_change(function(args)
-				if not args.src_change.current_working_copy then
-					vim.notify(
-						"Commit not possible, curser is not on the currently edited change",
-						vim.log.levels.ERROR
-					)
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change or not vargs.single_change.current_working_copy then
+					vim.notify("Visual commit requires selected files from the currently edited change (@)", vim.log.levels.ERROR)
 					return false
 				end
-				api.change_commit(args.ctx, { files = { args.file and args.file.filename or nil } })
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				api.change_commit(vargs.ctx, { files = filenames })
 				return true
-			end),
-			{ err_continue = true }
-		),
+			end
+			return helpers.search_file(
+				helpers.search_change(function(args)
+					if not args.src_change.current_working_copy then
+						vim.notify(
+							"Commit not possible, curser is not on the currently edited change",
+							vim.log.levels.ERROR
+						)
+						return false
+					end
+					api.change_commit(args.ctx, { files = { args.file and args.file.filename or nil } })
+					return true
+				end),
+				{ err_continue = true }
+			)(vargs)
+		end),
+		visual = true,
 		desc = "Commit change or file",
 	},
 	{
 		key = "cpM",
 		fn = M.fns.cp({ with_change = 2 ^ 2, remote = false }),
 		with_force = true,
+		visual = true,
 		desc = "Duplicate @ onto any bookmark",
 	},
 	{
 		key = "cpm",
 		fn = M.fns.cp({ with_change = 2 ^ 2, limit_to_branch = true, remote = false }),
 		with_force = true,
+		visual = true,
 		desc = "Duplicate @ onto branch bookmark",
 	},
 	{
 		key = "cpP",
 		fn = M.fns.cp({ with_change = 2 ^ 1 }),
 		with_force = true,
+		visual = true,
 		desc = "Duplicate @ onto any change",
 	},
 	{
 		key = "cpp",
 		fn = M.fns.cp({ with_change = 2 ^ 0 }),
 		with_force = true,
+		visual = true,
 		desc = "Duplicate @ onto change",
 	},
 	{
 		key = { "cpt", "cpT" },
 		fn = M.fns.cp({ with_change = 2 ^ 2, tags = true }),
 		with_force = true,
+		visual = true,
 		desc = "Duplicate @ onto any tag",
 	},
 	{
@@ -1534,16 +1788,19 @@ M.nmaps = {
 	{
 		key = "yC",
 		fn = M.fns.y({ commit_id = true }),
+		visual = true,
 		desc = "Copy commit ID",
 	},
 	{
 		key = "yc",
 		fn = M.fns.y({ commit_id = false }),
+		visual = true,
 		desc = "Copy change ID",
 	},
 	{
 		key = "yy",
 		fn = M.fns.y({ message_or_filename = true }),
+		visual = true,
 		desc = "Copy message or filename",
 	},
 	{
@@ -1572,141 +1829,262 @@ M.nmaps = {
 	},
 	{
 		key = "cI",
-		fn = helpers.search_file(
-			helpers.search_change(helpers.with_target_change(function(args)
-				api.change_squash(args.ctx, args.src_change, {
-					dst_change = args.dst_change,
-					files = { args.file and args.file.filename or nil },
-					interactive = true,
-					force = args.force,
-				})
-				return true
-			end, { err_notify = false })),
-			{ err_notify = false, err_continue = true }
-		),
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+					vim.notify("Visual interactive squash requires selected files from a single commit", vim.log.levels.WARN)
+					return false
+				end
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				return helpers.with_target_change(function(targs)
+					api.change_squash(targs.ctx, vargs.single_change, {
+						dst_change = targs.dst_change,
+						files = filenames,
+						interactive = true,
+						force = targs.force,
+					})
+					return true
+				end, { err_notify = false })(vargs)
+			end
+			return helpers.search_file(
+				helpers.search_change(helpers.with_target_change(function(args)
+					api.change_squash(args.ctx, args.src_change, {
+						dst_change = args.dst_change,
+						files = { args.file and args.file.filename or nil },
+						interactive = true,
+						force = args.force,
+					})
+					return true
+				end, { err_notify = false })),
+				{ err_notify = false, err_continue = true }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Split into any change",
 	},
 	{
 		key = "ci",
-		fn = helpers.search_file(
-			helpers.search_change(function(args)
-				local src_change, dst_change
-				if not args.src_change.current_working_copy then
-					src_change = api.construct_dummy_change("@")
-					dst_change = args.src_change
-				else
-					src_change = args.src_change
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+					vim.notify("Visual interactive squash requires selected files from a single commit", vim.log.levels.WARN)
+					return false
 				end
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				local src_change = vargs.single_change
+				local ancestors = api.get_adjacent_changes(vargs.ctx, src_change)
 				local action = function(_dst_change)
-					api.change_squash(
-						args.ctx,
-						---@diagnostic disable-next-line: param-type-mismatch src_change is always set
-						src_change,
-						{
-							files = { args.file and args.file.filename or nil },
-							dst_change = _dst_change,
-							interactive = true,
-							force = args.force,
-						}
-					)
+					api.change_squash(vargs.ctx, src_change, {
+						files = filenames,
+						dst_change = _dst_change,
+						interactive = true,
+						force = vargs.force,
+					})
 				end
-				if not dst_change then
-					local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
-					if #ancestors > 1 then
-						vim.ui.select(ancestors, {
-							prompt = "Select ancestor",
-							format_item = function(change)
-								return api.get_change_id(change, true) .. (change.description_first_line or "")
-							end,
-						}, function(change, _)
-							if not change then
-								return vim.notify("Selection failed", vim.log.levels.WARN)
-							end
-							action(change)
-						end)
-					elseif #ancestors > 0 then
-						action(ancestors[1])
-					else
-						vim.notify("No ancestors found", vim.log.levels.ERROR)
-					end
+				if #ancestors > 1 then
+					vim.ui.select(ancestors, {
+						prompt = "Select ancestor",
+						format_item = function(change)
+							return api.get_change_id(change, true) .. (change.description_first_line or "")
+						end,
+					}, function(change, _)
+						if not change then
+							return vim.notify("Selection failed", vim.log.levels.WARN)
+						end
+						action(change)
+					end)
+				elseif #ancestors > 0 then
+					action(ancestors[1])
 				else
-					action(dst_change)
+					vim.notify("No ancestors found", vim.log.levels.ERROR)
 				end
 				return true
-			end),
-			{ err_notify = true, err_continue = true }
-		),
+			end
+			return helpers.search_file(
+				helpers.search_change(function(args)
+					local src_change, dst_change
+					if not args.src_change.current_working_copy then
+						src_change = api.construct_dummy_change("@")
+						dst_change = args.src_change
+					else
+						src_change = args.src_change
+					end
+					local action = function(_dst_change)
+						api.change_squash(
+							args.ctx,
+							---@diagnostic disable-next-line: param-type-mismatch src_change is always set
+							src_change,
+							{
+								files = { args.file and args.file.filename or nil },
+								dst_change = _dst_change,
+								interactive = true,
+								force = args.force,
+							}
+						)
+					end
+					if not dst_change then
+						local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
+						if #ancestors > 1 then
+							vim.ui.select(ancestors, {
+								prompt = "Select ancestor",
+								format_item = function(change)
+									return api.get_change_id(change, true) .. (change.description_first_line or "")
+								end,
+							}, function(change, _)
+								if not change then
+									return vim.notify("Selection failed", vim.log.levels.WARN)
+								end
+								action(change)
+							end)
+						elseif #ancestors > 0 then
+							action(ancestors[1])
+						else
+							vim.notify("No ancestors found", vim.log.levels.ERROR)
+						end
+					else
+						action(dst_change)
+					end
+					return true
+				end),
+				{ err_notify = true, err_continue = true }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Split into parent or change interactively",
 	},
 	{
 		key = "cL",
-		fn = helpers.search_file(
-			helpers.search_change(helpers.with_target_change(function(args)
-				api.change_split(args.ctx, args.src_change, {
-					dst_change = args.dst_change,
-					files = { args.file and args.file.filename or nil },
-					parallel = false,
-					force = args.force,
-				})
-				return true
-			end, { err_notify = false })),
-			{ err_notify = false, err_continue = true }
-		),
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+					vim.notify("Visual split requires selected files from a single commit", vim.log.levels.WARN)
+					return false
+				end
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				return helpers.with_target_change(function(targs)
+					api.change_split(targs.ctx, vargs.single_change, {
+						dst_change = targs.dst_change,
+						files = filenames,
+						parallel = false,
+						force = targs.force,
+					})
+					return true
+				end, { err_notify = false })(vargs)
+			end
+			return helpers.search_file(
+				helpers.search_change(helpers.with_target_change(function(args)
+					api.change_split(args.ctx, args.src_change, {
+						dst_change = args.dst_change,
+						files = { args.file and args.file.filename or nil },
+						parallel = false,
+						force = args.force,
+					})
+					return true
+				end, { err_notify = false })),
+				{ err_notify = false, err_continue = true }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Split onto any change interactively",
 	},
 	{
 		key = "cl",
-		fn = helpers.search_file(
-			helpers.search_change(function(args)
-				local src_change, dst_change
-				if not args.src_change.current_working_copy then
-					src_change = api.construct_dummy_change("@")
-					dst_change = args.src_change
-				else
-					src_change = args.src_change
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+					vim.notify("Visual split requires selected files from a single commit", vim.log.levels.WARN)
+					return false
 				end
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				local src_change = vargs.single_change
+				local ancestors = api.get_adjacent_changes(vargs.ctx, src_change)
 				local action = function(_dst_change)
-					api.change_split(
-						args.ctx,
-						---@diagnostic disable-next-line: param-type-mismatch src_change is always set
-						src_change,
-						{
-							files = { args.file and args.file.filename or nil },
-							dst_change = _dst_change,
-							force = args.force,
-						}
-					)
+					api.change_split(vargs.ctx, src_change, {
+						files = filenames,
+						dst_change = _dst_change,
+						force = vargs.force,
+					})
 				end
-				if not dst_change then
-					local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
-					if #ancestors > 1 then
-						vim.ui.select(ancestors, {
-							prompt = "Select ancestor",
-							format_item = function(change)
-								return api.get_change_id(change, true) .. (change.description_first_line or "")
-							end,
-						}, function(change, _)
-							if not change then
-								return vim.notify("Selection failed", vim.log.levels.WARN)
-							end
-							action(change)
-						end)
-					elseif #ancestors > 0 then
-						action(ancestors[1])
-					else
-						vim.notify("No ancestors found", vim.log.levels.ERROR)
-					end
+				if #ancestors > 1 then
+					vim.ui.select(ancestors, {
+						prompt = "Select ancestor",
+						format_item = function(change)
+							return api.get_change_id(change, true) .. (change.description_first_line or "")
+						end,
+					}, function(change, _)
+						if not change then
+							return vim.notify("Selection failed", vim.log.levels.WARN)
+						end
+						action(change)
+					end)
+				elseif #ancestors > 0 then
+					action(ancestors[1])
 				else
-					action(dst_change)
+					vim.notify("No ancestors found", vim.log.levels.ERROR)
 				end
 				return true
-			end),
-			{ err_notify = true, err_continue = true }
-		),
+			end
+			return helpers.search_file(
+				helpers.search_change(function(args)
+					local src_change, dst_change
+					if not args.src_change.current_working_copy then
+						src_change = api.construct_dummy_change("@")
+						dst_change = args.src_change
+					else
+						src_change = args.src_change
+					end
+					local action = function(_dst_change)
+						api.change_split(
+							args.ctx,
+							---@diagnostic disable-next-line: param-type-mismatch src_change is always set
+							src_change,
+							{
+								files = { args.file and args.file.filename or nil },
+								dst_change = _dst_change,
+								force = args.force,
+							}
+						)
+					end
+					if not dst_change then
+						local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
+						if #ancestors > 1 then
+							vim.ui.select(ancestors, {
+								prompt = "Select ancestor",
+								format_item = function(change)
+									return api.get_change_id(change, true) .. (change.description_first_line or "")
+								end,
+							}, function(change, _)
+								if not change then
+									return vim.notify("Selection failed", vim.log.levels.WARN)
+								end
+								action(change)
+							end)
+						elseif #ancestors > 0 then
+							action(ancestors[1])
+						else
+							vim.notify("No ancestors found", vim.log.levels.ERROR)
+						end
+					else
+						action(dst_change)
+					end
+					return true
+				end),
+				{ err_notify = true, err_continue = true }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Split onto change interactively",
 	},
 	{
@@ -1719,6 +2097,7 @@ M.nmaps = {
 		key = { "cm", "crr" },
 		fn = M.fns.cm({ with_action = 2 ^ 0 }),
 		with_force = true,
+		visual = true,
 		desc = "Merge @ with change",
 	},
 	{
@@ -1747,79 +2126,148 @@ M.nmaps = {
 	},
 	{
 		key = "cR",
-		fn = helpers.search_change(function(args)
-			api.change_revert(args.ctx, args.src_change)
-			vim.notify("Change reverted: " .. args.src_change.id_short, vim.log.levels.INFO)
-			return true
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.changes or #vargs.changes == 0 then
+					vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+					return false
+				end
+				api.change_revert(vargs.ctx, vargs.changes)
+				return true
+			end
+			return helpers.search_change(function(args)
+				api.change_revert(args.ctx, args.src_change)
+				return true
+			end)(vargs)
 		end),
+		visual = true,
 		desc = "Revert change",
 	},
 	{
 		key = "cS",
-		fn = helpers.search_file(
-			helpers.search_change(helpers.with_target_change(function(args)
-				api.change_squash(args.ctx, args.src_change, {
-					dst_change = args.dst_change,
-					files = { args.file and args.file.filename or nil },
-					force = args.force,
-				})
-				return true
-			end, { err_notify = false })),
-			{ err_notify = false, err_continue = true }
-		),
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+					vim.notify("Visual squash requires selected files from a single commit", vim.log.levels.WARN)
+					return false
+				end
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				return helpers.with_target_change(function(targs)
+					api.change_squash(targs.ctx, vargs.single_change, {
+						dst_change = targs.dst_change,
+						files = filenames,
+						force = targs.force,
+					})
+					return true
+				end, { err_notify = false })(vargs)
+			end
+			return helpers.search_file(
+				helpers.search_change(helpers.with_target_change(function(args)
+					api.change_squash(args.ctx, args.src_change, {
+						dst_change = args.dst_change,
+						files = { args.file and args.file.filename or nil },
+						force = args.force,
+					})
+					return true
+				end, { err_notify = false })),
+				{ err_notify = false, err_continue = true }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Squash into any change",
 	},
 	{
 		key = "cs",
-		fn = helpers.search_file(
-			helpers.search_change(function(args)
-				local src_change, dst_change
-				if not args.src_change.current_working_copy then
-					src_change = api.construct_dummy_change("@")
-					dst_change = args.src_change
-				else
-					src_change = args.src_change
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+					vim.notify("Visual squash requires selected files from a single commit", vim.log.levels.WARN)
+					return false
 				end
+				local filenames = vim.tbl_map(function(f)
+					return f.filename
+				end, vargs.files)
+				local src_change = vargs.single_change
+				local ancestors = api.get_adjacent_changes(vargs.ctx, src_change)
 				local action = function(_dst_change)
-					api.change_squash(
-						args.ctx,
-						---@diagnostic disable-next-line: param-type-mismatch src_change is always set
-						src_change,
-						{
-							files = { args.file and args.file.filename or nil },
-							dst_change = _dst_change,
-							force = args.force,
-						}
-					)
+					api.change_squash(vargs.ctx, src_change, {
+						files = filenames,
+						dst_change = _dst_change,
+						force = vargs.force,
+					})
 				end
-				if not dst_change then
-					local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
-					if #ancestors > 1 then
-						vim.ui.select(ancestors, {
-							prompt = "Select ancestor",
-							format_item = function(change)
-								return api.get_change_id(change, true) .. (change.description_first_line or "")
-							end,
-						}, function(change, _)
-							if not change then
-								return vim.notify("Selection failed", vim.log.levels.WARN)
-							end
-							action(change)
-						end)
-					elseif #ancestors > 0 then
-						action(ancestors[1])
-					else
-						vim.notify("No ancestors found", vim.log.levels.ERROR)
-					end
+				if #ancestors > 1 then
+					vim.ui.select(ancestors, {
+						prompt = "Select ancestor",
+						format_item = function(change)
+							return api.get_change_id(change, true) .. (change.description_first_line or "")
+						end,
+					}, function(change, _)
+						if not change then
+							return vim.notify("Selection failed", vim.log.levels.WARN)
+						end
+						action(change)
+					end)
+				elseif #ancestors > 0 then
+					action(ancestors[1])
 				else
-					action(dst_change)
+					vim.notify("No ancestors found", vim.log.levels.ERROR)
 				end
 				return true
-			end),
-			{ err_notify = true, err_continue = true }
-		),
+			end
+			return helpers.search_file(
+				helpers.search_change(function(args)
+					local src_change, dst_change
+					if not args.src_change.current_working_copy then
+						src_change = api.construct_dummy_change("@")
+						dst_change = args.src_change
+					else
+						src_change = args.src_change
+					end
+					local action = function(_dst_change)
+						api.change_squash(
+							args.ctx,
+							---@diagnostic disable-next-line: param-type-mismatch src_change is always set
+							src_change,
+							{
+								files = { args.file and args.file.filename or nil },
+								dst_change = _dst_change,
+								force = args.force,
+							}
+						)
+					end
+					if not dst_change then
+						local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
+						if #ancestors > 1 then
+							vim.ui.select(ancestors, {
+								prompt = "Select ancestor",
+								format_item = function(change)
+									return api.get_change_id(change, true) .. (change.description_first_line or "")
+								end,
+							}, function(change, _)
+								if not change then
+									return vim.notify("Selection failed", vim.log.levels.WARN)
+								end
+								action(change)
+							end)
+						elseif #ancestors > 0 then
+							action(ancestors[1])
+						else
+							vim.notify("No ancestors found", vim.log.levels.ERROR)
+						end
+					else
+						action(dst_change)
+					end
+					return true
+				end),
+				{ err_notify = true, err_continue = true }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Squash into parent or change",
 	},
 	{
@@ -1881,69 +2329,146 @@ M.nmaps = {
 	},
 	{
 		key = "X",
-		fn = helpers.with_change_at_position(
-			helpers.search_file(
-				helpers.search_change(function(args)
-					if args.pos_change then
-						api.change_abandon(args.ctx, args.pos_change, { force = args.force })
-					elseif args.file then
-						local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
-						local action = function(change)
-							api.file_restore(args.ctx, args.file, change, { force = args.force })
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if vargs.changes and #vargs.changes > 0 then
+					if #vargs.changes > 1 then
+						local short_ids = vim.tbl_map(function(c)
+							return api.get_change_id(c, true)
+						end, vargs.changes)
+						if
+							vim.fn.confirm(
+								"Abandon " .. #vargs.changes .. " changes (" .. table.concat(short_ids, ", ") .. ")?",
+								"&Yes\n&No",
+								2
+							) ~= 1
+						then
+							return false
 						end
-						if #ancestors > 1 then
-							vim.ui.select(ancestors, {
-								prompt = "Select ancestor",
-								format_item = function(change)
-									return api.get_change_id(change, true) .. (change.description_first_line or "")
-								end,
-							}, function(change, _)
-								if not change then
-									return vim.notify("Selection failed", vim.log.levels.WARN)
-								end
-								action(change)
-							end)
-						elseif #ancestors > 0 then
-							action(ancestors[1])
-						else
-							vim.notify("No ancestors found", vim.log.levels.ERROR)
-						end
-					else
-						vim.schedule(function()
-							vim.notify("No file or change found under the cursor", vim.log.levels.WARN)
+					end
+					api.change_abandon(vargs.ctx, vargs.changes, { force = vargs.force })
+					return true
+				elseif vargs.files and #vargs.files > 0 then
+					if not vargs.single_change then
+						vim.notify("Selected files must belong to a single commit", vim.log.levels.WARN)
+						return false
+					end
+					local ancestors = api.get_adjacent_changes(vargs.ctx, vargs.single_change)
+					local action = function(change)
+						api.file_restore(vargs.ctx, vargs.files, change, { force = vargs.force })
+					end
+					if #ancestors > 1 then
+						vim.ui.select(ancestors, {
+							prompt = "Select ancestor",
+							format_item = function(change)
+								return api.get_change_id(change, true) .. (change.description_first_line or "")
+							end,
+						}, function(change, _)
+							if not change then
+								return vim.notify("Selection failed", vim.log.levels.WARN)
+							end
+							action(change)
 						end)
+					elseif #ancestors > 0 then
+						action(ancestors[1])
+					else
+						vim.notify("No ancestors found", vim.log.levels.ERROR)
 					end
 					return true
-				end),
-				{ err_continue = true }
-			),
-			{ err_continue = true, args_key = "pos_change" }
-		),
+				end
+				vim.notify("No file or change found in visual selection", vim.log.levels.WARN)
+				return false
+			end
+			return helpers.with_change_at_position(
+				helpers.search_file(
+					helpers.search_change(function(args)
+						if args.pos_change then
+							api.change_abandon(args.ctx, args.pos_change, { force = args.force })
+						elseif args.file then
+							local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
+							local action = function(change)
+								api.file_restore(args.ctx, args.file, change, { force = args.force })
+							end
+							if #ancestors > 1 then
+								vim.ui.select(ancestors, {
+									prompt = "Select ancestor",
+									format_item = function(change)
+										return api.get_change_id(change, true) .. (change.description_first_line or "")
+									end,
+								}, function(change, _)
+									if not change then
+										return vim.notify("Selection failed", vim.log.levels.WARN)
+									end
+									action(change)
+								end)
+							elseif #ancestors > 0 then
+								action(ancestors[1])
+							else
+								vim.notify("No ancestors found", vim.log.levels.ERROR)
+							end
+						else
+							vim.schedule(function()
+								vim.notify("No file or change found under the cursor", vim.log.levels.WARN)
+							end)
+						end
+						return true
+					end),
+					{ err_continue = true }
+				),
+				{ err_continue = true, args_key = "pos_change" }
+			)(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Abandon change or restore file",
 	},
 	{
 		key = "x",
-		fn = helpers.search_file(helpers.search_change(function(args)
-			if not args.src_change.current_working_copy then
-				vim.notify("Untrack only works on the currently edited change", vim.log.levels.ERROR)
-				return false
+		fn = helpers.with_visual_selection(function(vargs)
+			if vargs.visual then
+				if not vargs.files or #vargs.files == 0 or not vargs.single_change or not vargs.single_change.current_working_copy then
+					vim.notify("Visual untrack/track requires selected files from the currently edited change (@)", vim.log.levels.ERROR)
+					return false
+				end
+				local cli_args = { vargs.force and "track" or "untrack" }
+				local names = {}
+				for _, f in ipairs(vargs.files) do
+					table.insert(cli_args, f.filename)
+					table.insert(names, f.filename)
+				end
+				api.cli(vargs.ctx, "file", {
+					args = cli_args,
+					on_exit = function()
+						vim.notify(
+							(vargs.force and "Tracking" or "Untracked") .. " file(s) " .. table.concat(names, ", "),
+							vim.log.levels.INFO
+						)
+					end,
+				})
+				return true
 			end
-			api.cli(args.ctx, "file", {
-				args = {
-					args.force and "track" or "untrack",
-					args.file.filename,
-				},
-				on_exit = function()
-					vim.notify(
-						(args.force and "Tracking" or "Untracked") .. " file " .. args.file.filename,
-						vim.log.levels.INFO
-					)
-				end,
-			})
-			return true
-		end)),
+			return helpers.search_file(helpers.search_change(function(args)
+				if not args.src_change.current_working_copy then
+					vim.notify("Untrack only works on the currently edited change", vim.log.levels.ERROR)
+					return false
+				end
+				api.cli(args.ctx, "file", {
+					args = {
+						args.force and "track" or "untrack",
+						args.file.filename,
+					},
+					on_exit = function()
+						vim.notify(
+							(args.force and "Tracking" or "Untracked") .. " file " .. args.file.filename,
+							vim.log.levels.INFO
+						)
+					end,
+				})
+				return true
+			end))(vargs)
+		end),
 		with_force = true,
+		visual = true,
 		desc = "Untrack file (! to track)",
 	},
 
@@ -1967,111 +2492,130 @@ M.nmaps = {
 		key = "<<",
 		fn = M.fns[">"](),
 		with_force = true,
+		visual = true,
 		desc = "Shift @ after change",
 	},
 	{
 		key = ">>",
 		fn = M.fns[">"]({ before = true }),
 		with_force = true,
+		visual = true,
 		desc = "Shift @ before change",
 	},
 	{
 		key = "rbD",
 		fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 2 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+descendants onto any bookmark",
 	},
 	{
 		key = "rbd",
 		fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 2, limit_to_branch = true }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+descendants onto branch bookmark",
 	},
 	{
 		key = "rbH",
 		fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 3 }),
+		visual = true,
 		desc = "Rebase @+descendants onto trunk()",
 	},
 	{
 		key = "rbh",
 		fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 3 }),
+		visual = true,
 		desc = "Rebase @ onto trunk()",
 	},
 	{
 		key = { "rbm", "rbM" },
 		fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, remote = false }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+branch onto any bookmark",
 	},
 	{
 		key = "rbO",
 		fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, remote = false }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @ onto any bookmark",
 	},
 	{
 		key = "rbo",
 		fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, limit_to_branch = true, remote = false }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @ onto branch bookmark",
 	},
 	{
 		key = "rbt",
 		fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 3 }),
+		visual = true,
 		desc = "Rebase @+branch onto trunk()",
 	},
 	{
 		key = { "rS", "rD" },
 		fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 1 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+descendants onto any change",
 	},
 	{
 		key = { "rs", "rd" },
 		fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 0 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+descendants onto change",
 	},
 	{
 		key = "rO",
 		fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 1 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @ onto any change",
 	},
 	{
 		key = "ro",
 		fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 0 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @ onto change",
 	},
 	{
 		key = "rR",
 		fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 1 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+branch onto any change",
 	},
 	{
 		key = "rr",
 		fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 0 }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+branch onto change",
 	},
 	{
 		key = { "rtd", "rtD" },
 		fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 1, tags = true }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+descendants onto any tag",
 	},
 	{
 		key = { "rto", "rtO" },
 		fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, tags = true }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @ onto any tag",
 	},
 	{
 		key = { "rtt", "rtT" },
 		fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, tags = true }),
 		with_force = true,
+		visual = true,
 		desc = "Rebase @+branch onto any tag",
 	},
 
@@ -2282,6 +2826,7 @@ M.nmaps = {
 	{
 		key = "sf",
 		fn = M.fns.s({ with_action = 2 ^ 3 }),
+		visual = true,
 		desc = "Filter by change or file",
 	},
 	{
@@ -2344,11 +2889,13 @@ M.nmaps = {
 	{
 		key = ".",
 		fn = M.fns["."](),
+		visual = true,
 		desc = "Cmd: : <file>",
 	},
 	{
 		key = "!!",
 		fn = M.fns["."]({ bang = true }),
+		visual = true,
 		desc = "Cmd: :! <file>",
 	},
 	{

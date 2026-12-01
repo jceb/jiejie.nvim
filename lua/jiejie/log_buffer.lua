@@ -71,14 +71,15 @@ function M.setup_buffer(ctx, _type)
   for _, value in ipairs(mappings.nmaps) do
     ---@diagnostic disable-next-line: param-type-mismatch for some unknown reason the type can't be determined properly
     for _, key in ipairs(type(value.key) == "string" and { value.key } or value.key) do
+      local modes = value.visual and { "n", "x" } or "n"
       local plug = "<Plug>(jiejie-" .. key .. ")"
       local fn = with_root_context(value.fn)
-      vim.keymap.set("n", key, plug, { desc = value.desc, nowait = true, buffer = ctx.buf })
-      vim.keymap.set("n", plug, fn, { desc = value.desc, buffer = ctx.buf })
+      vim.keymap.set(modes, key, plug, { desc = value.desc, nowait = true, buffer = ctx.buf })
+      vim.keymap.set(modes, plug, fn, { desc = value.desc, buffer = ctx.buf })
       if value.with_force then
         local force_plug = "<Plug>(jiejie-!" .. key .. ")"
-        vim.keymap.set("n", "!" .. key, force_plug, { desc = "Force: " .. value.desc, nowait = true, buffer = ctx.buf })
-        vim.keymap.set("n", force_plug, helpers.with_force(fn), { desc = "Force: " .. value.desc, buffer = ctx.buf })
+        vim.keymap.set(modes, "!" .. key, force_plug, { desc = "Force: " .. value.desc, nowait = true, buffer = ctx.buf })
+        vim.keymap.set(modes, force_plug, helpers.with_force(fn), { desc = "Force: " .. value.desc, buffer = ctx.buf })
       end
     end
   end

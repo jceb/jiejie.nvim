@@ -544,17 +544,23 @@ function M.bookmark_move(ctx, change, bookmark, opts)
   })
 end
 
---- Abandon change
+--- Abandon one or more changes
 --- @param ctx Context context
---- @param change Change Change data
+--- @param changes Change | Change[] Change(s) to abandon
 --- @param opts? {force?: boolean} Options
 --- - force Edit immutable change
-function M.change_abandon(ctx, change, opts)
+function M.change_abandon(ctx, changes, opts)
   assert(ctx, "Context not provided: ctx")
-  assert(change, "Change not provided: change")
+  assert(changes, "Change not provided: changes")
   local lopts = opts or {}
+  local change_list = changes.id and { changes } or changes
   local cmd = "abandon"
-  local args = { M.get_change_id(change) }
+  local args = {}
+  local short_ids = {}
+  for _, ch in ipairs(change_list) do
+    table.insert(args, M.get_change_id(ch))
+    table.insert(short_ids, M.get_change_id(ch, true))
+  end
   jujutsu.cli(ctx, cmd, {
     args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
@@ -562,7 +568,7 @@ function M.change_abandon(ctx, change, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Change `" .. M.get_change_id(change, true) .. "` abandoned", vim.log.levels.INFO)
+          vim.notify("Change(s) `" .. table.concat(short_ids, ", ") .. "` abandoned", vim.log.levels.INFO)
         end,
       })
     ),
@@ -812,18 +818,26 @@ function M.change_describe(ctx, change, opts)
   return true
 end
 
---- Revert change
+--- Revert one or more changes
 --- @param ctx Context context
---- @param change Change current change
+--- @param changes Change | Change[] Change(s) to revert
 --- @param opts? {force?: boolean} Options
 --- - force Edit immutable change
 --- @return boolean?
-function M.change_revert(ctx, change, opts)
+function M.change_revert(ctx, changes, opts)
   assert(ctx, "Context not provided: ctx")
-  assert(change, "Change not provided: change")
+  assert(changes, "Change not provided: changes")
   local lopts = opts or {}
+  local change_list = changes.id and { changes } or changes
   local cmd = "revert"
-  local args = { "-r", M.get_change_id(change), "-d", "@" }
+  local args = {}
+  local short_ids = {}
+  for _, ch in ipairs(change_list) do
+    table.insert(args, "-r")
+    table.insert(args, M.get_change_id(ch))
+    table.insert(short_ids, M.get_change_id(ch, true))
+  end
+  vim.list_extend(args, { "-d", "@" })
   jujutsu.cli(ctx, cmd, {
     args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
@@ -831,7 +845,7 @@ function M.change_revert(ctx, change, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Reverted change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          vim.notify("Reverted change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
         end,
       })
     ),
@@ -933,19 +947,25 @@ function M.object_edit(ctx, file, change, opts)
   return true
 end
 
---- Restore file
+--- Restore one or more files to the given change
 --- @param ctx Context context
---- @param file ModifiedFile File name
---- @param change Change Change to restore file to
+--- @param files ModifiedFile | ModifiedFile[] File(s) to restore
+--- @param change Change Change to restore file(s) to
 --- @param opts? {force?: boolean} Options
 --- - force Change immutable
-function M.file_restore(ctx, file, change, opts)
+function M.file_restore(ctx, files, change, opts)
   assert(ctx, "Context not provided: ctx")
-  assert(file, "File not provided: file")
+  assert(files, "File not provided: files")
   assert(change, "Change not provided: change")
   local lopts = opts or {}
+  local file_list = files.filename and { files } or files
   local cmd = "restore"
-  local args = { "-f", M.get_change_id(change), file.filename }
+  local args = { "-f", M.get_change_id(change) }
+  local names = {}
+  for _, f in ipairs(file_list) do
+    table.insert(args, f.filename)
+    table.insert(names, f.filename)
+  end
   jujutsu.cli(ctx, cmd, {
     args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
@@ -953,7 +973,7 @@ function M.file_restore(ctx, file, change, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Restored file " .. file.filename .. " to change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          vim.notify("Restored " .. table.concat(names, ", ") .. " to change " .. M.get_change_id(change, true), vim.log.levels.INFO)
         end,
       })
     ),
