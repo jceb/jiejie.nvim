@@ -323,7 +323,7 @@ cc                      Commit currently edited change (or file under the
                         cursor (`jj split -i`) in a terminal split. With
                         <bang>, ignore immutability settings.
 
-                                                          *jiejie_cn* *jiejie_!cn*
+                                                          *jiejie_cN* *jiejie_!cN*
 [!]cN                   Create a new change branch base on one or multiple
                         changes With <bang>, ignore immutability settings.
 
