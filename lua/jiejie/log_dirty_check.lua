@@ -102,6 +102,22 @@ function M.dirty_mark_content(buf)
   end)
 end
 
+--- Mark content as dirty for all log buffers belonging to the same repository
+--- (all workspaces sharing the same .jj/repo). If root is nil, marks all log buffers.
+--- @param root? string Workspace root path
+function M.dirty_mark_all_content(root)
+  vim.schedule(function()
+    local target_repo = root and context.get_repo_id(root) or nil
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if helpers.is_valid(buf) and vim.b[buf].jiejie_root and vim.startswith(vim.bo[buf].filetype, "jiejie") then
+        if not target_repo or context.get_repo_id(vim.b[buf].jiejie_root) == target_repo then
+          set_dirty(buf, M.DIRTY_CONTENT)
+        end
+      end
+    end
+  end)
+end
+
 --- Mark cursor position as dirty to trigger a reload
 --- @param ctx Context context
 function M.dirty_mark_cursor(ctx)
@@ -117,7 +133,9 @@ end
 --- @return Context
 function M.setup_buffer(ctx)
   vim.b[ctx.buf].jiejie_dirty = 0
+  local group = vim.api.nvim_create_augroup("JiejieDirtyCheck_" .. ctx.buf, { clear = true })
   vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained" }, {
+    group = group,
     buffer = ctx.buf,
     callback = M.dirty_check,
   })

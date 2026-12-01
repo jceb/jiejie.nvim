@@ -523,6 +523,27 @@ rbt                     Rebase the current change `@` on the default bookmark
 [!]rtt                  with its branch. With <bang>, ignore immutability
                         settings.
 
+Workspace maps ~
+
+                                                                     *jiejie_ga*
+ga                      Add a new workspace started after the change under the
+                        cursor (`jj workspace add -r <change> <path>`).
+
+                                                                     *jiejie_gF*
+gF                      Forget a selected workspace (`jj workspace forget`),
+                        keeping its files on disk.
+
+                                                                     *jiejie_gX*
+gX                      Remove a selected workspace (forgets it in jj and
+                        deletes its directory from disk after confirmation).
+
+                                                                     *jiejie_gR*
+gR                      Rename the current workspace (`jj workspace rename`).
+
+                                                           *jiejie_gw* *jiejie_gs*
+gw                      Switch to another workspace's status log buffer.
+gs
+
                                                              *jiejie-g* *jiejie_g*
 Git maps ~
 

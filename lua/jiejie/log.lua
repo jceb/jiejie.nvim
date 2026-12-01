@@ -13,7 +13,7 @@ local M = {}
 
 --- Template to retrieve log entries
 M.template =
-  [[change_id.shortest() ++ if(divergent, "??") ++ "\t" ++ "†" ++ if(empty, "(empty) ") ++ "‡" ++ if(description.first_line().len() == 0, "(no description set)", description.first_line()) ++ "⌠" ++ if(bookmarks.len() > 0, " " ++ bookmarks) ++ "⌡" ++ if(tags.len() > 0, " " ++ tags) ++ "∫" ++ "" ++ "∬" ++ if(conflict, " conflict") ++ "∮" ++ if(immutable, " immutable") ++ "∴" ++ change_id ++ "∵ " ++ author.email() ++ "∶" ++ if(divergent, " divergent") ++ "∷" ++ commit_id ++ "∼" ++ if(current_working_copy, " current working copy") ++ "∾" ++ parents.len() ++ "\n"]]
+  [[change_id.shortest() ++ if(divergent, "??") ++ "\t" ++ "†" ++ if(empty, "(empty) ") ++ "‡" ++ if(description.first_line().len() == 0, "(no description set)", description.first_line()) ++ "⌠" ++ if(bookmarks.len() > 0, " " ++ bookmarks) ++ "⌡" ++ if(tags.len() > 0, " " ++ tags) ++ "∫" ++ "" ++ "∬" ++ if(conflict, " conflict") ++ "∭" ++ if(working_copies.len() > 0, " " ++ working_copies) ++ "∮" ++ if(immutable, " immutable") ++ "∴" ++ change_id ++ "∵ " ++ author.email() ++ "∶" ++ if(divergent, " divergent") ++ "∷" ++ commit_id ++ "∼" ++ if(current_working_copy, " current working copy") ++ "∾" ++ parents.len() ++ "\n"]]
 
 --- Load/reload log contents into the jujutsu buffer
 --- @param ctx Context context
@@ -141,10 +141,8 @@ function M.setup(id)
     callback = function()
       vim.cmd.checktime()
       local ctx = context.get_context()
-      if ctx and ctx.buf then
-        local log_dirty_check = require("jiejie.log_dirty_check")
-        log_dirty_check.dirty_mark_content(ctx.buf)
-      end
+      local log_dirty_check = require("jiejie.log_dirty_check")
+      log_dirty_check.dirty_mark_all_content(ctx and ctx.root or nil)
     end,
   })
   vim.api.nvim_create_autocmd("BufWritePost", {
@@ -165,9 +163,9 @@ function M.setup(id)
           end
         end
         local ctx = context.get_context(vim.b.jiejie_root)
-        if ctx and ctx.buf then
+        if ctx then
           local log_dirty_check = require("jiejie.log_dirty_check")
-          log_dirty_check.dirty_mark_content(ctx.buf)
+          log_dirty_check.dirty_mark_all_content(ctx.root)
         end
       else
         vim.b.jiejie_check = false

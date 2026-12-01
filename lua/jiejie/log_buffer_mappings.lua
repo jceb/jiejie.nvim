@@ -1865,6 +1865,73 @@ M.nmaps = {
     desc = "Rebase @+branch onto any tag",
   },
 
+  -- Workspace maps {{{1
+  {
+    key = "ga",
+    fn = helpers.search_change(function(args)
+      api.workspace_list(args.ctx, function(workspaces)
+        local current_root = vim.fn.fnamemodify(args.ctx.root, ":p"):gsub("/$", "")
+        local other_count = 0
+        for _, ws in ipairs(workspaces) do
+          local ws_root = ws.root and vim.fn.fnamemodify(ws.root, ":p"):gsub("/$", "") or nil
+          if ws_root ~= current_root then
+            other_count = other_count + 1
+          end
+        end
+        local suggested_name = vim.fs.basename(current_root) .. "-" .. (other_count + 1)
+        local default_path = vim.fs.joinpath(vim.fs.dirname(current_root), suggested_name)
+        vim.ui.input({
+          prompt = "New workspace path (after change: " .. api.get_change_id(args.src_change, true) .. "): ",
+          default = default_path,
+          completion = "dir",
+        }, function(input)
+          if not input or vim.trim(input) == "" then
+            return
+          end
+          api.workspace_add(args.ctx, args.src_change, input)
+        end)
+      end)
+      return true
+    end),
+    desc = "Add workspace",
+  },
+  {
+    key = "gF",
+    fn = helpers.with_workspace(function(args)
+      api.workspace_forget(args.ctx, args.workspace)
+      return true
+    end, { prompt = "Select workspace to forget: " }),
+    desc = "Forget workspace",
+  },
+  {
+    key = "gX",
+    fn = helpers.with_workspace(function(args)
+      api.workspace_remove(args.ctx, args.workspace)
+      return true
+    end, { prompt = "Select workspace to remove: " }),
+    desc = "Remove workspace",
+  },
+  {
+    key = "gR",
+    fn = function(args)
+      vim.ui.input({ prompt = "Rename current workspace: " }, function(new_name)
+        if not new_name or vim.trim(new_name) == "" then
+          return
+        end
+        api.workspace_rename(args.ctx, new_name)
+      end)
+    end,
+    desc = "Rename current workspace",
+  },
+  {
+    key = { "gw", "gs" },
+    fn = helpers.with_workspace(function(args)
+      api.workspace_switch(args.ctx, args.workspace)
+      return true
+    end, { prompt = "Switch to workspace: " }),
+    desc = "Switch workspace",
+  },
+
   -- Git maps {{{1
   {
     key = "gu",

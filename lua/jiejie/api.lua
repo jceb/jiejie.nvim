@@ -38,7 +38,7 @@ local function start_dummy_editor(ctx, cmd, args, opts)
       editor.delete()
       if out.code == 0 then
         local log_dirty_check = require("jiejie.log_dirty_check")
-        log_dirty_check.dirty_mark_content(ctx.buf)
+        log_dirty_check.dirty_mark_all_content(ctx.root)
         log_dirty_check.do_dirty_check()
       elseif not lopts.on_exit then
         vim.schedule(function()
@@ -117,6 +117,7 @@ function M.construct_dummy_change(change_id)
     tags = {},
     git_head = false,
     conflict = false,
+    workspaces = {},
     immutable = change_id ~= "@" and true or false,
     email = "",
     linenr = 0,
@@ -178,17 +179,7 @@ function M.reload_or_error(ctx, cmd, opts)
       end
     end
     local log_dirty_check = require("jiejie.log_dirty_check")
-    -- if ctx.buf then
-    --   log_dirty_check.dirty_mark_content(ctx.buf)
-    -- else
-    if ctx.bufs then
-      if ctx.bufs.oplog then
-        log_dirty_check.dirty_mark_content(ctx.bufs.oplog)
-      end
-      if ctx.bufs.log then
-        log_dirty_check.dirty_mark_content(ctx.bufs.log)
-      end
-    end
+    log_dirty_check.dirty_mark_all_content(ctx.root)
     log_dirty_check.do_dirty_check()
     vim.schedule(function()
       vim.cmd.checktime() -- align vim's buffer status with the file system
@@ -238,6 +229,7 @@ end
 --- @field tags string[] Tags
 --- @field git_head boolean Git head is on this change
 --- @field conflict boolean Change is in a state of conflict
+--- @field workspaces string[] Workspaces whose working copy is on this change
 --- @field immutable boolean Change is immutable
 --- @field email string Author's email address
 --- @field linenr number Line number in log buffer that contains change
@@ -340,6 +332,185 @@ function M.show_log(ctx, opts)
   local lopts = opts or {}
   buffer.focus(ctx, { vertical = lopts.vertical or false, buffer_type = lopts.buffer_type, change = lopts.change })
   return ctx
+end
+
+--- List workspaces afresh via `jj workspace list`
+--- @param ctx Context Context
+--- @param callback fun(workspaces: Workspace[]) Callback receiving parsed workspaces
+function M.workspace_list(ctx, callback)
+  assert(ctx, "Context not provided: ctx")
+  assert(callback, "Callback not provided: callback")
+  local template =
+    'name ++ "†" ++ target.change_id().shortest() ++ "‡" ++ target.description().first_line() ++ "⌠" ++ target.working_copies().first().root() ++ "\\n"'
+  jujutsu.cli(ctx, "workspace", {
+    args = { "list", "-T", template },
+    on_exit = vim.schedule_wrap(function(out)
+      if out.code ~= 0 then
+        vim.notify("Failed to list workspaces:\n" .. (out.stderr or ""), vim.log.levels.ERROR)
+        return
+      end
+      local workspaces = {}
+      for _, line in ipairs(vim.split(out.stdout or "", "\n")) do
+        local ws = parsers.parse_workspace(line)
+        if ws then
+          if not ws.root then
+            -- INFO: workaround since for the main workspace list doesn't return a root directory for an unknown reason
+            ws.root = context.get_repo_id(ctx.root)
+          end
+          table.insert(workspaces, ws)
+        end
+      end
+      callback(workspaces)
+    end),
+  })
+end
+
+--- Add a new workspace started after `src_change`
+--- @param ctx Context Context
+--- @param src_change Change Parent change for the new workspace
+--- @param destination string Destination directory path
+function M.workspace_add(ctx, src_change, destination)
+  assert(ctx, "Context not provided: ctx")
+  assert(src_change, "Change not provided: src_change")
+  assert(destination and destination ~= "", "Destination not provided")
+  local dest = vim.fn.fnamemodify(vim.trim(destination), ":p"):gsub("/$", "")
+  local cmd = "workspace"
+  local args = { "add", "-r", M.get_change_id(src_change), dest }
+  M.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_exit = function()
+        vim.notify("Workspace created at " .. dest, vim.log.levels.INFO)
+      end,
+    }),
+  })
+end
+
+--- Forget a workspace (keeps files on disk)
+--- @param ctx Context Context
+--- @param workspace Workspace Workspace to forget
+function M.workspace_forget(ctx, workspace)
+  assert(ctx, "Context not provided: ctx")
+  assert(workspace and workspace.name, "Workspace not provided")
+  local cmd = "workspace"
+  local args = { "forget", workspace.name }
+  M.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_exit = function()
+        vim.notify("Workspace forgotten: " .. workspace.name, vim.log.levels.INFO)
+      end,
+    }),
+  })
+end
+
+--- Run function on buffer
+--- @param fn fun(bufnr: number) Function that's executed for every buffer that matches path
+--- @param opts {directory: boolean} Options - if directory == true, interpret path as a directory and run function on all buffers that are inside this directory
+--- @param path string Path name
+local function run_on_buf(fn, opts, path)
+  local lopts = opts or {}
+  local result = true
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if not lopts.directory and vim.api.nvim_buf_get_name(bufnr) == path or vim.startswith(vim.api.nvim_buf_get_name(bufnr), path) then
+      local ok, err = pcall(fn, bufnr)
+      if not ok then
+        result = ok
+        vim.schedule(function()
+          vim.notify(err, vim.log.levels.ERROR)
+        end)
+      end
+    end
+  end
+  return result
+end
+
+--- Remove a workspace (forgets it in jj and deletes its directory from disk)
+--- @param ctx Context Context
+--- @param workspace Workspace Workspace to remove
+function M.workspace_remove(ctx, workspace)
+  assert(ctx, "Context not provided: ctx")
+  assert(workspace and workspace.name, "Workspace not provided")
+  if not workspace.root or workspace.root == "" then
+    vim.notify("Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
+    return
+  end
+  if vim.fn.confirm("Remove workspace '" .. workspace.name .. "' and delete '" .. workspace.root .. "'?", "&Yes\n&No", 2) ~= 1 then
+    return
+  end
+  local res = run_on_buf(function(bufnr)
+    if bufnr ~= -1 and vim.api.nvim_buf_is_loaded(bufnr) then
+      vim.api.nvim_buf_delete(bufnr)
+    end
+  end, { directory = true }, workspace.root)
+  if not res then
+    vim.notify("Failed to unload open buffer(s) for '" .. workspace.root .. "'", vim.log.levels.ERROR)
+    return
+  end
+  local normalized_root = workspace.root:gsub("/$", "")
+  local jiejie_prefix = "jiejie://" .. normalized_root .. "/"
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(bufnr) then
+      local name = vim.api.nvim_buf_get_name(bufnr)
+      local buf_root = vim.b[bufnr].jiejie_root
+      if vim.startswith(name, jiejie_prefix) or (buf_root and buf_root:gsub("/$", "") == normalized_root) then
+        vim.api.nvim_buf_delete(bufnr)
+      end
+    end
+  end
+  local cmd = "workspace"
+  local args = { "remove", workspace.name }
+  M.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_exit = function()
+        context.remove_context(normalized_root)
+        vim.notify("Workspace removed: " .. workspace.name, vim.log.levels.INFO)
+      end,
+    }),
+  })
+end
+
+--- Rename the current workspace
+--- @param ctx Context Context
+--- @param new_name string New workspace name
+function M.workspace_rename(ctx, new_name)
+  assert(ctx, "Context not provided: ctx")
+  assert(new_name and new_name ~= "", "New workspace name not provided")
+  local trimmed = vim.trim(new_name)
+  local cmd = "workspace"
+  local args = { "rename", trimmed }
+  M.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_exit = function()
+        vim.notify("Workspace renamed: " .. trimmed, vim.log.levels.INFO)
+      end,
+    }),
+  })
+end
+
+--- Switch to another workspace's status log buffer
+--- @param ctx Context Current context
+--- @param workspace Workspace Target workspace
+function M.workspace_switch(ctx, workspace)
+  assert(ctx, "Context not provided: ctx")
+  assert(workspace, "Workspace not provided")
+  if not workspace.root or workspace.root == "" then
+    vim.notify("Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
+    return
+  end
+  local normalized = vim.fn.fnamemodify(workspace.root, ":p"):gsub("/$", "")
+  if vim.fn.isdirectory(normalized) ~= 1 then
+    vim.notify("Workspace directory does not exist: " .. normalized, vim.log.levels.ERROR)
+    return
+  end
+  local target_ctx = context.get_context(normalized)
+  if not target_ctx then
+    vim.notify("Unable to open workspace: " .. normalized, vim.log.levels.ERROR)
+    return
+  end
+  M.show_log(target_ctx, { buffer_type = buffer.BUFFER_TYPE.LOG })
 end
 
 --- Abandon change

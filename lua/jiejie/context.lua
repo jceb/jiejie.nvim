@@ -114,6 +114,39 @@ end
 --- @field curpos? table Cursor position on current change
 --- @field log_revisions? number Number of log revisions to display
 
+--- Resolve the canonical .jj/repo path for a workspace root.
+--- All workspaces sharing the same Jujutsu repository resolve to the same path.
+--- @param root? string Workspace root path
+--- @return string?
+function M.get_repo_id(root)
+  if not root or root == "" then
+    return nil
+  end
+  local jj_dir = vim.fs.joinpath(root, ".jj")
+  local repo_entry = vim.fs.joinpath(jj_dir, "repo")
+  local stat = vim.uv.fs_stat(repo_entry)
+  if not stat then
+    return vim.uv.fs_realpath(root) or root
+  end
+  if stat.type == "file" then
+    local fd = vim.uv.fs_open(repo_entry, "r", tonumber("444", 8))
+    if fd then
+      local content = vim.uv.fs_read(fd, stat.size, 0)
+      vim.uv.fs_close(fd)
+      if content then
+        local target = vim.trim(content)
+        if target ~= "" then
+          if not vim.startswith(target, "/") then
+            target = vim.fs.joinpath(jj_dir, target)
+          end
+          return vim.fn.fnamemodify(vim.uv.fs_realpath(target) or vim.fs.normalize(target), ":h:h")
+        end
+      end
+    end
+  end
+  return vim.fn.fnamemodify(vim.uv.fs_realpath(repo_entry) or repo_entry, ":h:h")
+end
+
 --- Get an existing repository context, or create a empty one one
 --- @param root? string Root directory of repository
 --- @return Context?
@@ -139,6 +172,23 @@ end
 function M.set_context(ctx)
   vim.g.jiejie_contexts = vim.tbl_extend("force", vim.g.jiejie_contexts, { [ctx.root] = ctx })
   return vim.g.jiejie_contexts[ctx.root]
+end
+
+--- Remove a workspace context
+--- @param root string Workspace root path
+function M.remove_context(root)
+  if not root or root == "" then
+    return
+  end
+  local normalized = root:gsub("/$", "")
+  local contexts = vim.g.jiejie_contexts or {}
+  contexts[root] = nil
+  contexts[normalized] = nil
+  vim.g.jiejie_contexts = contexts
+  BUSY_LOCK[root] = nil
+  BUSY_LOCK[normalized] = nil
+  BUSY_INDICATOR[root] = nil
+  BUSY_INDICATOR[normalized] = nil
 end
 
 --- Configure context for current buffer

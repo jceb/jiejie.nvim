@@ -84,9 +84,9 @@ function M.setup_buffer(ctx, _type)
   end
   if _type == buffer.BUFFER_TYPE.LOG then
     require("jiejie.log_diff").setup_buffer(ctx)
-    require("jiejie.log_dirty_check").setup_buffer(ctx)
     require("jiejie.log_view").setup_buffer(ctx)
   end
+  require("jiejie.log_dirty_check").setup_buffer(ctx)
   require("jiejie.context").setup_buffer(ctx)
   return ctx
 end

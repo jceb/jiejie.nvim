@@ -25,6 +25,7 @@ local M = {}
 --- @field tags? BookmarkTag[] Selection of tags to choose from - opts.tags must be set for tags to be used
 --- @field force? boolean Sets force
 --- @field view? LogView Log view
+--- @field workspace? Workspace Workspace
 
 --- @class WithOpts
 --- @field err_notify? boolean Send notification is change is not found
@@ -108,6 +109,49 @@ function M.with_remote(fn, opts)
         end
       end),
     })
+  end
+end
+
+--- Request a workspace from `jj workspace list`
+--- @param fn fun(args?: WithArgs): boolean Callback function
+--- @param opts? WithOpts | {prompt?: string} Options
+--- - prompt Prompt string
+--- @return function
+function M.with_workspace(fn, opts)
+  --- @param args? WithArgs Arguments
+  --- @return boolean?
+  return function(args)
+    local largs = args or {}
+    local lopts = opts or {}
+    assert(largs.ctx, "Context not provided: ctx")
+    local prompt = lopts.prompt or "Select workspace: "
+    api.workspace_list(largs.ctx, function(workspaces)
+      if #workspaces == 0 then
+        vim.notify("No workspaces found.", vim.log.levels.WARN)
+        return
+      end
+      vim.ui.select(workspaces, {
+        prompt = prompt,
+        format_item = function(item)
+          return item.name
+            .. (item.id_short and (" (" .. item.id_short .. ")") or "")
+            .. (item.description_first_line and (" " .. item.description_first_line) or "")
+            .. (" [" .. (item.root or "") .. "]")
+        end,
+      }, function(ws, _)
+        if not ws and not lopts.err_continue then
+          if lopts.err_notify or lopts.err_notify == nil then
+            vim.notify("Selection failed.", vim.log.levels.WARN)
+          end
+          return
+        end
+        if not ws then
+          fn(largs)
+        else
+          fn(vim.tbl_extend("force", largs, { [lopts.args_key or "workspace"] = ws }))
+        end
+      end)
+    end)
   end
 end
 

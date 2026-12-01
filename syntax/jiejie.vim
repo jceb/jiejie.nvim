@@ -42,6 +42,7 @@ syn match jiejieBookmarkSeparator /⌠/ contained conceal nextgroup=jiejieBookma
 syn match jiejieTagSeparator /⌡/ contained conceal nextgroup=jiejieTag
 syn match jiejieGitHeadSeparator /∫/ contained conceal nextgroup=jiejieGitHead
 syn match jiejieConflictSeparator /∬/ contained conceal nextgroup=jiejieConflict
+syn match jiejieWorkspacesSeparator /∭/ contained conceal nextgroup=jiejieWorkspaces
 syn match jiejieImmutableSeparator /∮/ contained conceal nextgroup=jiejieImmutable
 syn match jiejieChangeIdSeparator /∴/ contained conceal nextgroup=jiejieChangeId
 syn match jiejieAuthorEmailSeparator /∵/ contained conceal nextgroup=jiejieAuthorEmail
@@ -58,7 +59,8 @@ syn match jiejieChangeMessageEmpty /(no description set)/ contained nextgroup=ji
 syn match jiejieBookmark /[^⌡]*/ contained nextgroup=jiejieTagSeparator
 syn match jiejieTag /[^∫]*/ contained nextgroup=jiejieGitHeadSeparator
 syn match jiejieGitHead /\( git_head()\)\?/ contained nextgroup=jiejieConflictSeparator
-syn match jiejieConflict /\( conflict\)\?/ contained nextgroup=jiejieImmutableSeparator
+syn match jiejieConflict /\( conflict\)\?/ contained nextgroup=jiejieWorkspacesSeparator,jiejieImmutableSeparator
+syn match jiejieWorkspaces /[^∮]*/ contained nextgroup=jiejieImmutableSeparator
 syn match jiejieImmutable /\( immutable\)\?/ contained conceal nextgroup=jiejieChangeIdSeparator
 syn match jiejieChangeId /[^∵]\+/ contained conceal nextgroup=jiejieAuthorEmailSeparator
 syn match jiejieAuthorEmail /[^∶]\+/ contained nextgroup=jiejieDivergentSeparator
@@ -95,6 +97,7 @@ hi def link jiejieChangeIdShortDivergent Error
 hi def link jiejieBookmark Constant
 hi def link jiejieTag Tag
 hi def link jiejieConflict Error
+hi def link jiejieWorkspaces Directory
 hi def link jiejieAuthorEmail Special
 
 " " Debugging

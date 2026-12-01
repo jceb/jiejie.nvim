@@ -72,13 +72,15 @@ end
 function M.parse_change(line, linenr)
   local match = vim.fn.matchlist(
     line,
-    [[^[ ╭╮├┤╰─╯│┬┴┼~]*\([@×◆○]\)[ ╭╮├┤╰─╯│┬┴┼~]*  \+\([a-z]\+\)\%(??\)\?\t†\([^‡]*\)‡\([^⌠]*\)⌠\([^⌡]*\)⌡\([^∫]*\)∫\([^∬]*\)∬\([^∮]*\)\(∮.*\)$]]
+    [[^[ ╭╮├┤╰─╯│┬┴┼~]*\([@×◆○]\)[ ╭╮├┤╰─╯│┬┴┼~]*  \+\([a-z]\+\)\%(??\)\?\t†\([^‡]*\)‡\([^⌠]*\)⌠\([^⌡]*\)⌡\([^∫]*\)∫\([^∬]*\)∬\([^∭]*\)\(∭.*\)$]]
   )
   if #match == 0 then
     return nil
   end
-  local match2 =
-    vim.fn.matchlist(match[10], [[^[^∮]*∮\([^∴]*\)∴\([^∵]\+\)∵\([^∶]*\)∶\([^∷]*\)∷\([a-z0-9]\+\)∼\([^∾]*\)∾\([0-9]\+\)$]])
+  local match2 = vim.fn.matchlist(
+    match[10],
+    [[^[^∭]*∭\([^∮]*\)∮\([^∴]*\)∴\([^∵]\+\)∵\([^∶]*\)∶\([^∷]*\)∷\([a-z0-9]\+\)∼\([^∾]*\)∾\([0-9]\+\)$]]
+  )
   if #match2 == 0 then
     return nil
   end
@@ -92,13 +94,15 @@ function M.parse_change(line, linenr)
   local tags = tg == "" and {} or vim.split(tg, " ")
   local git_head = match[8] == " git_head()"
   local conflict = match[9] == " conflict"
-  local immutable = match2[2] == " immutable"
-  local id = match2[3]
-  local email = vim.trim(match2[4])
-  local divergent = match2[5] == " divergent"
-  local commit_id = match2[6]
-  local current_working_copy = match2[7] == " current working copy"
-  local parents = tonumber(match2[8])
+  local ws = vim.trim(match2[2] or "")
+  local workspaces = ws == "" and {} or vim.split(ws, " ")
+  local immutable = match2[3] == " immutable"
+  local id = match2[4]
+  local email = vim.trim(match2[5])
+  local divergent = match2[6] == " divergent"
+  local commit_id = match2[7]
+  local current_working_copy = match2[8] == " current working copy"
+  local parents = tonumber(match2[9])
   if status == "" or id_short == "" or id == "" or commit_id == "" then
     return nil
   end
@@ -112,6 +116,7 @@ function M.parse_change(line, linenr)
     tags = tags,
     git_head = git_head,
     conflict = conflict,
+    workspaces = workspaces,
     immutable = immutable,
     email = email,
     linenr = linenr,
@@ -150,7 +155,10 @@ end
 --- @param linenr number Line number in log buffer that contains filename
 --- @return ModifiedFile?
 function M.parse_filename(line, linenr)
-  local match = vim.fn.matchlist(line, [[^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\([MADRC]\) \(.\+\)$]])
+  local match = vim.fn.matchlist(
+    line,
+    [[^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\([MADRC]\) \(.\+\)$]]
+  )
   if #match == 0 then
     return nil
   end
@@ -296,6 +304,33 @@ function M.parse_bookmark_or_tag(line)
     id_short = id_short,
     description_first_line = description_first_line,
     commit_id = commit_id,
+  }
+end
+
+--- @class Workspace
+--- @field name string Workspace name
+--- @field id_short? string Short change ID of workspace working copy
+--- @field description_first_line? string First line of description
+--- @field root? string Absolute path to workspace root
+
+--- Parse a workspace list line
+--- @param line string Line
+--- @return Workspace?
+function M.parse_workspace(line)
+  local match = vim.fn.matchlist(line, [[^\([^†]\+\)†\([^‡]*\)‡\([^⌠]*\)⌠\(.*\)$]])
+  if #match == 0 then
+    return nil
+  end
+  local name = vim.trim(match[2])
+  if name == "" then
+    return nil
+  end
+  local root = vim.trim(match[5] or "")
+  return {
+    name = name,
+    id_short = match[3] ~= "" and match[3] or nil,
+    description_first_line = match[4] ~= "" and match[4] or nil,
+    root = root ~= "" and root or nil,
   }
 end
 

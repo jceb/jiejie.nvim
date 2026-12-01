@@ -5,20 +5,20 @@ describe("jiejie parse_change", function()
   --
 
   it("When parsing data that doesn't have a change id, the parser shall yield nil", function()
-    local result = require("jiejie.parsers").parse_change("│ ○  tw	†(empty) ‡an empty commit⌠⌡∫∬∮∴∵∶∷∼∾", 23)
+    local result = require("jiejie.parsers").parse_change("│ ○  tw	†(empty) ‡an empty commit⌠⌡∫∬∭∮∴∵∶∷∼∾", 23)
     local expected = nil
     eq(expected, result)
   end)
 
   it("When parsing data that has an empty string as change id, the parser shall yield nil", function()
-    local result = require("jiejie.parsers").parse_change("│ ○  tw	†(empty) ‡an empty commit⌠⌡∫∬∮∴ ∵∶∷∼∾", 23)
+    local result = require("jiejie.parsers").parse_change("│ ○  tw	†(empty) ‡an empty commit⌠⌡∫∬∭∮∴ ∵∶∷∼∾", 23)
     local expected = nil
     eq(expected, result)
   end)
 
   it("When parsing an empty change, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "│ ○  tw	†(empty) ‡an empty commit⌠⌡∫∬∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵test@localhost∶∷commitid123∼∾1",
+      "│ ○  tw	†(empty) ‡an empty commit⌠⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵test@localhost∶∷commitid123∼∾1",
       23
     )
     local expected = {
@@ -31,6 +31,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = false,
       conflict = false,
+      workspaces = {},
       immutable = false,
       email = "test@localhost",
       linenr = 23,
@@ -44,7 +45,7 @@ describe("jiejie parse_change", function()
 
   it("When parsing a change with no description, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "│ ○  tp??	†‡(no description set)⌠⌡∫∬∮∴tpxnqwvtqmstolzlosssvrvspxlqnxwx∵test@localhost∶ divergent∷commitid123∼ current working copy∾2",
+      "│ ○  tp??	†‡(no description set)⌠⌡∫∬∭∮∴tpxnqwvtqmstolzlosssvrvspxlqnxwx∵test@localhost∶ divergent∷commitid123∼ current working copy∾2",
       23
     )
     local expected = {
@@ -57,6 +58,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = false,
       conflict = false,
+      workspaces = {},
       immutable = false,
       email = "test@localhost",
       linenr = 23,
@@ -70,7 +72,7 @@ describe("jiejie parse_change", function()
 
   it("When parsing an empty change with no description, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "@  x??	†(empty) ‡(no description set)⌠⌡∫∬∮∴xozstosssuwtrousmqqtqvlvyvrwzvot∵test@localhost∶ divergent∷commitid123∼ current working copy∾2",
+      "@  x??	†(empty) ‡(no description set)⌠⌡∫∬∭∮∴xozstosssuwtrousmqqtqvlvyvrwzvot∵test@localhost∶ divergent∷commitid123∼ current working copy∾2",
       23
     )
     local expected = {
@@ -83,6 +85,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = false,
       conflict = false,
+      workspaces = {},
       immutable = false,
       email = "test@localhost",
       linenr = 23,
@@ -96,7 +99,7 @@ describe("jiejie parse_change", function()
 
   it("When parsing an empty root change, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "◆  p	†‡docs: add priorities to roadmap⌠ main⌡∫ git_head()∬∮ immutable∴pynyrqkzpllmxlmpvvvwttzosvktvvkx∵test@localhost∶∷commitid123∼ current working copy∾2",
+      "◆  p	†‡docs: add priorities to roadmap⌠ main⌡∫ git_head()∬∭∮ immutable∴pynyrqkzpllmxlmpvvvwttzosvktvvkx∵test@localhost∶∷commitid123∼ current working copy∾2",
       23
     )
     local expected = {
@@ -109,6 +112,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = true,
       conflict = false,
+      workspaces = {},
       immutable = true,
       email = "test@localhost",
       linenr = 23,
@@ -122,7 +126,7 @@ describe("jiejie parse_change", function()
 
   it("When parsing a change with a conflict, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "×    zp	†(empty) ‡conflict⌠⌡∫∬ conflict∮∴zplkxtnmsxsqwqouxsqwukmqompttzyx∵ test@localhost∶∷dcb3f36628d22c44e4c40a92595a0c63e4bd7f91∼∾2",
+      "×    zp	†(empty) ‡conflict⌠⌡∫∬ conflict∭∮∴zplkxtnmsxsqwqouxsqwukmqompttzyx∵ test@localhost∶∷dcb3f36628d22c44e4c40a92595a0c63e4bd7f91∼∾2",
       23
     )
     local expected = {
@@ -135,6 +139,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = false,
       conflict = true,
+      workspaces = {},
       immutable = false,
       email = "test@localhost",
       linenr = 23,
@@ -146,9 +151,36 @@ describe("jiejie parse_change", function()
     eq(expected, result)
   end)
 
+  it("When parsing a change with workspace names, the parser shall yield the workspaces list", function()
+    local result = require("jiejie.parsers").parse_change(
+      "@  zp	†(empty) ‡work in progress⌠ main⌡∫∬ conflict∭ default@ feat-ws@∮∴zplkxtnmsxsqwqouxsqwukmqompttzyx∵ test@localhost∶∷dcb3f36628d22c44e4c40a92595a0c63e4bd7f91∼ current working copy∾1",
+      23
+    )
+    local expected = {
+      status = "@",
+      id = "zplkxtnmsxsqwqouxsqwukmqompttzyx",
+      id_short = "zp",
+      empty = true,
+      description_first_line = "work in progress",
+      bookmarks = { "main" },
+      tags = {},
+      git_head = false,
+      conflict = true,
+      workspaces = { "default@", "feat-ws@" },
+      immutable = false,
+      email = "test@localhost",
+      linenr = 23,
+      divergent = false,
+      commit_id = "dcb3f36628d22c44e4c40a92595a0c63e4bd7f91",
+      current_working_copy = true,
+      parents = 1,
+    }
+    eq(expected, result)
+  end)
+
   it("When parsing a change in a complex multi-column graph with wide spacing, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "◆   │  qmk	†‡src/pages/de/trainings/kubernetes.astro aktualisiert⌠⌡∫∬∮ immutable∴qmktnnnszvzxyrvuzlrsnumomtxzxnnz∵ test@localhost∶∷83acb7060334046bdba3e170a2184020e3336fb9∼∾1",
+      "◆   │  qmk	†‡src/pages/de/trainings/kubernetes.astro aktualisiert⌠⌡∫∬∭∮ immutable∴qmktnnnszvzxyrvuzlrsnumomtxzxnnz∵ test@localhost∶∷83acb7060334046bdba3e170a2184020e3336fb9∼∾1",
       23
     )
     local expected = {
@@ -161,6 +193,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = false,
       conflict = false,
+      workspaces = {},
       immutable = true,
       email = "test@localhost",
       linenr = 23,
@@ -174,7 +207,7 @@ describe("jiejie parse_change", function()
 
   it("When parsing a change in a graph with multiple trailing columns, the parser shall yield the correct status and id", function()
     local result = require("jiejie.parsers").parse_change(
-      "◆ │ │  qxzu	†‡fix(kubernetes): correct typos⌠⌡∫∬∮ immutable∴qxzulopvowxuowpxlwutryqtmxuzmtxz∵ test@localhost∶∷b26cec969b3e8bd27ec719689d945ac3b3cae260∼∾1",
+      "◆ │ │  qxzu	†‡fix(kubernetes): correct typos⌠⌡∫∬∭∮ immutable∴qxzulopvowxuowpxlwutryqtmxuzmtxz∵ test@localhost∶∷b26cec969b3e8bd27ec719689d945ac3b3cae260∼∾1",
       23
     )
     local expected = {
@@ -187,6 +220,7 @@ describe("jiejie parse_change", function()
       tags = {},
       git_head = false,
       conflict = false,
+      workspaces = {},
       immutable = true,
       email = "test@localhost",
       linenr = 23,
@@ -912,6 +946,7 @@ describe("jiejie workspace busy lock", function()
 
     local orig_notify = vim.notify
     local warnings = {}
+    ---@diagnostic disable-next-line: duplicate-set-field rewriting notify for tests
     vim.notify = function(msg, level)
       if level == vim.log.levels.WARN then
         table.insert(warnings, msg)
@@ -924,6 +959,7 @@ describe("jiejie workspace busy lock", function()
       on_exit = function()
         done_a = true
       end,
+      set_busy_lock = true,
     })
 
     eq(true, handle_a ~= nil)
@@ -945,8 +981,8 @@ describe("jiejie workspace busy lock", function()
 
     -- Command in workspace B runs without interference
     local res_b = system.exec({ root = ws_b, buf = buf_b1 }, "echo", { args = { "ok_b" } })
-    eq(0, res_b.code)
-    eq("ok_b", vim.trim(res_b.stdout))
+    eq(0, res_b and res_b.code or -1)
+    eq("ok_b", vim.trim(res_b and res_b.stdout or ""))
 
     -- Wait for workspace A command to finish
     vim.wait(2000, function()
@@ -965,6 +1001,38 @@ describe("jiejie workspace busy lock", function()
     vim.api.nvim_buf_delete(buf_a1, { force = true })
     vim.api.nvim_buf_delete(buf_a2, { force = true })
     vim.api.nvim_buf_delete(buf_b1, { force = true })
+  end)
+
+  --
+end)
+
+describe("jiejie parse_workspace", function()
+  --
+
+  it("When parsing an empty or invalid line, the parser shall yield nil", function()
+    eq(nil, require("jiejie.parsers").parse_workspace(""))
+    eq(nil, require("jiejie.parsers").parse_workspace("invalid line"))
+    eq(nil, require("jiejie.parsers").parse_workspace("   †abc‡desc⌠/tmp/repo"))
+  end)
+
+  it("When parsing a workspace line with change id, description, and root, the parser shall yield the workspace", function()
+    local result = require("jiejie.parsers").parse_workspace("default†qpv‡feat: add workspaces⌠/tmp/repo")
+    eq({
+      name = "default",
+      id_short = "qpv",
+      description_first_line = "feat: add workspaces",
+      root = "/tmp/repo",
+    }, result)
+  end)
+
+  it("When parsing a workspace line without description, the parser shall yield the workspace with nil description", function()
+    local result = require("jiejie.parsers").parse_workspace("feature-ws†xyz‡⌠/tmp/feature-ws")
+    eq({
+      name = "feature-ws",
+      id_short = "xyz",
+      description_first_line = nil,
+      root = "/tmp/feature-ws",
+    }, result)
   end)
 
   --

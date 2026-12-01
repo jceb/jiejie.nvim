@@ -203,6 +203,16 @@ reference.
 | `ctc` / `ctm`               | Create tag / move any tag here                       |
 | `ctx` / `ctX`               | Delete tag here / any tag                            |
 
+### Workspaces
+
+| Key         | Action                                 |
+| ----------- | -------------------------------------- |
+| `ga`        | Add workspace after change             |
+| `gF`        | Forget workspace                       |
+| `gX`        | Remove workspace                       |
+| `gR`        | Rename current workspace               |
+| `gw`        | Switch workspace                       |
+
 ### Git
 
 | Key           | Action                                                   |

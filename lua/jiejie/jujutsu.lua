@@ -172,7 +172,7 @@ exit 0]],
 end
 
 --- Returns jj's root directory
---- @param directory? string Dirtory to start look at. If not present, start looking in the directory of the currently
+--- @param directory? string Starting directory for search. If not present, start looking in the directory of the currently
 --- @param err_notify? boolean Send notification is change is not found
 --- @param err_continue? boolean Continue execution callback execution on error
 --- open file
