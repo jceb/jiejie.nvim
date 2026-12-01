@@ -341,7 +341,7 @@ function M.workspace_list(ctx, callback)
   assert(ctx, "Context not provided: ctx")
   assert(callback, "Callback not provided: callback")
   local template =
-    'name ++ "†" ++ target.change_id().shortest() ++ "‡" ++ target.description().first_line() ++ "⌠" ++ target.working_copies().first().root() ++ "\\n"'
+    'name ++ "†" ++ target.change_id().shortest() ++ "‡" ++ target.description().first_line() ++ "⌠" ++ target.working_copies().take(1).map(|item| item.root()) ++ "\n"'
   jujutsu.cli(ctx, "workspace", {
     args = { "list", "-T", template },
     on_exit = vim.schedule_wrap(function(out)
