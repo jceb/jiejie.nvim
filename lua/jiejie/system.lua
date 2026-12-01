@@ -4,31 +4,30 @@ local M = {}
 --- Execute command with arguments
 --- @param ctx Context Context
 --- @param cmd string Command
---- @param opts? {args?: string[], sys_opts?: vim.SystemOpts, on_exit?: fun(out: vim.SystemCompleted), error_on_failure?: boolean, notify_on_failure?: boolean} Options
+--- @param opts? {args?: string[], sys_opts?: vim.SystemOpts, on_exit?: fun(out: vim.SystemCompleted), error_on_failure?: boolean, notify_on_failure?: boolean, set_busy_lock?: boolean} Options
 --- - args? string[] List of CLI arguments
 --- - sys_opts? vim.SystemOpts Options to the CLI
 --- - on_exit? fun(out: vim.SystemCompleted) Options to the CLI
 --- - error_on_failure? boolean Throws an error if command fails, default true
 --- - notify_on_failure? boolean Display an error message when a failure occurs, default false
+--- - set_busy_lock? boolean Lock jj workspace as busy, default false
 --- @return table?
 function M.exec(ctx, cmd, opts)
   local context = require("jiejie.context")
-  if ctx and ctx.root and context.is_busy(ctx.root) then
+  local lopts = opts or {}
+  if ctx and ctx.root and context.is_busy_locked(ctx.root) and lopts.set_busy_lock ~= false then
     context.notify_busy(ctx.root)
     return nil
   end
-  local lopts = opts or {}
   local command = vim.list_extend({ cmd }, lopts.args or {})
   local cmd_label = table.concat(command, " ")
-  context.set_busy(ctx, cmd_label)
+  context.set_busy(ctx, cmd_label, lopts.set_busy_lock)
 
   local user_on_exit = lopts.on_exit
-  local wrapped_on_exit = user_on_exit
-      and function(out)
-        context.clear_busy(ctx)
-        user_on_exit(out)
-      end
-    or nil
+  local wrapped_on_exit = user_on_exit and function(out)
+    context.clear_busy(ctx)
+    user_on_exit(out)
+  end or nil
 
   local ok, exec = pcall(
     vim.system,
@@ -78,14 +77,14 @@ end
 --- @return integer? job_id
 function M.term(ctx, cmd, opts)
   local context = require("jiejie.context")
-  if ctx and ctx.root and context.is_busy(ctx.root) then
+  if ctx and ctx.root and context.is_busy_locked(ctx.root) then
     context.notify_busy(ctx.root)
     return nil
   end
   local lopts = opts or {}
   local command = vim.list_extend({ cmd }, lopts.args or {})
   local cmd_label = table.concat(command, " ")
-  context.set_busy(ctx, cmd_label)
+  context.set_busy(ctx, cmd_label, true) -- always locking
 
   local prev_win = vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_create_buf(false, true)

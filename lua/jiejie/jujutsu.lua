@@ -46,6 +46,47 @@ function M.cli(ctx, cmd, opts)
     "--color",
     "never",
   })
+  local subcmd = { lopts.args[1], lopts.args[2], lopts.args[3] }
+  local not_busy_subcmds = {
+    { "bookmark", "list" },
+    { "branch", "list" },
+    { "config", "get" },
+    { "config", "list" },
+    { "config", "path" },
+    { "describe" },
+    { "diff" },
+    { "evolog" },
+    { "file", "annotate" },
+    { "file", "list" },
+    { "file", "search" },
+    { "file", "show" },
+    { "file", "show" },
+    { "git", "remote", "list" },
+    { "git", "root" },
+    { "interdiff" },
+    { "log" },
+    { "operation", "diff" },
+    { "operation", "log" },
+    { "operation", "show" },
+    { "root" },
+    { "status" },
+    { "tag", "list" },
+    { "util", "diff" },
+    { "version" },
+    { "workspace", "list" },
+    { "workspace", "root" },
+  }
+  lopts.set_busy = true
+  for _, _subcmd in ipairs(not_busy_subcmds) do
+    if _subcmd[1] and _subcmd[1] == subcmd[1] then
+      if _subcmd[2] == nil or _subcmd[2] == subcmd[2] then
+        if _subcmd[3] == nil or _subcmd[3] == subcmd[3] then
+          lopts.set_busy = false
+          break
+        end
+      end
+    end
+  end
   return system.exec(ctx, "jj", lopts)
 end
 

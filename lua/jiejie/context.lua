@@ -6,16 +6,15 @@ local HAS_BUSY_OPT = vim.fn.exists("+busy") == 1
 
 --- Active command per workspace root (key: root path, value: command string)
 --- @type table<string, string>
-local BUSY = {}
+local BUSY_LOCK = {}
+local BUSY_INDICATOR = {}
 
 local function set_buf_busy(buf, busy)
   if not HAS_BUSY_OPT then
     return
   end
   if buf and vim.api.nvim_buf_is_valid(buf) then
-    if vim.version.ge(vim.version(), "0.13.0-dev") then
-      vim.bo[buf].busy = busy and 1 or 0
-    end
+    vim.bo[buf].busy = busy and 1 or 0
   end
 end
 
@@ -24,7 +23,7 @@ local function sync_workspace_busy(root)
     return
   end
   local apply = function()
-    local busy = BUSY[root] ~= nil
+    local busy = BUSY_LOCK[root] ~= nil or BUSY_INDICATOR[root] ~= nil
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].jiejie_root == root then
         set_buf_busy(buf, busy)
@@ -38,11 +37,18 @@ local function sync_workspace_busy(root)
   end
 end
 
+--- Check whether a workspace currently has a running command that locks the execution of other commands
+--- @param root? string Workspace root
+--- @return boolean
+function M.is_busy_locked(root)
+  return root ~= nil and BUSY_LOCK[root] ~= nil
+end
+
 --- Check whether a workspace currently has a running command
 --- @param root? string Workspace root
 --- @return boolean
 function M.is_busy(root)
-  return root ~= nil and BUSY[root] ~= nil
+  return root ~= nil and BUSY_LOCK[root] ~= nil or BUSY_INDICATOR[root] ~= nil
 end
 
 --- Return the active command description for a busy workspace, if any
@@ -50,18 +56,23 @@ end
 --- @return string?
 function M.get_busy(root)
   if root then
-    return BUSY[root]
+    return BUSY_LOCK[root]
   end
 end
 
 --- Mark a workspace as busy and update the 'busy' option on all its log buffers
 --- @param ctx Context Context
 --- @param cmd string Command description
-function M.set_busy(ctx, cmd)
+--- @param lock boolean Whether the lock or the indicator shall be set
+function M.set_busy(ctx, cmd, lock)
   if not ctx or not ctx.root then
     return
   end
-  BUSY[ctx.root] = cmd or "jj"
+  if lock then
+    BUSY_LOCK[ctx.root] = cmd or "jj"
+  else
+    BUSY_INDICATOR[ctx.root] = cmd or "jj"
+  end
   sync_workspace_busy(ctx.root)
 end
 
@@ -71,7 +82,7 @@ function M.clear_busy(ctx)
   if not ctx or not ctx.root then
     return
   end
-  BUSY[ctx.root] = nil
+  BUSY_LOCK[ctx.root] = nil
   sync_workspace_busy(ctx.root)
 end
 
@@ -79,7 +90,7 @@ end
 --- @param buf number Buffer ID
 --- @param root? string Workspace root
 function M.sync_busy(buf, root)
-  set_buf_busy(buf, M.is_busy(root))
+  set_buf_busy(buf, M.is_busy_locked(root))
 end
 
 --- Notify the user that a command is already running in the workspace
@@ -151,7 +162,8 @@ end
 --- Configure context
 function M.setup()
   vim.g.jiejie_contexts = {}
-  BUSY = {}
+  BUSY_LOCK = {}
+  BUSY_INDICATOR = {}
 end
 
 return M
