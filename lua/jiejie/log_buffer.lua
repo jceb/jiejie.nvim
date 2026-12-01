@@ -29,8 +29,7 @@ function M.setup_buffer(ctx, _type)
     vim.notify("Failed to find jiejie buffer window", vim.log.levels.ERROR)
     return ctx
   end
-  vim.bo[ctx.buf].buftype = "nofile"
-  -- vim.bo[ctx.buf].buftype = "nowrite"
+  vim.bo[ctx.buf].buftype = "nowrite"
   vim.bo[ctx.buf].modeline = false
   vim.bo[ctx.buf].readonly = true
   vim.bo[ctx.buf].modifiable = false
@@ -57,7 +56,7 @@ function M.setup_buffer(ctx, _type)
   end
   for _, key in ipairs({ "a", "A", "c", "C", "d", "D", "i", "I", "r", "R", "s", "S", "x", "X", "p", "P" }) do
     -- disable keys that would cause a modification of the buffer
-    vim.keymap.set("", key, "<Nop>", { buffer = true })
+    vim.keymap.set("", key, "<Nop>", { buffer = ctx.buf })
   end
   local mappings = require(
     _type == buffer.BUFFER_TYPE.OPLOG and "jiejie.oplog_buffer_mappings"
@@ -74,12 +73,12 @@ function M.setup_buffer(ctx, _type)
     for _, key in ipairs(type(value.key) == "string" and { value.key } or value.key) do
       local plug = "<Plug>(jiejie-" .. key .. ")"
       local fn = with_root_context(value.fn)
-      vim.keymap.set("n", key, plug, { desc = value.desc, nowait = true, buffer = true })
-      vim.keymap.set("n", plug, fn, { desc = value.desc, buffer = true })
+      vim.keymap.set("n", key, plug, { desc = value.desc, nowait = true, buffer = ctx.buf })
+      vim.keymap.set("n", plug, fn, { desc = value.desc, buffer = ctx.buf })
       if value.with_force then
         local force_plug = "<Plug>(jiejie-!" .. key .. ")"
-        vim.keymap.set("n", "!" .. key, force_plug, { desc = "Force: " .. value.desc, nowait = true, buffer = true })
-        vim.keymap.set("n", force_plug, helpers.with_force(fn), { desc = "Force: " .. value.desc, buffer = true })
+        vim.keymap.set("n", "!" .. key, force_plug, { desc = "Force: " .. value.desc, nowait = true, buffer = ctx.buf })
+        vim.keymap.set("n", force_plug, helpers.with_force(fn), { desc = "Force: " .. value.desc, buffer = ctx.buf })
       end
     end
   end

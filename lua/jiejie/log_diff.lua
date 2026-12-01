@@ -187,7 +187,7 @@ function M.setup_buffer(ctx)
   --- @field filename string File name
   --- @field length number Number of lines in diff
   --- @type table<DiffExpansion>
-  vim.b.jiejie_diff_expansion = {}
+  vim.b[ctx.buf or 0].jiejie_diff_expansion = {}
   return ctx
 end
 
