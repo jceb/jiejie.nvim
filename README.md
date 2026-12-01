@@ -198,6 +198,7 @@ reference.
 | `[!]cbm` / `[!]cbM` / `cbt` | Move branch bookmark / any bookmark / `trunk()` here |
 | `[!]cbr` / `[!]cbR`         | Rename bookmark here / any bookmark                  |
 | `cbk` / `cbK` / `cbu`       | Track remote / track local / untrack remote bookmark |
+| `ctk` / `ctK` / `ctu`       | Track remote / track local / untrack remote tag      |
 | `cbf` / `cbF`               | Forget bookmark here / any bookmark (locally)        |
 | `cbx` / `cbX`               | Delete bookmark here / any bookmark (incl. remote)   |
 | `ctc` / `ctm`               | Create tag / move any tag here                       |
@@ -205,13 +206,13 @@ reference.
 
 ### Workspaces
 
-| Key         | Action                                 |
-| ----------- | -------------------------------------- |
-| `ga`        | Add workspace after change             |
-| `gF`        | Forget workspace                       |
-| `gX`        | Remove workspace                       |
-| `gR`        | Rename current workspace               |
-| `gw`        | Switch workspace                       |
+| Key  | Action                     |
+| ---- | -------------------------- |
+| `ga` | Add workspace after change |
+| `gF` | Forget workspace           |
+| `gX` | Remove workspace           |
+| `gR` | Rename current workspace   |
+| `gw` | Switch workspace           |
 
 ### Git
 

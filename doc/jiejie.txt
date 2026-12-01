@@ -247,10 +247,10 @@ cbf                     Forget bookmark locally keeping the remote intact at
                         change under the cursor.
 
                                                                     *jiejie_cbK*
-cbK                     Track local bookmark on a remote.
+cbK                     Track untracked remote bookmark.
 
                                                                     *jiejie_cbk*
-cbk                     Track remote bookmark.
+cbk                     Track local bookmark here on a remote.
 
                                                         *jiejie_cbM* *jiejie_!cbM*
 [!]cbM                  Move any one bookmark to the change under the cursor.
@@ -391,8 +391,17 @@ s<space>                Populate command line with ":Jj squash -f <id> ".
 ctc                     Set tag at change under the cursor.
 ctt
 
+                                                                    *jiejie_ctK*
+ctK                     Track untracked remote tag.
+
+                                                                    *jiejie_ctk*
+ctk                     Track local tag here on a remote.
+
                                                                     *jiejie_ctm*
 ctm                     Move any one tag to change under the cursor.
+
+                                                                    *jiejie_ctu*
+ctu                     Untrack remote tag.
 
                                                                     *jiejie_ctX*
 ctX                     Delete any one tag.

@@ -273,7 +273,7 @@ function M.with_bookmark_or_tag(fn, opts)
             return item.name
               .. (item.remote and item.remote ~= "" and item.remote ~= "git" and ("@" .. item.remote) or "")
               .. (item.id_short ~= "" and (" (" .. item.id_short .. ")") or item.id and (" (" .. item.id .. ")") or "")
-              .. (not item.tracked and item.remote and item.remote ~= "" and " untracked!" or "")
+              .. (not item.tracked and item.remote and item.remote ~= "" and " *untracked*" or "")
               .. (item.description_first_line and (" " .. item.description_first_line) or "")
           end,
         }, function(bt, _)
@@ -326,44 +326,53 @@ function M.with_bookmarks_or_tags(fn, opts)
     local lopts = opts or {}
     assert(largs.ctx, "Context not provided: ctx")
     local cmd = lopts.tags and "tag" or "bookmark"
-    local _args = { "list" }
-    local excluded_revset = config.get().excluded_revset
-    if not lopts.tags then
-      _args = vim.list_extend(_args, {
-        "-r",
-        "("
-          .. ((lopts.src_change and lopts.limit_to_change and api.get_change_id(lopts.src_change)) or (lopts.src_change and lopts.limit_to_branch and ("::" .. api.get_change_id(
-            lopts.src_change
-          ) .. "- | " .. api.get_change_id(lopts.src_change) .. "+::")) or (lopts.src_change and (":: ~" .. api.get_change_id(lopts.src_change))) or "::")
-          .. ")"
-          .. (excluded_revset ~= "" and (" ~ (" .. excluded_revset .. ")") or ""),
-        "--all-remotes",
-        "--sort",
-        "committer-date-,name",
-      })
-    elseif lopts.tags and lopts.limit_to_change then
-      return fn(vim.tbl_extend("force", largs, {
-        [lopts.args_key or (lopts.tags and "tags" or "bookmarks")] = vim.tbl_map(function(t)
-          return {
-            name = t,
-            id = largs.src_change and largs.src_change.id,
-            id_short = largs.src_change and largs.src_change.id_short,
-            commit_id = largs.src_change and largs.src_change.commit_id,
-          }
-        end, largs.src_change and largs.src_change.tags or {}),
-      }))
-    end
-    _args = vim.list_extend(_args, {
+    local _args = {
+      "list",
+      "--sort",
+      "committer-date-,name",
       "-T",
       [[name ++ "†" ++ tracked ++ "‡" ++ present ++ "⌠" ++ remote ++ "⌡" ++ if(normal_target, normal_target.change_id()) ++ "∫" ++ if(normal_target, normal_target.change_id().short()) ++ "∬" ++ if(normal_target, normal_target.description().first_line()) ++ "∮" ++ if(normal_target, normal_target.commit_id()) ++ "\n"]],
-    })
+      "--all-remotes", -- always list all bookmarks. They'll be sorted later on
+    }
+    -- if lopts.remote == true then
+    --   _args = vim.list_extend(_args, {
+    --     "--all-remotes",
+    --   })
+    -- end
+    local excluded_revset = config.get().excluded_revset
+    if not lopts.tags and lopts.remote ~= true then
+      if lopts.remote ~= true or lopts.limit_to_change or lopts.limit_to_branch then
+        -- FIXME: somehow, jj bookmark list -r :: and jj bookmark list return different results.
+        _args = vim.list_extend(_args, {
+          "-r",
+          "("
+            .. ((lopts.src_change and lopts.limit_to_change and api.get_change_id(lopts.src_change)) or (lopts.src_change and lopts.limit_to_branch and ("::" .. api.get_change_id(
+              lopts.src_change
+            ) .. "- | " .. api.get_change_id(lopts.src_change) .. "+::")) or (lopts.src_change and (":: ~" .. api.get_change_id(lopts.src_change))) or "::")
+            .. ")"
+            .. (excluded_revset ~= "" and (" ~ (" .. excluded_revset .. ")") or ""),
+        })
+      end
+      -- elseif lopts.tags and lopts.limit_to_change then
+      --   return fn(vim.tbl_extend("force", largs, {
+      --     [lopts.args_key or (lopts.tags and "tags" or "bookmarks")] = vim.tbl_map(function(t)
+      --       return {
+      --         name = t,
+      --         id = largs.src_change and largs.src_change.id,
+      --         id_short = largs.src_change and largs.src_change.id_short,
+      --         commit_id = largs.src_change and largs.src_change.commit_id,
+      --       }
+      --     end, largs.src_change and largs.src_change.tags or {}),
+      --   }))
+    end
+    -- the list of bookmarks does not contain an indicator for git bookmarks that aren't tracked on other remotes
     jujutsu.cli(largs.ctx, cmd, {
       args = _args,
       on_exit = vim.schedule_wrap(function(out)
         local bts = {}
         for _, line in ipairs(vim.split(out.stdout, "\n")) do
           local bt = parsers.parse_bookmark_or_tag(line)
-          -- exclude bookmarks without a remote - jujutsu has them, their use hasn't materialized for me, yet
+          -- exclude bookmarks without a remote - jujutsu lists them, their use hasn't materialized for me, yet
           if bt and bt.present and bt.remote and bt.remote ~= "" then
             if
               (lopts.remote == false and bt.remote ~= "git")
@@ -375,6 +384,8 @@ function M.with_bookmarks_or_tags(fn, opts)
             else
               bts = vim.list_extend(bts, { bt })
             end
+          else
+            -- noop
           end
         end
         if #bts == 0 and not lopts.err_continue then

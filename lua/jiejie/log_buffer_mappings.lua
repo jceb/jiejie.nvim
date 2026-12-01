@@ -201,7 +201,7 @@ M.fns = {
     end, { args_key = "dst_change" })
   end,
 
-  --- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean}
+  --- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean} Options
   --- - with_action: 1 (default): create, 2: move, 4: forget, 8: delete, 16: rename, 32: move trunk(), 64: move closest bookmark, 128: track bookark, 256: untrack bookmark
   --- - remote: If set to nil, consider local and remote bookmarks, if set to false, only consider local bookmarks, if set to true, only consider remote bookmarks
   --- - tracked: If set to nil, consider untracked and tracked bookmarks, if set to false, only consider untracked bookmarks, if set to true, only consider tracked bookmarks
@@ -248,14 +248,16 @@ M.fns = {
           })
           return true
         end
-        if _args.bookmark.remote and _args.bookmark.remote ~= "" and _args.bookmark.remote ~= "git" then
-          _args.remote = _args.bookmark.remote
-          fn_action(_args)
-        else
-          return helpers.with_remote(fn_action, { prompt = "Select remote to " .. action .. " bookmark " .. _args.bookmark.name .. ": " })(_args)
-        end
-        return true
-      end)))
+        -- if _args.bookmark.remote and _args.bookmark.remote ~= "" and _args.bookmark.remote ~= "git" then
+        --   _args.remote = _args.bookmark.remote
+        --   fn_action(_args)
+        -- else
+        return helpers.with_remote(fn_action, { prompt = "Select remote to " .. action .. " boorkmark " .. _args.bookmark.name .. ": " })(_args)
+        -- end
+        -- return true
+      end, {
+        prompt = "Select " .. (lopts.remote and "remote" or "local") .. " boorkmark to " .. (lopts.with_action == 2 ^ 7 and "track" or "untrack") .. ":",
+      })))
     elseif lopts.with_action == 2 ^ 6 then
       return helpers.search_change(function(args)
         local cargs = { "advance", "-t", api.get_change_id(args.src_change) }
@@ -324,13 +326,14 @@ M.fns = {
     end)))
   end,
 
-  --- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean}
+  --- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean, tags?: boolean}
   --- - with_action: 1 (default): simple merge, 2: pick change id, 4: pick bookmark
   --- - remote: If set to nil, consider local and remote bookmarks, if set to false, only consider local bookmarks, if set to true, only consider remote bookmarks
   --- - tracked: If set to nil, consider untracked and tracked bookmarks, if set to false, only consider untracked bookmarks, if set to true, only consider tracked bookmarks
   --- - drop_change: Drops change and pass nil instead
   --- - limit_to_change: Limits bookmark / tag search to the current change
   --- - limit_to_branch: Limits bookmark search to the current branch (::@- | @+::) - not applie for tag selection
+  --- - tags: Apply to tags
   --- @return fun(args?: WithArgs): boolean
   cm = function(opts)
     local lopts = opts or {}
@@ -345,6 +348,7 @@ M.fns = {
             tracked = lopts.tracked,
             limit_to_change = lopts.limit_to_change,
             limit_to_branch = lopts.limit_to_branch,
+            tags = lopts.tags,
           })(args)
         end
       elseif lopts.with_action == 2 ^ 1 then
@@ -454,14 +458,15 @@ M.fns = {
     end)
   end,
 
-  --- @param opts {tags?: boolean, with_change?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean}
-  --- - tags: List tags instead of bookmarks
+  --- @param opts {tags?: boolean, with_change?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean, tags?: boolean}
+  --- - tags: Use tags instead of bookmarks
   --- - with_change: 1 (default): use change under cursor, 2: prompt for change id, 4: prompt for bookmark
   --- - remote: If set to nil, consider local and remote bookmarks, if set to false, only consider local bookmarks, if set to true, only consider remote bookmarks
   --- - tracked: If set to nil, consider untracked and tracked bookmarks, if set to false, only consider untracked bookmarks, if set to true, only consider tracked bookmarks
   --- - drop_change: Drops change and pass nil instead
   --- - limit_to_change: Limits bookmark / tag search to the current change
   --- - limit_to_branch: Limits bookmark search to the current branch (::@- | @+::) - not applie for tag selection
+  --- - tags: Apply to tags
   --- @return fun(args?: WithArgs): boolean
   cp = function(opts)
     local lopts = opts or {}
@@ -473,11 +478,11 @@ M.fns = {
         return helpers.search_change(function(args)
           return helpers.with_bookmarks_or_tags(helpers.with_bookmark_or_tag(fn, { tags = lopts.tags }), {
             src_change = not lopts.drop_change and args.src_change or nil,
-            tags = lopts.tags,
             remote = lopts.remote,
             tracked = lopts.tracked,
             limit_to_change = lopts.limit_to_change,
             limit_to_branch = lopts.limit_to_branch,
+            tags = lopts.tags,
           })(args)
         end)
       elseif lopts.with_change == 2 ^ 0 then
@@ -510,7 +515,7 @@ M.fns = {
   end,
 
   --- @param opts {with_action?: number, remote?: boolean, tracked?: boolean, drop_change?: boolean, limit_to_change?: boolean, limit_to_branch?: boolean}
-  --- - with_action: 1 (default): create, 2: move, 4: delete
+  --- - with_action: 1 (default): create, 2: move, 4: delete, 128: track bookark, 256: untrack bookmark
   --- - remote: If set to nil, consider local and remote bookmarks, if set to false, only consider local bookmarks, if set to true, only consider remote bookmarks
   --- - tracked: If set to nil, consider untracked and tracked bookmarks, if set to false, only consider untracked bookmarks, if set to true, only consider tracked bookmarks
   --- - drop_change: Drops change and pass nil instead
@@ -537,35 +542,72 @@ M.fns = {
       return fn
     end
     --- @param args WithArgs
-    return helpers.search_change(with_tags(helpers.with_bookmark_or_tag(function(args)
-      if lopts.with_action == 2 ^ 2 then
-        api.cli(args.ctx, "tag", {
-          args = { "delete", args.tag.name },
-          on_exit = function()
-            vim.notify("Tag deleted: " .. args.tag.name, vim.log.levels.INFO)
-          end,
-        })
-      elseif lopts.with_action == 2 ^ 1 then
-        api.cli(args.ctx, "tag", {
-          args = { "set", "-r", api.get_change_id(args.src_change), "--allow-move", args.tag.name },
-          on_exit = function()
-            vim.notify("Tag " .. args.tag.name .. " moved to change " .. api.get_change_id(args.src_change), vim.log.levels.INFO)
-          end,
-        })
-      elseif lopts.with_action == 2 ^ 0 then
-        api.cli(args.ctx, "tag", {
-          args = { "set", "-r", api.get_change_id(args.src_change), args.tag.name },
-          on_exit = function()
-            vim.notify("Tag created: " .. args.tag.name, vim.log.levels.INFO)
-          end,
-        })
-      else
-        vim.notify("Unknown action", vim.log.levels.ERROR)
-        error("Unknown action")
-        return false
-      end
-      return true
-    end, { tags = true })))
+    if lopts.with_action == 2 ^ 7 or lopts.with_action == 2 ^ 8 then
+      return helpers.search_change(with_tags(helpers.with_bookmark_or_tag(function(_args)
+        local action = lopts.with_action == 2 ^ 7 and "track" or "untrack"
+        local msg = lopts.with_action == 2 ^ 7 and "Started" or "Stopped"
+        local fn_action = function(args)
+          local cargs = { action, args.tag.name }
+          if args.remote then
+            table.insert(cargs, "--remote")
+            table.insert(cargs, args.remote)
+          end
+          api.cli(args.ctx, "tag", {
+            args = cargs,
+            on_exit = function()
+              vim.notify(msg .. " tracking " .. args.tag.name .. " on change " .. args.tag.id_short .. " and remote " .. args.remote .. "", vim.log.levels.INFO)
+            end,
+          })
+          return true
+        end
+        -- if _args.tag.remote and _args.tag.remote ~= "" and _args.tag.remote ~= "git" then
+        --   _args.remote = _args.tag.remote
+        --   fn_action(_args)
+        -- else
+        return helpers.with_remote(fn_action, { prompt = "Select remote to " .. action .. " tag " .. _args.tag.name .. ": " })(_args)
+        -- end
+        -- return true
+      end, {
+        tags = true,
+        prompt = "Select "
+          .. (lopts.remote and "remote" or "local")
+          .. " "
+          .. (lopts.tags and "tag" or "boorkmark")
+          .. " to "
+          .. (lopts.with_action == 2 ^ 7 and "track" or "untrack")
+          .. ":",
+      })))
+    else
+      return helpers.search_change(with_tags(helpers.with_bookmark_or_tag(function(args)
+        if lopts.with_action == 2 ^ 2 then
+          api.cli(args.ctx, "tag", {
+            args = { "delete", args.tag.name },
+            on_exit = function()
+              vim.notify("Tag deleted: " .. args.tag.name, vim.log.levels.INFO)
+            end,
+          })
+        elseif lopts.with_action == 2 ^ 1 then
+          api.cli(args.ctx, "tag", {
+            args = { "set", "-r", api.get_change_id(args.src_change), "--allow-move", args.tag.name },
+            on_exit = function()
+              vim.notify("Tag " .. args.tag.name .. " moved to change " .. api.get_change_id(args.src_change), vim.log.levels.INFO)
+            end,
+          })
+        elseif lopts.with_action == 2 ^ 0 then
+          api.cli(args.ctx, "tag", {
+            args = { "set", "-r", api.get_change_id(args.src_change), args.tag.name },
+            on_exit = function()
+              vim.notify("Tag created: " .. args.tag.name, vim.log.levels.INFO)
+            end,
+          })
+        else
+          vim.notify("Unknown action", vim.log.levels.ERROR)
+          error("Unknown action")
+          return false
+        end
+        return true
+      end, { tags = true })))
+    end
   end,
 
   --- @param opts {negate?: boolean}
@@ -1224,13 +1266,15 @@ M.nmaps = {
   },
   {
     key = "cbK",
-    fn = M.fns.cb({ with_action = 2 ^ 7, remote = false, tracked = true, drop_change = true }),
-    desc = "Track local bookmark",
+    fn = M.fns.cb({ with_action = 2 ^ 7, remote = true, tracked = false, drop_change = true }),
+    desc = "Track remote bookmark",
   },
   {
     key = "cbk",
-    fn = M.fns.cb({ with_action = 2 ^ 7, remote = true, tracked = false, drop_change = true }),
-    desc = "Track remote bookmark",
+    -- FIXME: it's currently very tricky to find out whether a local bookmark isn't tracked remotely, therefore limit
+    -- the functionaly to prompt the user to track the local bookmark on a remote
+    fn = M.fns.cb({ with_action = 2 ^ 7, remote = false, limit_to_change = true }),
+    desc = "Track local bookmark here remotely",
   },
   {
     key = "cbM",
@@ -1638,9 +1682,26 @@ M.nmaps = {
     desc = "Create tag",
   },
   {
+    key = "ctK",
+    fn = M.fns.ct({ with_action = 2 ^ 7, remote = true, tracked = false, drop_change = true }),
+    desc = "Track remote tag",
+  },
+  {
+    key = "ctk",
+    -- FIXME: it's currently very tricky to find out whether a local tag isn't tracked remotely, therefore limit
+    -- the functionaly to prompt the user to track the local tag on a remote
+    fn = M.fns.ct({ with_action = 2 ^ 7, remote = false, limit_to_change = true }),
+    desc = "Track local tag here remotely",
+  },
+  {
     key = "ctm",
     fn = M.fns.ct({ with_action = 2 ^ 1 }),
     desc = "Move any tag here",
+  },
+  {
+    key = "ctu",
+    fn = M.fns.ct({ with_action = 2 ^ 8, remote = true, tracked = true, drop_change = true }),
+    desc = "Untrack remote tag",
   },
   {
     key = "ctX",
