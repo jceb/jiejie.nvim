@@ -588,8 +588,8 @@ end
 --- - args: Additional arguments
 function M.change_new(ctx, opts)
   local lopts = opts or {}
-  local cmd = "new"
   local args = lopts.args or {}
+  local cmd = "new"
   if lopts.before or lopts.after then
     for _, change in ipairs(lopts.before or {}) do
       table.insert(args, "-B")
@@ -1127,6 +1127,7 @@ function M.cli(ctx, cmd, opts)
   assert(ctx, "Context not provided: ctx")
   assert(cmd, "Command not provided: cmd")
   local lopts = opts or {}
+  lopts.args = lopts.args or {}
   local output = ""
   local output_collector = function(_, data)
     if data then
@@ -1162,6 +1163,7 @@ function M.exec(ctx, cmd, opts)
   assert(ctx, "Context not provided: ctx")
   assert(cmd, "Command not provided: cmd")
   local lopts = opts or {}
+  lopts.args = lopts.args or {}
   local output = ""
   local output_collector = function(_, data)
     if data then
