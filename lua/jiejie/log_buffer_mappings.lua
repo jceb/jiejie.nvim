@@ -2152,7 +2152,7 @@ M.nmaps = {
     key = "<C-r>",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "restore")
+      api.cli(args.ctx, "redo")
       return true
     end,
     desc = "Redo operation",
