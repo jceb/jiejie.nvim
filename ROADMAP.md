@@ -79,6 +79,7 @@
 - [ ] Commands: fix (`gf`/`gx`?)
 - [ ] Commands: blame / file annotate (?)
 - [ ] Commands: prev and next `<p`, `>n`
+- [ ] Commands: resolve
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status
       log
 - [ ] Commands: make cM accept multiple inputs
