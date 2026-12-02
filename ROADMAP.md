@@ -63,22 +63,32 @@
       history
 - [x] Navigation: implement `(, ), {, }, [m, ]m`
 - [x] Commands: bookmark track and untrack
+- [x] Commands: add cN to ask for a new change ID, allowing multiple inputs
+- [x] Commands: split via a terminal and the interactive jj UI (current
+      workaround: commit one file instead of the whole change, then squash the
+      other files that should be part of the commit)
+- [x] Commands: granular squash via a terminal and the interactive jj UI
+- [x] Commands: work tree / workspace - not sure what to support here
+- [x] Commands: support visual mode for squash, commit, split and restore key
+      bindings
 
 ## Priority 1
 
+- [ ] Commands: metaedit --update-author --update-author-timestamp
+- [ ] Commands: absorb
+- [ ] Commands: fix
+- [ ] Commands: sparse
+- [ ] Commands: blame / file annotate
+- [ ] Commands: prev and next `<p`, `>n`
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status
       log
-- [ ] Commands: add cN to ask for a new change ID, allowing multiple inputs
 - [ ] Commands: make cM accept multiple inputs
-- [ ] Commands: absorb
-- [ ] Commands: metaedit --update-author --update-author-timestamp
 - [ ] Mapping: . - make mappings repeatable
-- [ ] Commands: split via a terminal and the interactive jj UI (current
-      workaround: commit one file instead of the whole change, then squash the
-      other files that should be part of the commit)
 
 ## Priority 2
 
+- [ ] Docs: make video that show how to use jiejie - which-key for help with key
+      bindings
 - [ ] Commands: add convencience diffput and diffget mappings, d2p, d2o, ... in
       diff mode
 - [ ] Bug: make log reload when `!` commands are executed
@@ -86,8 +96,6 @@
       e.g. via `search()`
 - [ ] Commands: sign, unsign and sign-off commit
 - [ ] Evolog: make evolog work like the status log with `=`, file editing, etc.
-- [ ] Key: pressing `X` on a hunk should restore it - not natively supported by
-      jj
 - [ ] Support file names without leading pipe sign and with a `~` sign:
 
 ```
@@ -107,21 +115,14 @@
 - [ ] Log: display signature status
 - [ ] Commands: command for making a pull request, see
       <https://github.com/NicolasGB/jj.nvim#open-a-prmr-from-the-log-buffer>
-- [ ] Commands: fix
 - [ ] Commands: simplify-parents
-- [ ] Commands: sparse
-- [ ] Commands: granular squash via a terminal and the interactive jj UI
 - [ ] Feature: add support for handling PRs
 - [ ] Statusline: provide status line integration, e.g. file name, diff id,
       change id
-- [ ] Commands: blame / file annotate
 - [ ] Refactor: remove notification from api.lua into log_buffer_mappings
 - [ ] Commands: parallelize
-- [ ] Docs: make video that show how to use jiejie - which-key for help with key
-      bindings
 - [ ] Feature: add support for hiding certain branches from the log view, e.g.
       renovate/
-- [ ] Commands: prev and next `<p`, `>n`
 - [ ] Log: navigation should open folds
 - [ ] Commands: something like `Jj toggle` to toggle the visibility of the log
       status window
@@ -133,12 +134,9 @@
 - [ ] Refactor: follow lua's style of returning errors
 - [ ] Commands: interdiff
 - [ ] New Feature: completion for Jj command
-- [ ] Commands: work tree / workspace - not sure what to support here
 - [ ] Commands: :Jgrep for loading the commit history into the quickfix list
 - [ ] Commands: :Jcd / Jlcd change directory relative to the repository :cd /
       :lcd
 - [ ] Commands: :JBrowse to open file in browser see
       <https://github.com/NicolasGB/jj.nvim#browse-current-file-on-remote>
-- [ ] Commands: support visual mode for squash, commit, split and restore key
-      bindings
 - [ ] Configuration: make mappings configurable
