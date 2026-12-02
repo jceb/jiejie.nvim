@@ -83,6 +83,7 @@ function M.clear_busy(ctx)
     return
   end
   BUSY_LOCK[ctx.root] = nil
+  BUSY_INDICATOR[ctx.root] = nil
   sync_workspace_busy(ctx.root)
 end
 

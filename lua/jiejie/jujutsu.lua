@@ -78,13 +78,13 @@ function M.cli(ctx, cmd, opts)
   })
   local subcmd = { lopts.args[1], lopts.args[2], lopts.args[3] }
   ---@diagnostic disable-next-line: inject-field set_busy is allowed and only set here
-  lopts.set_busy = true
+  lopts.set_busy_lock = true
   for _, _subcmd in ipairs(NOT_BUSY_SUBCMDS) do
     if _subcmd[1] and _subcmd[1] == subcmd[1] then
       if _subcmd[2] == nil or _subcmd[2] == subcmd[2] then
         if _subcmd[3] == nil or _subcmd[3] == subcmd[3] then
           ---@diagnostic disable-next-line: inject-field set_busy is allowed and only set here
-          lopts.set_busy = false
+          lopts.set_busy_lock = false
           break
         end
       end
