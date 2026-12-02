@@ -2143,7 +2143,7 @@ M.nmaps = {
     key = "u",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "op", { args = { "revert" } })
+      api.cli(args.ctx, "undo")
       return true
     end,
     desc = "Undo operation",
@@ -2152,9 +2152,7 @@ M.nmaps = {
     key = "<C-r>",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "op", {
-        args = { "revert" },
-      })
+      api.cli(args.ctx, "restore")
       return true
     end,
     desc = "Redo operation",
