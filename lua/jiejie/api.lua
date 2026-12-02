@@ -380,6 +380,9 @@ function M.workspace_add(ctx, src_change, destination)
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
       on_exit = function()
+        local log_dirty_check = require("jiejie.log_dirty_check")
+        log_dirty_check.dirty_mark_workspace(ctx.buf)
+        log_dirty_check.do_dirty_check()
         vim.notify("Workspace created at " .. dest, vim.log.levels.INFO)
       end,
     }),
@@ -398,6 +401,9 @@ function M.workspace_forget(ctx, workspace)
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
       on_exit = function()
+        local log_dirty_check = require("jiejie.log_dirty_check")
+        log_dirty_check.dirty_mark_workspace(ctx.buf)
+        log_dirty_check.do_dirty_check()
         vim.notify("Workspace forgotten: " .. workspace.name, vim.log.levels.INFO)
       end,
     }),
@@ -464,6 +470,9 @@ function M.workspace_remove(ctx, workspace)
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
       on_exit = function()
+        local log_dirty_check = require("jiejie.log_dirty_check")
+        log_dirty_check.dirty_mark_workspace(ctx.buf)
+        log_dirty_check.do_dirty_check()
         context.remove_context(normalized_root)
         vim.notify("Workspace removed: " .. workspace.name, vim.log.levels.INFO)
       end,
