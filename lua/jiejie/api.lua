@@ -484,6 +484,9 @@ function M.workspace_rename(ctx, new_name)
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
       on_exit = function()
+        local log_dirty_check = require("jiejie.log_dirty_check")
+        log_dirty_check.dirty_mark_workspace(ctx.buf)
+        log_dirty_check.do_dirty_check()
         vim.notify("Workspace renamed: " .. trimmed, vim.log.levels.INFO)
       end,
     }),

@@ -1,5 +1,6 @@
 local helpers = require("jiejie.log_buffer_helpers")
 local api = require("jiejie.api")
+local log_buffer = require("jiejie.log_buffer")
 local context = require("jiejie.context")
 
 local function is_dirty(buf, key)
@@ -20,6 +21,7 @@ local M = {}
 
 M.DIRTY_CONTENT = 2 ^ 0
 M.DIRTY_CURSOR = 2 ^ 1
+M.DIRTY_WORKSPACE = 2 ^ 2
 
 function M.dirty_check()
   if not vim.b.jiejie_dirty or vim.b.jiejie_dirty == 0 or not vim.b.jiejie_root then
@@ -31,6 +33,10 @@ function M.dirty_check()
     return
   end
   ctx.buf = bufid -- work on the local buffer
+  if M.dirty_check_workspace(bufid) then
+    log_buffer.update_buffer_settings(ctx)
+    M.dirty_clear(bufid, M.DIRTY_WORKSPACE)
+  end
   if M.dirty_check_content(bufid) then
     local curpos_current = vim.api.nvim_win_get_cursor(0)
     local cleanup = function(_ctx)
@@ -65,6 +71,10 @@ function M.dirty_check_cursor(buf)
   return is_dirty(buf, M.DIRTY_CURSOR)
 end
 
+function M.dirty_check_workspace(buf)
+  return is_dirty(buf, M.DIRTY_WORKSPACE)
+end
+
 function M.get_dirty_cursor(buf)
   if helpers.is_valid(buf) then
     return vim.api.nvim_buf_get_var(buf, "jiejie_dirty_cursor") or { 1, 1 }
@@ -72,9 +82,12 @@ function M.get_dirty_cursor(buf)
   return { 1, 1 }
 end
 
-function M.dirty_clear(buf)
+--- Clear dirty flags
+--- @param buf number Buffer ID
+--- @param flag? number Clear a specific flag instead of all flags
+function M.dirty_clear(buf, flag)
   if helpers.is_valid(buf) then
-    vim.api.nvim_buf_set_var(buf, "jiejie_dirty", 0)
+    vim.api.nvim_buf_set_var(buf, "jiejie_dirty", flag and bit.bxor(flag, vim.b.jiejie_dirty or 0) or 0)
     vim.api.nvim_buf_set_var(buf, "jiejie_dirty_cursor", nil)
   end
 end
@@ -125,6 +138,14 @@ function M.dirty_mark_cursor(ctx)
     if set_dirty(ctx.buf, M.DIRTY_CURSOR) then
       vim.api.nvim_buf_set_var(ctx.buf, "jiejie_dirty_cursor", ctx.curpos)
     end
+  end)
+end
+
+--- Mark workspace as dirty to trigger a reload
+--- @param buf number Buffer ID
+function M.dirty_mark_workspace(buf)
+  vim.schedule(function()
+    set_dirty(buf, M.DIRTY_WORKSPACE)
   end)
 end
 

@@ -45,7 +45,7 @@ function M.setup_buffer(ctx, _type)
   vim.wo[winid][0].relativenumber = false
   if vim.version.ge(vim.version(), "0.13.0-dev") then
     vim.wo[winid][0].winpinned = true
-    vim.wo[winid][0].winbar = "Workspace: " .. ctx.root
+    M.update_buffer_settings(ctx)
   end
   vim.wo[winid][0].conceallevel = 2
   vim.wo[winid][0].concealcursor = "nvic"
@@ -90,6 +90,38 @@ function M.setup_buffer(ctx, _type)
   require("jiejie.log_dirty_check").setup_buffer(ctx)
   require("jiejie.context").setup_buffer(ctx)
   return ctx
+end
+
+--- Updates buffer settings
+--- @param ctx Context context
+function M.update_buffer_settings(ctx)
+  if vim.version.ge(vim.version(), "0.13.0-dev") then
+    local winid = nil
+    local tmp_winid = vim.api.nvim_get_current_win()
+    local bufid = vim.api.nvim_win_get_buf(tmp_winid)
+    -- For some reason, the current window does not contain the exepected jiejie buffer. Hunt for it.
+    if bufid ~= ctx.buf then
+      local wins = vim.api.nvim_list_wins()
+      for _, _winid in ipairs(wins) do
+        if vim.api.nvim_win_get_buf(_winid) == ctx.buf then
+          winid = _winid
+          break
+        end
+      end
+    else
+      winid = tmp_winid
+    end
+    api.workspace_list(ctx, function(workspaces)
+      local workspace = nil
+      for _, ws in ipairs(workspaces) do
+        if ws.root == ctx.root then
+          workspace = ws.name
+          break
+        end
+      end
+      vim.wo[winid][0].winbar = (workspace or "Workspace") .. ": " .. ctx.root
+    end)
+  end
 end
 
 return M
