@@ -159,7 +159,13 @@ function M.Jedit(args)
   assert(vim.startswith(object.filename, ctx.root), "Unable to determine Jujutsu root directory for. File: " .. object.filename)
   local path = vim.fn.trim(vim.fn.strpart(object.filename, #ctx.root), "/", 1)
   local dummy_change = api.construct_dummy_change(object.change_id or "@")
-  api.object_edit(ctx, path, dummy_change)
+  local winid = vim.api.nvim_get_current_win()
+  local pos = vim.api.nvim_win_get_cursor(winid)
+  api.object_edit(ctx, path, dummy_change, {
+    callback = function()
+      api.set_cursor(winid, pos)
+    end,
+  })
 end
 
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
