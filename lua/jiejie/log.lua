@@ -70,7 +70,7 @@ M.load = function(ctx, callback)
       if header_log_view_dynamic ~= "" then
         table.insert(headers, buffer.create_header("Dynamic View", dynamic_view_key .. header_log_view_dynamic))
       end
-      local cmd_op = "op"
+      local cmd_op = "operation"
       local res = jujutsu.cli(ctx, cmd_op, {
         args = { "log", "-n", "1", "--no-graph", "-T", 'id.short(4) ++ " " ++ user ++ " " ++ description' },
       })
@@ -92,7 +92,7 @@ end
 M.load_object = function(ctx, url, callback)
   local cmd, args, filetype
   if not url.path then
-    cmd = url.is_oprev and "op" or "show"
+    cmd = url.is_oprev and "operation" or "show"
     args = url.is_oprev and {
       "show",
       url.revision,

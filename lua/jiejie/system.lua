@@ -40,6 +40,7 @@ function M.exec(ctx, cmd, opts)
     wrapped_on_exit
   )
   if not ok then
+    context.clear_busy(ctx)
     error(exec)
   end
   if user_on_exit then
@@ -48,6 +49,7 @@ function M.exec(ctx, cmd, opts)
   local wait_ok, out = pcall(function()
     return exec:wait()
   end)
+  context.clear_busy(ctx)
   if not wait_ok then
     error(out)
   end
