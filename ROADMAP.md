@@ -74,11 +74,10 @@
 
 ## Priority 1
 
-- [ ] Commands: metaedit --update-author --update-author-timestamp
-- [ ] Commands: absorb
-- [ ] Commands: fix
-- [ ] Commands: sparse
-- [ ] Commands: blame / file annotate
+- [ ] Commands: metaedit --update-author --update-author-timestamp (?)
+- [ ] Commands: absorb (`ga`?)
+- [ ] Commands: fix (`gf`/`gx`?)
+- [ ] Commands: blame / file annotate (?)
 - [ ] Commands: prev and next `<p`, `>n`
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status
       log
@@ -107,6 +106,7 @@
 
 ## Priority 3
 
+- [ ] Commands: sparse
 - [ ] Navigation: implement hunk navigation `[c, ]c`
 - [ ] Navigation: implement end section navigation `[], ][`
 - [ ] Log: Add `cT` mapping to create a merge commit with a tag

@@ -113,6 +113,7 @@ vim.g.jiejie_config = {
 | `:Jdiffsplit [object]` | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal) |
 | `:JcLog[!] [file]`     | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
 | `:JlLog[!] [file]`     | Load change history into the location list (`:0JlLog` for current file)                                          |
+| `:Jupdate`             | Update stale workspace                                                                                           |
 
 ## Keybindings
 

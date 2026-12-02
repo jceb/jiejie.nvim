@@ -124,6 +124,10 @@ COMMANDS                                                       *jiejie-commands*
                         wraps |:lfile|. Use :0JlLog to target the current file
                         or provide a specific file name {fname}.
 
+                                                                      *:Jupdate*
+:Jupdate                Update the stale workspace in the current file's
+                        directory.
+
 MAPS                                                               *jiejie-maps*
 
                                                         *jiejie-navigation-maps*

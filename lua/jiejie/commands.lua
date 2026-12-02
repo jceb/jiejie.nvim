@@ -205,6 +205,19 @@ function M.Jlog(args)
   })
 end
 
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jupdate(args)
+  local file = nil
+  if args.range == 1 and args.count == 0 then
+    file = getFile(vim.fn.expand("%"))
+  elseif #args.fargs == 1 then
+    file = getFile(args.fargs[1])
+  end
+  local ctx = context.get_context(file and file.root)
+  assert(ctx, "Working directory does not belong to a Jujutsu repository. Directory: " .. vim.fn.getcwd())
+  api.cli(ctx, "workspace", { args = { "update-stale" } })
+end
+
 --- Configure commands
 function M.setup()
   local cmdOpts = { desc = "Jujutsu command wrapper - shows log when no argument is provided", nargs = "*", range = 2, complete = "file" }
@@ -235,6 +248,7 @@ function M.setup()
     M.Jlog,
     { desc = "Load the change history into the location list.", nargs = "?", bang = true, count = 0, complete = "file" }
   )
+  vim.api.nvim_create_user_command("Jupdate", M.Jupdate, { desc = "Update a stale workspace", count = 0 })
   local id = vim.api.nvim_create_augroup("Jiejie", {})
   require("jiejie.log").setup(id)
   require("jiejie.log_dirty_check").setup()
