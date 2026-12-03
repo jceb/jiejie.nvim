@@ -17,7 +17,7 @@ control system, heavily inspired by
   visual mode to yank IDs/filenames, duplicate, rebase, shift, merge, revert,
   abandon/restore, commit/squash/split, toggle diffs, filter views, or pre-fill
   `:`/`:!` commands. Yanked IDs in a named register can be passed directly to
-  duplicate/cherry-pick mappings (e.g. `"ayc` then `"acpp`).
+  duplicate/cherry-pick mappings (e.g. `"ayc` then `"app`).
 - **Multi-workspace support** — add, switch, rename, forget, and remove
   workspaces (`ga`, `gw`, `gR`, `gF`, `gX`), view workspace names (`default@`,
   etc.) in the log, update stale working copies (`U`), and work across multiple
@@ -111,8 +111,8 @@ vim.g.jiejie_config = {
 | `:J evolog [rev]`      | Open the evolution log buffer (defaults to `@`)                                                                  |
 | `:Jedit [object]`      | Edit a file at a given revision (e.g. `:Jedit @-:%`)                                                             |
 | `:Jdiffsplit [object]` | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal) |
-| `:JcLog[!] [file]`     | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
-| `:JlLog[!] [file]`     | Load change history into the location list (`:0JlLog` for current file)                                          |
+| `:JcLog [file]`        | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
+| `:JlLog [file]`        | Load change history into the location list (`:0JlLog` for current file)                                          |
 | `:Jupdate`             | Update stale workspace                                                                                           |
 
 ## Keybindings
@@ -135,7 +135,7 @@ vim.g.jiejie_config = {
 - **Visual mode & registers** — select multiple commits or files in visual mode
   (`V` / `v`) to batch-operate on them. Yank multiple change/commit IDs into a
   named register (e.g. `"ayc`) and pass that register to duplicate/cherry-pick
-  mappings (e.g. `"acpp`, `"acpm`, `"acpP`).
+  mappings (e.g. `"app`, `"apb`, `"apP`).
 - **Safe concurrency** — only one `jj` command runs at a time per workspace
   (tracked via Neovim's `'busy'` buffer option); parallel commands in the same
   workspace are ignored with a warning while other workspaces remain responsive.
@@ -148,7 +148,7 @@ reference.
 
 | Key                | Action                                           |
 | ------------------ | ------------------------------------------------ |
-| `[!]<CR>`          | Edit change or file                              |
+| `<CR>`             | Edit change or file                              |
 | `o` / `gO` / `O`   | Open file in split / vertical split / tab        |
 | `K`                | Preview change                                   |
 | `<Tab>`            | Next file or hunk (auto-expands inline diff)     |
@@ -177,53 +177,52 @@ reference.
 
 ### Changes & Commits
 
-| Key                                   | Action                                                         |
-| ------------------------------------- | -------------------------------------------------------------- |
-| `cc`                                  | Commit change or file                                          |
-| `[!]ce` / `[!]cd`                     | Edit description / edit first line                             |
-| `[!]a` / `[!]A`                       | Append change after cursor (`A`: `--no-edit`)                  |
-| `[!]i` / `[!]I`                       | Insert change before cursor (`I`: `--no-edit`)                 |
-| `cn` `cN`                             | New branch after change / changes                              |
-| `[!]cm` / `[!]cM` / `[!]crB`          | Merge `@` with change / any change / any bookmark              |
-| `[!]cs` / `[!]cS` / `[!]ci` / `[!]cI` | Squash (interactively) into parent or change / into any change |
-| `[!]cl` / `[!]cL`                     | Split change or file interactively / onto any change           |
-| `[!]cpp` / `[!]cpP`                   | Duplicate `@` onto change / onto any change                    |
-| `[!]cpm` / `[!]cpM` / `[!]cpt`        | Duplicate `@` onto branch bookmark / any bookmark / any tag    |
-| `cR`                                  | Revert change                                                  |
-| `[!]X`                                | Abandon change or restore file                                 |
-| `[!]x`                                | Untrack file (`!x` to track)                                   |
-| `u` / `<C-r>`                         | Undo / redo operation                                          |
-| `c<Space>` / `s<Space>`               | Pre-populate `:Jj commit` / `:Jj squash`                       |
-| `c?`                                  | Commit help                                                    |
+| Key                       | Action                                                         |
+| ------------------------- | -------------------------------------------------------------- |
+| `cc`                      | Commit change or file                                          |
+| `ce` / `cd`               | Edit description / edit first line                             |
+| `a` / `A`                 | Append change after cursor (`A`: `--no-edit`)                  |
+| `i` / `I`                 | Insert change before cursor (`I`: `--no-edit`)                 |
+| `cn` `cN`                 | New branch after change / changes                              |
+| `cm` / `cM` / `crB`       | Merge `@` with change / any change / any bookmark              |
+| `cs` / `cS` / `ci` / `cI` | Squash (interactively) into parent or change / into any change |
+| `S` / `gS`                | Split change or file interactively / onto any change           |
+| `pp` / `pP`               | Duplicate `@` onto change / onto any change                    |
+| `pb` / `pB` / `pt`        | Duplicate `@` onto branch bookmark / any bookmark / any tag    |
+| `cR`                      | Revert change                                                  |
+| `X`                       | Abandon change or restore file                                 |
+| `x`                       | Untrack file (`!x` to track)                                   |
+| `u` / `<C-r>`             | Undo / redo operation                                          |
+| `c<Space>` / `s<Space>`   | Pre-populate `:Jj commit` / `:Jj squash`                       |
+| `c?`                      | Commit help                                                    |
 
 ### Rebasing
 
-| Key                                       | Action                                                         |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `[!]<<` / `[!]>>`                         | Shift `@` after / before change                                |
-| `[!]rr` / `[!]rR`                         | Rebase `@`+branch onto change / any change                     |
-| `[!]rd` / `[!]rD`                         | Rebase `@`+descendants onto change / any change                |
-| `[!]ro` / `[!]rO`                         | Rebase `@` onto change / any change                            |
-| `rbt` / `rbH` / `rbh`                     | Rebase `@`+branch / `@`+descendants / `@` onto `trunk()`       |
-| `[!]rbm` / `[!]rbM` / `[!]rbd` / `[!]rbD` | Rebase `@`+branch / `@`+descendants onto branch / any bookmark |
-| `[!]rbo` / `[!]rbO`                       | Rebase `@` onto branch bookmark / any bookmark                 |
-| `[!]rtt` / `[!]rtd` / `[!]rto`            | Rebase `@`+branch / `@`+descendants / `@` onto any tag         |
-| `r<Space>`                                | Pre-populate `:Jj rebase`                                      |
-| `r?`                                      | Rebase help                                                    |
+| Key                                         | Action                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------- |
+| `<<` / `>>`                                 | Shift `@` after / before change                                               |
+| `rr` / `rR`                                 | Rebase `@`+branch onto change / any change                                    |
+| `rs` / `rS`                                 | Rebase `@`+descendants onto change / any change                               |
+| `ro` / `rO`                                 | Rebase `@` onto change / any change                                           |
+| `rtb` / `rts` / `rto`                       | Rebase `@`+branch / `@`+descendants / `@` onto `trunk()`                      |
+| `rbb` / `rbB`, `rbs` / `rbS`, `rbo` / `rbO` | Rebase `@`+branch / `@`+descendants / `@` onto branch bookmark / any bookmark |
+| `rTb` / `rTs` / `rTo`                       | Rebase `@`+branch / `@`+descendants / `@` onto any tag                        |
+| `r<Space>`                                  | Pre-populate `:Jj rebase`                                                     |
+| `r?`                                        | Rebase help                                                                   |
 
 ### Bookmarks & Tags
 
-| Key                         | Action                                               |
-| --------------------------- | ---------------------------------------------------- |
-| `cbc` / `cba`               | Create bookmark / advance closest bookmark here      |
-| `[!]cbm` / `[!]cbM` / `cbt` | Move branch bookmark / any bookmark / `trunk()` here |
-| `[!]cbr` / `[!]cbR`         | Rename bookmark here / any bookmark                  |
-| `cbk` / `cbK` / `cbu`       | Track local / remote / untrack bookmark              |
-| `ctk` / `ctK` / `ctu`       | Track local / remote / untrack tag                   |
-| `cbf` / `cbF`               | Forget bookmark here / any bookmark (locally)        |
-| `cbx` / `cbX`               | Delete bookmark here / any bookmark (incl. remote)   |
-| `ctc` / `ctm`               | Create tag / move any tag here                       |
-| `ctx` / `ctX`               | Delete tag here / any tag                            |
+| Key                   | Action                                               |
+| --------------------- | ---------------------------------------------------- |
+| `cbc` / `cba`         | Create bookmark / advance closest bookmark here      |
+| `cbm` / `cbM` / `cbt` | Move branch bookmark / any bookmark / `trunk()` here |
+| `cbr` / `cbR`         | Rename bookmark here / any bookmark                  |
+| `cbk` / `cbK` / `cbu` | Track local / remote / untrack bookmark              |
+| `ctk` / `ctK` / `ctu` | Track local / remote / untrack tag                   |
+| `cbf` / `cbF`         | Forget bookmark here / any bookmark (locally)        |
+| `cbx` / `cbX`         | Delete bookmark here / any bookmark (incl. remote)   |
+| `ctc` / `ctm`         | Create tag / move any tag here                       |
+| `ctx` / `ctX`         | Delete tag here / any tag                            |
 
 ### Workspaces
 
@@ -264,25 +263,25 @@ reference.
 
 In the status log buffer, visual selections (`v` / `V`) work on:
 
-| Mappings                                             | Visual selection behavior                                                       |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `yy` / `yc` / `yC`                                   | Copy multiple filenames or descriptions / change IDs / commit IDs               |
-| `[!]cpp`, `[!]cpP`, `[!]cpm`, `[!]cpM`, `[!]cpt`     | Duplicate all selected commits onto `@` (`cpp`) or the chosen target            |
-| `[!]X`                                               | Abandon selected commits (confirms if >1) or restore selected files in 1 commit |
-| `[!]x`                                               | Untrack (`!x`: track) all selected files in `@`                                 |
-| `cc`                                                 | Commit all selected files from `@`                                              |
-| `[!]cs`, `[!]cS`, `[!]ci`, `[!]cI`, `[!]cl`, `[!]cL` | Squash or interactively split selected files within a single commit             |
-| `cR` / `[!]cm`                                       | Revert / merge all selected commits                                             |
-| `[!]<<` / `[!]>>`                                    | Shift all selected commits up / down                                            |
-| `[!]rr`/`rR`, `rd`/`rD`, `ro`/`rO`, `rb*`, `rt*`     | Rebase all selected commits onto `@` or the chosen target                       |
-| `=` / `sf`                                           | Toggle inline diffs / create dynamic view for all selected files or changes     |
-| `.` / `!!`                                           | Pre-populate `:` or `:!` with all selected file paths                           |
+| Mappings                                            | Visual selection behavior                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `yy` / `yc` / `yC`                                  | Copy multiple filenames or descriptions / change IDs / commit IDs               |
+| `pp`, `pP`, `pb`, `pB`, `pt`                        | Duplicate all selected commits onto `@` (`pp`) or the chosen target             |
+| `X`                                                 | Abandon selected commits (confirms if >1) or restore selected files in 1 commit |
+| `x`                                                 | Untrack (`!x`: track) all selected files in `@`                                 |
+| `cc`                                                | Commit all selected files from `@`                                              |
+| `cs`, `cS`, `ci`, `cI`, `S`, `cL`                   | Squash or interactively split selected files within a single commit             |
+| `cR` / `cm`                                         | Revert / merge all selected commits                                             |
+| `<<` / `>>`                                         | Shift all selected commits up / down                                            |
+| `rr` / `rR`, `rs` / `rS`, `ro` / `rO`, `rb*`, `rt*` | Rebase all selected commits onto `@` or the chosen target                       |
+| `=` / `sf`                                          | Toggle inline diffs / create dynamic view for all selected files or changes     |
+| `.` / `!!`                                          | Pre-populate `:` or `:!` with all selected file paths                           |
 
 ### Operation Log (`:J oplog`) & Evolution Log (`:J evolog`)
 
 | Key               | Operation Log                           | Evolution Log                           |
 | ----------------- | --------------------------------------- | --------------------------------------- |
-| `<CR>`            | Restore operation                       | Edit change (`!<CR>` forces)            |
+| `<CR>`            | Restore operation                       | Edit change                             |
 | `K`               | Preview operation                       | Preview change                          |
 | `so` / `sO`       | Open status log (horizontal / vertical) | —                                       |
 | `se` / `sE`       | —                                       | Open status log (horizontal / vertical) |

@@ -75,7 +75,7 @@
 ## Priority 1
 
 - [ ] Mappings: rework all keybindings to make them more fugitive / vim like
-- [ ] Commands: metaedit --update-author --update-author-timestamp (?)
+- [ ] Commands: metaedit --update-author --update-author-timestamp (`cE`)
 - [ ] Commands: absorb (`ga`?)
 - [ ] Commands: fix (`gf`/`gx`?)
 - [ ] Commands: blame / file annotate (?)

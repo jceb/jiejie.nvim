@@ -665,7 +665,7 @@ local function get_default_register()
   return '"'
 end
 
---- Read change/commit IDs from an explicitly supplied register (e.g. `"acpp`)
+--- Read change/commit IDs from an explicitly supplied register (e.g. `"app`)
 --- Returns nil if the default register is active or the register is empty.
 --- @param reg? string Register name (defaults to vim.v.register)
 --- @return Change[]?

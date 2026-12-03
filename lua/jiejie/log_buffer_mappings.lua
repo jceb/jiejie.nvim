@@ -540,7 +540,7 @@ M.fns = {
   --- - limit_to_branch: Limits bookmark search to the current branch (::@- | @+::) - not applie for tag selection
   --- - tags: Apply to tags
   --- @return fun(args?: WithArgs): boolean
-  cp = function(opts)
+  p = function(opts)
     local lopts = opts or {}
     local use_change = function(fn)
       if lopts.with_change == 2 ^ 1 then
@@ -1565,37 +1565,32 @@ M.nmaps = {
     desc = "Commit change or file",
   },
   {
-    key = "cpM",
-    fn = M.fns.cp({ with_change = 2 ^ 2, remote = false }),
-    with_force = true,
+    key = "pB",
+    fn = M.fns.p({ with_change = 2 ^ 2, remote = false }),
     visual = true,
     desc = "Duplicate @ onto any bookmark",
   },
   {
-    key = "cpm",
-    fn = M.fns.cp({ with_change = 2 ^ 2, limit_to_branch = true, remote = false }),
-    with_force = true,
+    key = "pb",
+    fn = M.fns.p({ with_change = 2 ^ 2, limit_to_branch = true, remote = false }),
     visual = true,
     desc = "Duplicate @ onto branch bookmark",
   },
   {
-    key = "cpP",
-    fn = M.fns.cp({ with_change = 2 ^ 1 }),
-    with_force = true,
+    key = "pP",
+    fn = M.fns.p({ with_change = 2 ^ 1 }),
     visual = true,
     desc = "Duplicate @ onto any change",
   },
   {
-    key = "cpp",
-    fn = M.fns.cp({ with_change = 2 ^ 0 }),
-    with_force = true,
+    key = "pp",
+    fn = M.fns.p({ with_change = 2 ^ 0 }),
     visual = true,
     desc = "Duplicate @ onto change",
   },
   {
-    key = { "cpt", "cpT" },
-    fn = M.fns.cp({ with_change = 2 ^ 2, tags = true }),
-    with_force = true,
+    key = { "pt", "pT" },
+    fn = M.fns.p({ with_change = 2 ^ 2, tags = true }),
     visual = true,
     desc = "Duplicate @ onto any tag",
   },
@@ -1791,7 +1786,7 @@ M.nmaps = {
     desc = "Split into parent or change interactively",
   },
   {
-    key = "cL",
+    key = "gS",
     fn = helpers.with_visual_selection(function(vargs)
       if vargs.visual then
         if not vargs.files or #vargs.files == 0 or not vargs.single_change then
@@ -1829,7 +1824,7 @@ M.nmaps = {
     desc = "Split onto any change interactively",
   },
   {
-    key = "cl",
+    key = "S",
     fn = helpers.with_visual_selection(function(vargs)
       if vargs.visual then
         if not vargs.files or #vargs.files == 0 or not vargs.single_change then
@@ -2321,37 +2316,25 @@ M.nmaps = {
     desc = "Shift @ before change",
   },
   {
-    key = "rbD",
+    key = { "rbb", "rbB" },
+    fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, remote = false }),
+    with_force = true,
+    visual = true,
+    desc = "Rebase @+branch onto any bookmark",
+  },
+  {
+    key = "rbS",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 2 }),
     with_force = true,
     visual = true,
     desc = "Rebase @+descendants onto any bookmark",
   },
   {
-    key = "rbd",
+    key = "rbs",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 2, limit_to_branch = true }),
     with_force = true,
     visual = true,
     desc = "Rebase @+descendants onto branch bookmark",
-  },
-  {
-    key = "rbH",
-    fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 3 }),
-    visual = true,
-    desc = "Rebase @+descendants onto trunk()",
-  },
-  {
-    key = "rbh",
-    fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 3 }),
-    visual = true,
-    desc = "Rebase @ onto trunk()",
-  },
-  {
-    key = { "rbm", "rbM" },
-    fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, remote = false }),
-    with_force = true,
-    visual = true,
-    desc = "Rebase @+branch onto any bookmark",
   },
   {
     key = "rbO",
@@ -2368,20 +2351,32 @@ M.nmaps = {
     desc = "Rebase @ onto branch bookmark",
   },
   {
-    key = "rbt",
+    key = "rtb",
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 3 }),
     visual = true,
     desc = "Rebase @+branch onto trunk()",
   },
   {
-    key = { "rS", "rD" },
+    key = "rts",
+    fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 3 }),
+    visual = true,
+    desc = "Rebase @+descendants onto trunk()",
+  },
+  {
+    key = "rto",
+    fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 3 }),
+    visual = true,
+    desc = "Rebase @ onto trunk()",
+  },
+  {
+    key = "rS",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 1 }),
     with_force = true,
     visual = true,
     desc = "Rebase @+descendants onto any change",
   },
   {
-    key = { "rs", "rd" },
+    key = "rs",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 0 }),
     with_force = true,
     visual = true,
@@ -2416,25 +2411,25 @@ M.nmaps = {
     desc = "Rebase @+branch onto change",
   },
   {
-    key = { "rtd", "rtD" },
-    fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 1, tags = true }),
+    key = "rTb",
+    fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, tags = true }),
     with_force = true,
     visual = true,
-    desc = "Rebase @+descendants onto any tag",
+    desc = "Rebase @+branch onto any tag",
   },
   {
-    key = { "rto", "rtO" },
+    key = "rTo",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 2, tags = true }),
     with_force = true,
     visual = true,
     desc = "Rebase @ onto any tag",
   },
   {
-    key = { "rtt", "rtT" },
-    fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 2, tags = true }),
+    key = "rTs",
+    fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 1, tags = true }),
     with_force = true,
     visual = true,
-    desc = "Rebase @+branch onto any tag",
+    desc = "Rebase @+descendants onto any tag",
   },
 
   -- Workspace maps {{{1
