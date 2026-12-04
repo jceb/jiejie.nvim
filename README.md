@@ -147,30 +147,30 @@ reference.
 
 ### Navigation & Window
 
-| Key                | Action                                           |
-| ------------------ | ------------------------------------------------ |
-| `<CR>`             | Edit change or file                              |
-| `o` / `gO` / `O`   | Open file in split / vertical split / tab        |
-| `K`                | Preview change                                   |
-| `<Tab>`            | Next file or hunk (auto-expands inline diff)     |
-| `(` / `)`          | Prev / next change or file                       |
-| `{` / `}`          | Prev / next change                               |
-| `[m` / `]m`        | Prev / next file                                 |
-| `[[` / `]]`        | Prev / next section                              |
-| `<C-a>` / `<C-x>`  | Show more / fewer revisions                      |
-| `R`                | Reload log                                       |
-| `U`                | Update stale working copy                        |
-| `q` / `gq`         | Close log window / close preview                 |
-| `.` / `!!`         | Pre-populate `:` or `:!` command with file       |
-| `yy` / `yc` / `yC` | Copy message or filename / change ID / commit ID |
-| `gb`               | Annotate (blame) file under cursor               |
-| `g?`               | Show help                                        |
+| Key                | Action                                                  |
+| ------------------ | ------------------------------------------------------- |
+| `<CR>`             | Edit change or file                                     |
+| `o` / `gO` / `O`   | Open file in split / vertical split / tab               |
+| `K`                | Preview change                                          |
+| `<Tab>`            | Next file or hunk (auto-expands inline diff)            |
+| `(` / `)`          | Prev / next change or file                              |
+| `{` / `}`          | Prev / next change                                      |
+| `[m` / `]m`        | Prev / next file                                        |
+| `[[` / `]]`        | Prev / next section                                     |
+| `<C-a>` / `<C-x>`  | Show more / fewer revisions                             |
+| `R`                | Reload log                                              |
+| `U`                | Update stale working copy                               |
+| `q` / `gq`         | Close log window / close preview                        |
+| `.` / `!!`         | Pre-populate `:` or `:!` command with file              |
+| `yy` / `yc` / `yC` | Copy commit message or filename / change ID / commit ID |
+| `g?`               | Show help                                               |
 
 ### Diffs
 
 | Key         | Action                                |
 | ----------- | ------------------------------------- |
 | `=`         | Toggle inline diff                    |
+| `da`        | Annotate (blame) file under cursor    |
 | `dd` / `dD` | Diff file vs `@` / vs ancestors       |
 | `dv` / `dV` | Vertical diff vs `@` / vs ancestors   |
 | `dh` / `dH` | Horizontal diff vs `@` / vs ancestors |

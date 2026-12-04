@@ -198,6 +198,11 @@ d?                      Show this help.
 =                       Toggle an inline diff of the change or file under the
                         cursor.
 
+                                                                     *jiejie_da*
+da                      Open the file under the cursor and show its
+                        annotations (`jj file annotate`) in a scrollbound
+                        split. See |jiejie-annotate-maps|.
+
                                                                      *jiejie_dD*
 dD                      Perform a |:Jdiffsplit| on the file and change under
                         the cursor. The file under the cursor is compared to
@@ -691,11 +696,6 @@ Miscellaneous maps ~
                                                                       *jiejie_.*
 .                       Start a |:| command line with the file under the
                         cursor prepopulated.
-
-                                                                     *jiejie_gb*
-gb                      Open the file under the cursor and show its
-                        annotations (`jj file annotate`) in a scrollbound
-                        split. See |jiejie-annotate-maps|.
 
                                                                      *jiejie_g?*
 g?                      Show help for |jiejie-maps|.
