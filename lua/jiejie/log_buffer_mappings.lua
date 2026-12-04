@@ -1675,6 +1675,26 @@ M.nmaps = {
     desc = "Duplicate @ onto any tag",
   },
   {
+    key = "cE",
+    fn = helpers.with_visual_selection(function(vargs)
+      if vargs.visual then
+        if not vargs.changes or #vargs.changes == 0 then
+          vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+          return false
+        end
+        api.change_metaedit(vargs.ctx, vargs.changes, { force = vargs.force })
+        return true
+      end
+      return helpers.search_change(function(args)
+        api.change_metaedit(args.ctx, args.src_change, { force = args.force })
+        return true
+      end)(vargs)
+    end),
+    with_force = true,
+    visual = true,
+    desc = "Update author and timestamp (metaedit)",
+  },
+  {
     key = "ce",
     fn = helpers.search_change(function(args)
       api.change_describe(args.ctx, args.src_change, { force = args.force })

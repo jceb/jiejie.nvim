@@ -680,6 +680,36 @@ function M.change_split(ctx, src_change, opts)
   })
 end
 
+--- Update author and author timestamp metadata for change(s) (`jj metaedit`)
+--- @param ctx Context context
+--- @param changes Change|Change[] Change or list of changes
+--- @param opts? {force?: boolean, on_exit?: fun()} Options
+--- - force Ignore immutability settings
+function M.change_metaedit(ctx, changes, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(changes, "Change not provided: changes")
+  local lopts = opts or {}
+  local change_list = changes.id and { changes } or changes
+  local args = { "--update-author", "--update-author-timestamp" }
+  local short_ids = {}
+  for _, ch in ipairs(change_list) do
+    if notify_immutable(ch, { force = lopts.force }) then
+      return
+    end
+    table.insert(args, M.get_change_id(ch))
+    table.insert(short_ids, M.get_change_id(ch, true))
+  end
+  M.cli(ctx, "metaedit", {
+    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    on_exit = function()
+      vim.notify("Updated metadata for change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
+      if lopts.on_exit then
+        lopts.on_exit()
+      end
+    end,
+  })
+end
+
 --- Absorb changes into ancestor commits
 --- @param ctx Context context
 --- @param src_change Change Source change

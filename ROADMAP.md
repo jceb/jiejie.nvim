@@ -75,10 +75,10 @@
 - [x] Commands: blame / file annotate (`:Jblame`, `:J blame`, `:J annotate`,
       `gb`)
 - [x] Commands: absorb (`[!]ca`, `[!]cA`)
+- [x] Commands: metaedit --update-author --update-author-timestamp (`[!]cE`)
 
 ## Priority 1
 
-- [ ] Commands: metaedit --update-author --update-author-timestamp (`cE`)
 - [ ] Commands: fix (`gf`/`gx`?)
 - [ ] Commands: resolve
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status

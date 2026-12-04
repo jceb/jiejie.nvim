@@ -319,6 +319,12 @@ cc                      Commit currently edited change (or file under the
 [!]cd                   Edit first line of change description. With <bang>,
                         ignore immutability settings.
 
+                                                          *jiejie_cE* *jiejie_!cE*
+[!]cE                   Update author and author timestamp for the change
+                        under the cursor or visually selected changes
+                        (`jj metaedit --update-author --update-author-timestamp`).
+                        With <bang>, ignore immutability settings.
+
                                                           *jiejie_ce* *jiejie_!ce*
 [!]ce                   Edit change description. With <bang>, ignore
                         immutability settings.
