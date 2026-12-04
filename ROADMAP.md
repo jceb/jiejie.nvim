@@ -77,26 +77,16 @@
 - [x] Commands: absorb (`[!]ca`, `[!]cA`)
 - [x] Commands: metaedit --update-author --update-author-timestamp (`[!]cE`)
 - [x] Commands: fix (`[!]cf`, `[!]cF`)
+- [x] Feature: add support for hiding certain branches from the log view, e.g.
+      renovate/
+- [x] Commands: support pushing / pulling from different origins
 
 ## Priority 1
 
-- [ ] Commands: resolve
+- [ ] Show conflicts in file names, see https://github.com/jj-vcs/jj/issues/1111
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status
       log
-- [ ] Commands: make cM accept multiple inputs
-- [ ] Mapping: . - make mappings repeatable
-
-## Priority 2
-
-- [ ] Docs: make video that show how to use jiejie - which-key for help with key
-      bindings
-- [ ] Commands: add convencience diffput and diffget mappings, d2p, d2o, ... in
-      diff mode
-- [ ] Bug: make log reload when `!` commands are executed
-- [ ] Log: improve cursor positioning by computing an expected new position,
-      e.g. via `search()`
-- [ ] Commands: sign, unsign and sign-off commit
-- [ ] Evolog: make evolog work like the status log with `=`, file editing, etc.
+- [ ] Commands: make cM accept multiple inputs (already implemented?)
 - [ ] Support file names without leading pipe sign and with a `~` sign:
 
 ```
@@ -106,8 +96,24 @@
    M file3.txt
 ```
 
+## Priority 2
+
+- [ ] Docs: make video that show how to use jiejie - which-key for help with key
+      bindings
+- [ ] Commands: add convencience diffput and diffget mappings, d2p, d2o, ... in
+      diff mode
+- [ ] Evolog: make evolog work like the status log with `=`, file editing, etc.
+
 ## Priority 3
 
+- [ ] Commands: sign, unsign and sign-off commit
+- [ ] Log: improve cursor positioning by computing an expected new position,
+      e.g. via `search()`
+- [ ] Bug: make log reload when `!` commands are executed
+- [ ] Commands: something like `Jj toggle` to toggle the visibility of the log
+      status window
+- [ ] Commands: resolve
+- [ ] Mapping: . - make mappings repeatable
 - [ ] Commands: prev and next `<p`, `>n` (>> and << already provide similar
       functionality)
 - [ ] Commands: sparse
@@ -125,13 +131,7 @@
       change id
 - [ ] Refactor: remove notification from api.lua into log_buffer_mappings
 - [ ] Commands: parallelize
-- [ ] Feature: add support for hiding certain branches from the log view, e.g.
-      renovate/
 - [ ] Log: navigation should open folds
-- [ ] Commands: something like `Jj toggle` to toggle the visibility of the log
-      status window
-- [ ] Commands: support pushing / pulling from different origins
-- [ ] Show conflicts in file names, see https://github.com/jj-vcs/jj/issues/1111
 - [ ] Commands: keep open diffs open when reloading the log
 - [ ] Commands: add verbose mode for displaying the executed `jj` commands
 - [ ] Commands: Jedit directories
