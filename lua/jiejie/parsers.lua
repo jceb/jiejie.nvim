@@ -334,6 +334,44 @@ function M.parse_workspace(line)
   }
 end
 
+--- @class AnnotateLine
+--- @field id_short string Short change ID
+--- @field id string Full change ID
+--- @field commit_id string Full commit ID
+--- @field author string Author local email / name
+--- @field date string Formatted timestamp
+--- @field line_number number 1-based line number
+
+--- Parse an annotate line produced by `jj file annotate -T ...`
+--- @param line string Tab-separated line: id_short\tchange_id\tcommit_id\tauthor\tdate\tline_number
+--- @return AnnotateLine?
+function M.parse_annotate_line(line)
+  if not line or line == "" then
+    return nil
+  end
+  local parts = vim.split(line, "\t", { plain = true })
+  if #parts < 6 then
+    return nil
+  end
+  local id_short = vim.trim(parts[1])
+  local id = vim.trim(parts[2])
+  local commit_id = vim.trim(parts[3])
+  local author = vim.trim(parts[4])
+  local date = vim.trim(parts[5])
+  local line_number = tonumber(vim.trim(parts[6]))
+  if id_short == "" or id == "" or commit_id == "" or not line_number then
+    return nil
+  end
+  return {
+    id_short = id_short,
+    id = id,
+    commit_id = commit_id,
+    author = author,
+    date = date,
+    line_number = line_number,
+  }
+end
+
 --- Join URL into a string
 --- @param url JiejieURL
 --- @return string

@@ -124,6 +124,13 @@ COMMANDS                                                       *jiejie-commands*
                         wraps |:lfile|. Use :0JlLog to target the current file
                         or provide a specific file name {fname}.
 
+                                                                       *:Jblame*
+:Jblame [rev]           Show `jj file annotate` output for the current file
+                        (optionally at revision [rev]) in a scrollbound
+                        vertical split to the left of the current window.
+                        Also available as `:J blame [rev]` and
+                        `:J annotate [rev]`. See |jiejie-annotate-maps|.
+
                                                                       *:Jupdate*
 :Jupdate                Update the stale workspace in the current file's
                         directory.
@@ -682,6 +689,11 @@ Miscellaneous maps ~
 .                       Start a |:| command line with the file under the
                         cursor prepopulated.
 
+                                                                     *jiejie_gb*
+gb                      Open the file under the cursor and show its
+                        annotations (`jj file annotate`) in a scrollbound
+                        split. See |jiejie-annotate-maps|.
+
                                                                      *jiejie_g?*
 g?                      Show help for |jiejie-maps|.
 
@@ -713,6 +725,48 @@ yC                      Copy commit id under the cursor.
 
                                                                   *jiejie_<C-x>*
 <C-x>                   Decrease the number of displayed revisions in log.
+
+                                                          *jiejie-annotate-maps*
+Annotate (blame) maps ~
+
+                                                         *jiejie_annotate_<CR>*
+<CR>                    Close the annotate window and open the commit for the
+                        current line in the source window.
+
+                                                            *jiejie_annotate_o*
+o                       Open the commit for the current line in a horizontal
+                        split.
+
+                                                           *jiejie_annotate_gO*
+gO                      Open the commit for the current line in a vertical
+                        split.
+
+                                                            *jiejie_annotate_O*
+O                       Open the commit for the current line in a new tab.
+
+                                                            *jiejie_annotate_K*
+K                       Preview the commit for the current line in a preview
+                        window.
+
+                                                           *jiejie_annotate_yc*
+yc                      Copy the change ID for the current line.
+
+                                                           *jiejie_annotate_yC*
+yC                      Copy the commit ID for the current line.
+
+                                                            *jiejie_annotate_R*
+R                       Reload annotations.
+
+                                                            *jiejie_annotate_q*
+q                       Close the annotate window (and preview window, if
+                        open) and restore scrollbind settings on the source
+                        window.
+
+                                                           *jiejie_annotate_gq*
+gq                      Close the preview window.
+
+                                                           *jiejie_annotate_g?*
+g?                      Show help for |jiejie-annotate-maps|.
 
 SPECIFYING OBJECTS                               *jiejie-object* *jiejie-revision*
 

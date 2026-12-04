@@ -1037,3 +1037,55 @@ describe("jiejie parse_workspace", function()
 
   --
 end)
+
+describe("jiejie parse_annotate_line", function()
+  --
+
+  it("When parsing an empty or invalid line, the parser shall yield nil", function()
+    eq(nil, require("jiejie.parsers").parse_annotate_line(""))
+    eq(nil, require("jiejie.parsers").parse_annotate_line("not enough\tfields"))
+    eq(nil, require("jiejie.parsers").parse_annotate_line("qpvuntsm\tfullid\tcommitid\talice\t2025-01-15 10:23\tnotanumber"))
+  end)
+
+  it("When parsing a valid annotate line, the parser shall yield structured fields", function()
+    local line = "qpvuntsm\tqpvuntsmwlqtqwvquzzspxuznxutuynt\t230dd059e1b059aefc0da06a2e5a7dbf22362f22\talice\t2025-01-15 10:23\t42"
+    local result = require("jiejie.parsers").parse_annotate_line(line)
+    eq({
+      id_short = "qpvuntsm",
+      id = "qpvuntsmwlqtqwvquzzspxuznxutuynt",
+      commit_id = "230dd059e1b059aefc0da06a2e5a7dbf22362f22",
+      author = "alice",
+      date = "2025-01-15 10:23",
+      line_number = 42,
+    }, result)
+  end)
+
+  it("When formatting annotate lines, columns shall be aligned and long authors truncated", function()
+    local annotate = require("jiejie.annotate")
+    local lines, max_width = annotate.format_lines({
+      {
+        id_short = "qpvuntsm",
+        id = "qpvuntsmwlqtqwvquzzspxuznxutuynt",
+        commit_id = "aaa",
+        author = "alice",
+        date = "2025-01-15 10:23",
+        line_number = 1,
+      },
+      {
+        id_short = "kntqzsqt",
+        id = "kntqzsqtqwvquzzspxuznxutuyntaaaa",
+        commit_id = "bbb",
+        author = "verylongauthorname",
+        date = "2025-01-16 14:05",
+        line_number = 12,
+      },
+    })
+    eq({
+      "qpvuntsm alice        2025-01-15 10:23  1",
+      "kntqzsqt verylongaut… 2025-01-16 14:05 12",
+    }, lines)
+    eq(41, max_width)
+  end)
+
+  --
+end)

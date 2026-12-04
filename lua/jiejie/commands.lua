@@ -1,6 +1,7 @@
 local context = require("jiejie.context")
 local jujutsu = require("jiejie.jujutsu")
 local parsers = require("jiejie.parsers")
+local annotate = require("jiejie.annotate")
 local api = require("jiejie.api")
 local buffer = require("jiejie.buffer")
 local log_view = require("jiejie.log_view")
@@ -114,6 +115,28 @@ local commands = {
   --- @param ctx Context context
   --- @param args string[] Arguments for command
   --- @param opts? {force?: boolean, vertical?: boolean} Options
+  annotate = function(ctx, cmd, args, opts)
+    local largs = args or {}
+    local file = getFile(vim.fn.expand("%"))
+    local file_ctx = context.get_context(file.root) or ctx
+    local revision = #largs > 0 and largs[1] or file.change_id
+    annotate.open(file_ctx, file.path, { revision = revision })
+  end,
+
+  --- @param ctx Context context
+  --- @param args string[] Arguments for command
+  --- @param opts? {force?: boolean, vertical?: boolean} Options
+  blame = function(ctx, cmd, args, opts)
+    local largs = args or {}
+    local file = getFile(vim.fn.expand("%"))
+    local file_ctx = context.get_context(file.root) or ctx
+    local revision = #largs > 0 and largs[1] or file.change_id
+    annotate.open(file_ctx, file.path, { revision = revision })
+  end,
+
+  --- @param ctx Context context
+  --- @param args string[] Arguments for command
+  --- @param opts? {force?: boolean, vertical?: boolean} Options
   default = function(ctx, cmd, args, opts)
     local lopts = opts or {}
     api.cli(ctx, cmd, { args = jujutsu.ignore_immtuable(args, { force = lopts.force }) })
@@ -212,6 +235,15 @@ function M.Jlog(args)
 end
 
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jblame(args)
+  local file = getFile(vim.fn.expand("%"))
+  local ctx = context.get_context(file.root)
+  assert(ctx, "Working directory does not belong to a Jujutsu repository. File: " .. file.filename)
+  local revision = #args.fargs > 0 and args.fargs[1] or file.change_id
+  annotate.open(ctx, file.path, { revision = revision })
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
 function M.Jupdate(args)
   local file = nil
   if args.range == 1 and args.count == 0 then
@@ -254,6 +286,7 @@ function M.setup()
     M.Jlog,
     { desc = "Load the change history into the location list.", nargs = "?", bang = true, count = 0, complete = "file" }
   )
+  vim.api.nvim_create_user_command("Jblame", M.Jblame, { desc = "Show file annotations (jj file annotate) in a scrollbound split", nargs = "?" })
   vim.api.nvim_create_user_command("Jupdate", M.Jupdate, { desc = "Update a stale workspace", count = 0 })
   local id = vim.api.nvim_create_augroup("Jiejie", {})
   require("jiejie.log").setup(id)

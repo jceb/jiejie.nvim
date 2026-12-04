@@ -113,6 +113,7 @@ vim.g.jiejie_config = {
 | `:Jdiffsplit [object]` | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal) |
 | `:JcLog [file]`        | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
 | `:JlLog [file]`        | Load change history into the location list (`:0JlLog` for current file)                                          |
+| `:Jblame [rev]`        | Show `jj file annotate` in a scrollbound left split (also `:J blame` / `:J annotate`)                            |
 | `:Jupdate`             | Update stale workspace                                                                                           |
 
 ## Keybindings
@@ -162,6 +163,7 @@ reference.
 | `q` / `gq`         | Close log window / close preview                 |
 | `.` / `!!`         | Pre-populate `:` or `:!` command with file       |
 | `yy` / `yc` / `yC` | Copy message or filename / change ID / commit ID |
+| `gb`               | Annotate (blame) file under cursor               |
 | `g?`               | Show help                                        |
 
 ### Diffs

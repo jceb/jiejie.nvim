@@ -71,6 +71,8 @@
 - [x] Commands: work tree / workspace - not sure what to support here
 - [x] Commands: support visual mode for squash, commit, split and restore key
       bindings
+- [x] Commands: blame / file annotate (`:Jblame`, `:J blame`, `:J annotate`,
+      `gb`)
 
 ## Priority 1
 
@@ -78,7 +80,6 @@
 - [ ] Commands: metaedit --update-author --update-author-timestamp (`cE`)
 - [ ] Commands: absorb (`ga`?)
 - [ ] Commands: fix (`gf`/`gx`?)
-- [ ] Commands: blame / file annotate (?)
 - [ ] Commands: prev and next `<p`, `>n`
 - [ ] Commands: resolve
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status
