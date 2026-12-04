@@ -277,7 +277,7 @@ In the status log buffer, visual selections (`v` / `V`) work on:
 | `x`                                                 | Untrack (`!x`: track) all selected files in `@`                                 |
 | `cc`                                                | Commit all selected files from `@`                                              |
 | `ca`, `cA`                                          | Absorb selected files from 1 commit, or (`cA`) absorb `@` into selected commits |
-| `cs`, `cS`, `ci`, `cI`, `S`, `cL`                   | Squash or interactively split selected files within a single commit             |
+| `cs`, `cS`, `ci`, `cI`, `S`, `gS`                   | Squash or interactively split selected files within a single commit             |
 | `cR` / `cm` / `cE` / `cf` / `cF`                    | Revert / merge / `metaedit` / `fix` for selected commits                        |
 | `<<` / `>>`                                         | Shift all selected commits up / down                                            |
 | `rr` / `rR`, `rs` / `rS`, `ro` / `rO`, `rb*`, `rt*` | Rebase all selected commits onto `@` or the chosen target                       |
