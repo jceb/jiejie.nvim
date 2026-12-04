@@ -680,6 +680,44 @@ function M.change_split(ctx, src_change, opts)
   })
 end
 
+--- Run `jj fix` on change(s) (`-s`)
+--- @param ctx Context context
+--- @param changes Change|Change[] Change or list of changes
+--- @param opts? {all_lines?: boolean, force?: boolean, on_exit?: fun()} Options
+--- - all_lines Pass `--all-lines` to `jj fix`
+--- - force Ignore immutability settings
+function M.change_fix(ctx, changes, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(changes, "Change not provided: changes")
+  local lopts = opts or {}
+  local change_list = changes.id and { changes } or changes
+  local args = {}
+  local short_ids = {}
+  for _, ch in ipairs(change_list) do
+    if notify_immutable(ch, { force = lopts.force }) then
+      return
+    end
+    table.insert(args, "-s")
+    table.insert(args, M.get_change_id(ch))
+    table.insert(short_ids, M.get_change_id(ch, true))
+  end
+  if lopts.all_lines then
+    table.insert(args, "--all-lines")
+  end
+  M.cli(ctx, "fix", {
+    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    on_exit = function()
+      vim.notify(
+        "Fixed change(s) " .. table.concat(short_ids, ", ") .. (lopts.all_lines and " (all lines)" or ""),
+        vim.log.levels.INFO
+      )
+      if lopts.on_exit then
+        lopts.on_exit()
+      end
+    end,
+  })
+end
+
 --- Update author and author timestamp metadata for change(s) (`jj metaedit`)
 --- @param ctx Context context
 --- @param changes Change|Change[] Change or list of changes

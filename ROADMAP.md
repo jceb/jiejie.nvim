@@ -76,10 +76,10 @@
       `gb`)
 - [x] Commands: absorb (`[!]ca`, `[!]cA`)
 - [x] Commands: metaedit --update-author --update-author-timestamp (`[!]cE`)
+- [x] Commands: fix (`[!]cf`, `[!]cF`)
 
 ## Priority 1
 
-- [ ] Commands: fix (`gf`/`gx`?)
 - [ ] Commands: resolve
 - [ ] Navigation: unify navigation across log types: oplog, evolog and status
       log

@@ -185,6 +185,7 @@ reference.
 | `ca` / `cA`               | Absorb change or file / into selected change(s)                |
 | `ce` / `cd`               | Edit description / edit first line                             |
 | `cE`                      | Update author & timestamp (`metaedit`)                         |
+| `cf` / `cF`               | Fix change(s) / all lines                                      |
 | `a` / `A`                 | Append change after cursor (`A`: `--no-edit`)                  |
 | `i` / `I`                 | Insert change before cursor (`I`: `--no-edit`)                 |
 | `cn` `cN`                 | New branch after change / changes                              |
@@ -277,7 +278,7 @@ In the status log buffer, visual selections (`v` / `V`) work on:
 | `cc`                                                | Commit all selected files from `@`                                              |
 | `ca`, `cA`                                          | Absorb selected files from 1 commit, or (`cA`) absorb `@` into selected commits |
 | `cs`, `cS`, `ci`, `cI`, `S`, `cL`                   | Squash or interactively split selected files within a single commit             |
-| `cR` / `cm` / `cE`                                  | Revert / merge / update author & timestamp (`metaedit`) for selected commits    |
+| `cR` / `cm` / `cE` / `cf` / `cF`                    | Revert / merge / `metaedit` / `fix` for selected commits                        |
 | `<<` / `>>`                                         | Shift all selected commits up / down                                            |
 | `rr` / `rR`, `rs` / `rS`, `ro` / `rO`, `rb*`, `rt*` | Rebase all selected commits onto `@` or the chosen target                       |
 | `=` / `sf`                                          | Toggle inline diffs / create dynamic view for all selected files or changes     |

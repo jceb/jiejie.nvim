@@ -2804,6 +2804,46 @@ M.nmaps = {
 
   -- Miscellaneous maps {{{1
   {
+    key = "cF",
+    fn = helpers.with_visual_selection(function(vargs)
+      if vargs.visual then
+        if not vargs.changes or #vargs.changes == 0 then
+          vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+          return false
+        end
+        api.change_fix(vargs.ctx, vargs.changes, { all_lines = true, force = vargs.force })
+        return true
+      end
+      return helpers.search_change(function(args)
+        api.change_fix(args.ctx, args.src_change, { all_lines = true, force = args.force })
+        return true
+      end)(vargs)
+    end),
+    with_force = true,
+    visual = true,
+    desc = "Fix change(s) (--all-lines)",
+  },
+  {
+    key = "cf",
+    fn = helpers.with_visual_selection(function(vargs)
+      if vargs.visual then
+        if not vargs.changes or #vargs.changes == 0 then
+          vim.notify("No changes found in visual selection", vim.log.levels.WARN)
+          return false
+        end
+        api.change_fix(vargs.ctx, vargs.changes, { force = vargs.force })
+        return true
+      end
+      return helpers.search_change(function(args)
+        api.change_fix(args.ctx, args.src_change, { force = args.force })
+        return true
+      end)(vargs)
+    end),
+    with_force = true,
+    visual = true,
+    desc = "Fix change(s) (-s)",
+  },
+  {
     key = "gq",
     fn = M.fns.q({ close_current_window = false }),
     desc = "Close preview",

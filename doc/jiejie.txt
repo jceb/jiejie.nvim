@@ -329,6 +329,16 @@ cc                      Commit currently edited change (or file under the
 [!]ce                   Edit change description. With <bang>, ignore
                         immutability settings.
 
+                                                          *jiejie_cF* *jiejie_!cF*
+[!]cF                   Run `jj fix -s <change> --all-lines` on the change
+                        under the cursor (or visually selected changes). With
+                        <bang>, ignore immutability settings.
+
+                                                          *jiejie_cf* *jiejie_!cf*
+[!]cf                   Run `jj fix -s <change>` on the change under the
+                        cursor (or visually selected changes). With <bang>,
+                        ignore immutability settings.
+
                                                            *jiejie_A* *jiejie_!A*
 [!]A                    Like |jiejie_a| but without editing the new change.
 
@@ -356,8 +366,8 @@ cc                      Commit currently edited change (or file under the
                         cursor (`jj split -i`) in a terminal split. With
                         <bang>, ignore immutability settings.
 
-                                                          *jiejie_cL* *jiejie_!cL*
-[!]cL                   Interactively split the change or file under the
+                                                          *jiejie_gS* *jiejie_!gS*
+[!]gS                   Interactively split the change or file under the
                         cursor onto any change ID (`jj split -i`) in a
                         terminal split. With <bang>, ignore immutability
                         settings.
