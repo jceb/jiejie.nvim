@@ -356,13 +356,13 @@ cc                      Commit currently edited change (or file under the
                         immutability settings.
 
                                                           *jiejie_cI* *jiejie_!cI*
-[!]cI                   Interactively split the change or file under the
+[!]cI                   Interactively squash the change or file under the
                         cursor into parallel commits (`jj split -i --parallel`)
                         in a terminal split. With <bang>, ignore immutability
                         settings.
 
                                                           *jiejie_ci* *jiejie_!ci*
-[!]ci                   Interactively split the change or file under the
+[!]ci                   Interactively squash the change or file under the
                         cursor (`jj split -i`) in a terminal split. With
                         <bang>, ignore immutability settings.
 
