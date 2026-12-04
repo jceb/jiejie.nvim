@@ -2353,18 +2353,21 @@ M.nmaps = {
   {
     key = "rtb",
     fn = M.fns.r({ rebase = 2 ^ 2, with_change = 2 ^ 3 }),
+    with_force = true,
     visual = true,
     desc = "Rebase @+branch onto trunk()",
   },
   {
     key = "rts",
     fn = M.fns.r({ rebase = 2 ^ 1, with_change = 2 ^ 3 }),
+    with_force = true,
     visual = true,
     desc = "Rebase @+descendants onto trunk()",
   },
   {
     key = "rto",
     fn = M.fns.r({ rebase = 2 ^ 0, with_change = 2 ^ 3 }),
+    with_force = true,
     visual = true,
     desc = "Rebase @ onto trunk()",
   },
