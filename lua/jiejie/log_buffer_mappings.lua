@@ -1460,6 +1460,86 @@ M.nmaps = {
     desc = "Cmd: :Jj commit",
   },
   {
+    key = "cA",
+    fn = helpers.with_visual_selection(function(vargs)
+      if vargs.visual then
+        if vargs.files and #vargs.files > 0 then
+          if not vargs.single_change then
+            vim.notify("Visual absorb requires selected files from a single commit", vim.log.levels.WARN)
+            return false
+          end
+          local filenames = vim.tbl_map(function(f)
+            return f.filename
+          end, vargs.files)
+          return helpers.with_target_change(function(targs)
+            local dst_changes = targs.dst_changes or (targs.dst_change and { targs.dst_change }) or nil
+            api.change_absorb(targs.ctx, vargs.single_change, {
+              dst_changes = dst_changes,
+              files = filenames,
+              force = targs.force,
+            })
+            return true
+          end, { err_notify = false, default_target = "mutable()" })(vargs)
+        elseif vargs.changes and #vargs.changes > 0 then
+          api.change_absorb(vargs.ctx, api.construct_dummy_change("@"), {
+            dst_changes = vargs.changes,
+            force = vargs.force,
+          })
+          return true
+        end
+        vim.notify("No changes or files found in visual selection", vim.log.levels.WARN)
+        return false
+      end
+      return helpers.search_file(
+        helpers.search_change(helpers.with_target_change(function(args)
+          local dst_changes = args.dst_changes or (args.dst_change and { args.dst_change }) or nil
+          api.change_absorb(args.ctx, args.src_change, {
+            dst_changes = dst_changes,
+            files = { args.file and args.file.filename or nil },
+            force = args.force,
+          })
+          return true
+        end, { err_notify = false, default_target = "mutable()" })),
+        { err_notify = false, err_continue = true }
+      )(vargs)
+    end),
+    with_force = true,
+    visual = true,
+    desc = "Absorb into selected change(s)",
+  },
+  {
+    key = "ca",
+    fn = helpers.with_visual_selection(function(vargs)
+      if vargs.visual then
+        if not vargs.files or #vargs.files == 0 or not vargs.single_change then
+          vim.notify("Visual absorb requires selected files from a single commit", vim.log.levels.WARN)
+          return false
+        end
+        local filenames = vim.tbl_map(function(f)
+          return f.filename
+        end, vargs.files)
+        api.change_absorb(vargs.ctx, vargs.single_change, {
+          files = filenames,
+          force = vargs.force,
+        })
+        return true
+      end
+      return helpers.search_file(
+        helpers.search_change(function(args)
+          api.change_absorb(args.ctx, args.src_change, {
+            files = { args.file and args.file.filename or nil },
+            force = args.force,
+          })
+          return true
+        end),
+        { err_notify = false, err_continue = true }
+      )(vargs)
+    end),
+    with_force = true,
+    visual = true,
+    desc = "Absorb change or file",
+  },
+  {
     key = "cba",
     fn = M.fns.cb({ with_action = 2 ^ 6 }),
     desc = "Advance closest bookmark",

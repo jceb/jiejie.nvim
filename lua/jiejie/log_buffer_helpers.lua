@@ -237,7 +237,7 @@ function M.with_target_change(fn, opts)
       else
         -- TODO: verify existence of id before passing it on + generate a proper Change object
         local targets = vim.split(target, " ", { trimempty = true })
-        local _opts = { [lopts.args_key or "dst_change"] = { id = target[1], id_short = target[1] } }
+        local _opts = { [lopts.args_key or "dst_change"] = { id = targets[1], id_short = targets[1] } }
         if #targets > 1 then
           local dst_changes = {}
           for _, t in ipairs(targets) do

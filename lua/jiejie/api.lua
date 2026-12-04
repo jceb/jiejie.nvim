@@ -680,6 +680,47 @@ function M.change_split(ctx, src_change, opts)
   })
 end
 
+--- Absorb changes into ancestor commits
+--- @param ctx Context context
+--- @param src_change Change Source change
+--- @param opts? {dst_changes?: Change[], files?: string[], force?: boolean, on_exit?: fun()} Options
+--- - dst_changes Target changes / revsets to absorb into (`-t`)
+--- - files Files to restrict absorb to
+--- - force Ignore immutability settings
+function M.change_absorb(ctx, src_change, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(src_change, "Change not provided: src_change")
+  local lopts = opts or {}
+  if notify_immutable(src_change, { force = lopts.force }) then
+    return
+  end
+  local args = { "-f", M.get_change_id(src_change) }
+  local dst_short_ids = {}
+  if lopts.dst_changes and #lopts.dst_changes > 0 then
+    for _, c in ipairs(lopts.dst_changes) do
+      table.insert(args, "-t")
+      table.insert(args, M.get_change_id(c))
+      table.insert(dst_short_ids, M.get_change_id(c, true))
+    end
+  end
+  if lopts.files and #lopts.files > 0 then
+    vim.list_extend(args, lopts.files)
+  end
+  M.cli(ctx, "absorb", {
+    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    on_exit = function()
+      local msg = "Absorbed change " .. M.get_change_id(src_change, true)
+      if #dst_short_ids > 0 then
+        msg = msg .. " into " .. table.concat(dst_short_ids, ", ")
+      end
+      vim.notify(msg, vim.log.levels.INFO)
+      if lopts.on_exit then
+        lopts.on_exit()
+      end
+    end,
+  })
+end
+
 --- Squash changes
 --- @param ctx Context context
 --- @param src_change Change Source change

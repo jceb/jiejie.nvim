@@ -247,6 +247,17 @@ c?                      Show help for commit maps.
                                                                *jiejie_c<space>*
 c<space>                Populate command line with ":Jj commit ".
 
+                                                          *jiejie_cA* *jiejie_!cA*
+[!]cA                   Absorb the change or file under the cursor into
+                        prompted target change(s) / revset(s). In visual mode
+                        with selected commits, absorbs `@` into the selected
+                        commits. With <bang>, ignore immutability settings.
+
+                                                          *jiejie_ca* *jiejie_!ca*
+[!]ca                   Absorb the change or file under the cursor into
+                        mutable ancestor commits. With <bang>, ignore
+                        immutability settings.
+
                                                                     *jiejie_cba*
 cba                     Advance closest bookmark to change under the cursor.
 

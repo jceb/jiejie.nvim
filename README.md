@@ -182,6 +182,7 @@ reference.
 | Key                       | Action                                                         |
 | ------------------------- | -------------------------------------------------------------- |
 | `cc`                      | Commit change or file                                          |
+| `ca` / `cA`               | Absorb change or file / into selected change(s)                |
 | `ce` / `cd`               | Edit description / edit first line                             |
 | `a` / `A`                 | Append change after cursor (`A`: `--no-edit`)                  |
 | `i` / `I`                 | Insert change before cursor (`I`: `--no-edit`)                 |
@@ -273,6 +274,7 @@ In the status log buffer, visual selections (`v` / `V`) work on:
 | `X`                                                 | Abandon selected commits (confirms if >1) or restore selected files in 1 commit |
 | `x`                                                 | Untrack (`!x`: track) all selected files in `@`                                 |
 | `cc`                                                | Commit all selected files from `@`                                              |
+| `ca`, `cA`                                          | Absorb selected files from 1 commit, or (`cA`) absorb `@` into selected commits |
 | `cs`, `cS`, `ci`, `cI`, `S`, `cL`                   | Squash or interactively split selected files within a single commit             |
 | `cR` / `cm`                                         | Revert / merge all selected commits                                             |
 | `<<` / `>>`                                         | Shift all selected commits up / down                                            |
