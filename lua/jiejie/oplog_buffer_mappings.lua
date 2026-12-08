@@ -83,4 +83,10 @@ M.nmaps = {
   },
 }
 
+--- @type table<number, {key: string, group: string, visual?: boolean, with_force?: boolean, trigger?: boolean}>
+M.groups = {
+  { key = "g", group = "Help", trigger = false },
+  { key = "s", group = "Log" },
+}
+
 return M

@@ -2898,4 +2898,26 @@ M.nmaps = {
   },
 }
 
+--- @type table<number, {key: string, group: string, visual?: boolean, with_force?: boolean, trigger?: boolean}>
+M.groups = {
+  { key = "[", group = "Previous", trigger = false },
+  { key = "]", group = "Next", trigger = false },
+  { key = "!", group = "Force", visual = true },
+  { key = "c", group = "Commit", visual = true, with_force = true },
+  { key = "cb", group = "Bookmark", with_force = true },
+  { key = "cr", group = "Merge", visual = true, with_force = true },
+  { key = "ct", group = "Tag" },
+  { key = "d", group = "Diff" },
+  { key = "g", group = "Git / Workspace", visual = true, trigger = false },
+  { key = "!g", group = "Force: Split", visual = true },
+  { key = "gr", group = "Git push" },
+  { key = "p", group = "Duplicate", visual = true },
+  { key = "r", group = "Rebase", visual = true, with_force = true },
+  { key = "rb", group = "Rebase onto bookmark", visual = true, with_force = true },
+  { key = "rt", group = "Rebase onto trunk()", visual = true, with_force = true },
+  { key = "rT", group = "Rebase onto tag", visual = true, with_force = true },
+  { key = "s", group = "View / Filter", visual = true },
+  { key = "y", group = "Yank / Copy", visual = true },
+}
+
 return M

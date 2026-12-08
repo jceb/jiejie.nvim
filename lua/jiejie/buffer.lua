@@ -145,4 +145,37 @@ function M.focus(ctx, opts)
   return ctx
 end
 
+--- Register keymap groups with which-key if available
+--- @param buf number Buffer ID
+--- @param groups? {key: string, group: string, visual?: boolean, with_force?: boolean, trigger?: boolean}[] Group definitions
+function M.register_which_key_groups(buf, groups)
+  if not groups or #groups == 0 then
+    return
+  end
+  local ok, wk = pcall(require, "which-key")
+  if not ok or type(wk.add) ~= "function" then
+    return
+  end
+  local specs = {}
+  local function add_group(key, group, modes, attach_trigger)
+    table.insert(specs, { key, group = group, mode = #modes == 1 and modes[1] or modes, buffer = buf })
+    if attach_trigger and type(wk.show) == "function" then
+      for _, mode in ipairs(modes) do
+        vim.keymap.set(mode, key, function()
+          wk.show({ keys = key, mode = mode, global = false })
+        end, { buffer = buf, desc = group })
+      end
+    end
+  end
+  for _, g in ipairs(groups) do
+    local modes = g.visual and { "n", "x" } or { "n" }
+    local attach_trigger = g.trigger ~= false
+    add_group(g.key, g.group, modes, attach_trigger)
+    if g.with_force then
+      add_group("!" .. g.key, "Force: " .. g.group, modes, true)
+    end
+  end
+  wk.add(specs)
+end
+
 return M

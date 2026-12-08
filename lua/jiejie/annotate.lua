@@ -1,4 +1,5 @@
 local api = require("jiejie.api")
+local buffer = require("jiejie.buffer")
 local jujutsu = require("jiejie.jujutsu")
 local parsers = require("jiejie.parsers")
 
@@ -102,10 +103,6 @@ end
 --- @param file_path string
 --- @param revision? string
 local function setup_mappings(ctx, blame_buf, blame_win, src_win, entries, file_path, revision)
-  for _, key in ipairs({ "a", "A", "c", "C", "d", "D", "i", "I", "r", "R", "s", "S", "x", "X", "p", "P" }) do
-    vim.keymap.set("", key, "<Nop>", { buffer = blame_buf })
-  end
-
   local function current_entry()
     local lnum = vim.api.nvim_win_get_cursor(0)[1]
     local entry = entries[lnum]
@@ -236,6 +233,21 @@ local function setup_mappings(ctx, blame_buf, blame_win, src_win, entries, file_
       end,
     },
   }
+
+  local used_keys = { n = {}, x = {} }
+  for _, m in ipairs(maps) do
+    used_keys.n[m.key] = true
+    if #m.key > 1 and not vim.startswith(m.key, "<") then
+      used_keys.n[m.key:sub(1, 1)] = true
+    end
+  end
+  for _, mode in ipairs({ "n", "x" }) do
+    for _, key in ipairs({ "a", "A", "c", "C", "d", "D", "i", "I", "r", "R", "s", "S", "x", "X", "p", "P" }) do
+      if not used_keys[mode][key] then
+        vim.keymap.set(mode, key, "<Nop>", { buffer = blame_buf })
+      end
+    end
+  end
 
   for _, m in ipairs(maps) do
     local plug = "<Plug>(jiejie-annotate-" .. m.key .. ")"
@@ -387,9 +399,12 @@ function M.open(ctx, file_path, opts)
       vim.bo[blame_buf].modified = false
       vim.bo[blame_buf].readonly = true
       vim.bo[blame_buf].modifiable = false
-      vim.bo[blame_buf].filetype = "jiejie_annotate"
-
       setup_mappings(ctx, blame_buf, blame_win, src_win, entries, file_path, revision)
+      vim.bo[blame_buf].filetype = "jiejie_annotate"
+      buffer.register_which_key_groups(blame_buf, {
+        { key = "g", group = "Open / Help", trigger = false },
+        { key = "y", group = "Yank / Copy", trigger = false },
+      })
 
       if vim.api.nvim_win_is_valid(blame_win) then
         vim.api.nvim_set_current_win(blame_win)

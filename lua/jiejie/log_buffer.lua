@@ -34,7 +34,6 @@ function M.setup_buffer(ctx, _type)
   vim.bo[ctx.buf].readonly = true
   vim.bo[ctx.buf].modifiable = false
   vim.bo[ctx.buf].bufhidden = "delete"
-  vim.bo[ctx.buf].filetype = _type == buffer.BUFFER_TYPE.OPLOG and "jiejie_oplog" or _type == buffer.BUFFER_TYPE.EVOLOG and "jiejie_evolog" or "jiejie"
   vim.bo[ctx.buf].softtabstop = 4
   vim.bo[ctx.buf].tabstop = 4
   vim.bo[ctx.buf].undolevels = -1
@@ -50,19 +49,34 @@ function M.setup_buffer(ctx, _type)
   vim.wo[winid][0].conceallevel = 2
   vim.wo[winid][0].concealcursor = "nvic"
   vim.wo[winid][0].listchars = "tab:  "
-  -- Place cursor on the current change
-  if ctx.curpos then
-    api.set_cursor(winid, ctx.curpos)
-  end
-  for _, key in ipairs({ "a", "A", "c", "C", "d", "D", "i", "I", "r", "R", "s", "S", "x", "X", "p", "P" }) do
-    -- disable keys that would cause a modification of the buffer
-    vim.keymap.set("", key, "<Nop>", { buffer = ctx.buf })
-  end
   local mappings = require(
     _type == buffer.BUFFER_TYPE.OPLOG and "jiejie.oplog_buffer_mappings"
       or _type == buffer.BUFFER_TYPE.EVOLOG and "jiejie.evolog_buffer_mappings"
       or "jiejie.log_buffer_mappings"
   )
+  -- Collect keys and single-character prefixes used by jiejie mappings per mode
+  -- so we don't map them to <Nop> (which blocks which-key triggers on prefix keys)
+  local used_keys = { n = {}, x = {} }
+  for _, value in ipairs(mappings.nmaps) do
+    ---@diagnostic disable-next-line: param-type-mismatch for some unknown reason the type can't be determined properly
+    for _, key in ipairs(type(value.key) == "string" and { value.key } or value.key) do
+      local modes = value.visual and { "n", "x" } or { "n" }
+      for _, mode in ipairs(modes) do
+        used_keys[mode][key] = true
+        if #key > 1 and not vim.startswith(key, "<") then
+          used_keys[mode][key:sub(1, 1)] = true
+        end
+      end
+    end
+  end
+  for _, mode in ipairs({ "n", "x" }) do
+    for _, key in ipairs({ "a", "A", "c", "C", "d", "D", "i", "I", "r", "R", "s", "S", "x", "X", "p", "P" }) do
+      if not used_keys[mode][key] then
+        -- disable keys that would cause a modification of the buffer
+        vim.keymap.set(mode, key, "<Nop>", { buffer = ctx.buf })
+      end
+    end
+  end
   --- @param fn fun(args?: WithArgs): boolean Callback function
   --- @param opts? WithOpts Options
   local with_root_context = function(fn, opts)
@@ -82,6 +96,13 @@ function M.setup_buffer(ctx, _type)
         vim.keymap.set(modes, force_plug, helpers.with_force(fn), { desc = "Force: " .. value.desc, buffer = ctx.buf })
       end
     end
+  end
+  -- Set filetype after registering keymaps so FileType autocmds (e.g. which-key) see all buffer-local keymaps
+  vim.bo[ctx.buf].filetype = _type == buffer.BUFFER_TYPE.OPLOG and "jiejie_oplog" or _type == buffer.BUFFER_TYPE.EVOLOG and "jiejie_evolog" or "jiejie"
+  buffer.register_which_key_groups(ctx.buf, mappings.groups)
+  -- Place cursor on the current change
+  if ctx.curpos then
+    api.set_cursor(winid, ctx.curpos)
   end
   if _type == buffer.BUFFER_TYPE.LOG then
     require("jiejie.log_diff").setup_buffer(ctx)
