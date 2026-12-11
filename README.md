@@ -243,7 +243,6 @@ reference.
 
 | Key           | Action                                                   |
 | ------------- | -------------------------------------------------------- |
-| `gA`          | Git push everything to all remotes                       |
 | `gu`          | Git fetch all remotes                                    |
 | `gp` / `gP`   | Git push / push to specific remote                       |
 | `gra` / `grA` | Git push all bookmarks / to specific remote              |

@@ -2603,17 +2603,17 @@ M.nmaps = {
   },
 
   -- Git maps {{{1
-  {
-    key = "gA",
-    --- @type fun(args?: WithArgs): boolean Callback function
-    fn = function(args)
-      api.cli(args.ctx, "git", {
-        args = { "push", "--all", "--deleted", "--all-remotes" },
-      })
-      return true
-    end,
-    desc = "Git push everything to all remotes",
-  },
+  -- { -- INFO: command currently not supported
+  --   key = "gA",
+  --   --- @type fun(args?: WithArgs): boolean Callback function
+  --   fn = function(args)
+  --     api.cli(args.ctx, "git", {
+  --       args = { "push", "--all", "--deleted", "--all-remotes" },
+  --     })
+  --     return true
+  --   end,
+  --   desc = "Git push everything to all remotes",
+  -- },
   {
     key = "gu",
     --- @type fun(args?: WithArgs): boolean Callback function

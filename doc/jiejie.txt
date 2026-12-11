@@ -609,9 +609,6 @@ gs
                                                              *jiejie-g* *jiejie_g*
 Git maps ~
 
-                                                                     *jiejie_gA*
-gA                      Git push everything to all remotes.
-
                                                                      *jiejie_gu*
 gu                      Fetch changes from all git remotes.
 
