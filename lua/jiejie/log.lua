@@ -259,35 +259,36 @@ function M.setup(id)
     else
       -- Regular file / commit buffers
       handle_started(M.load_object({ root = url.root, buf = buf, curpos = nil }, url, function()
-        local bufid = vim.api.nvim_get_current_buf()
-        if bufid == buf then
-          -- dectect file type
-          vim.cmd.filetype({ "detect" })
-          vim.cmd.doau("BufReadPost")
-          if vim.version.ge(vim.version(), "0.13.0-dev") then
-            local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
-            if vim.fn.isdirectory(bdir) then
-              vim.cmd({ cmd = "bcd", args = { bdir } })
+        local winid = nil
+        local current_winid = vim.api.nvim_get_current_win()
+        local bufid = vim.api.nvim_win_get_buf(current_winid)
+        -- For some reason, the current window does not contain the exepected jiejie buffer. Hunt for it.
+        if bufid ~= buf then
+          local wins = vim.api.nvim_list_wins()
+          for _, _winid in ipairs(wins) do
+            if vim.api.nvim_win_get_buf(_winid) == buf then
+              winid = _winid
+              break
             end
           end
-        else
+        end
+        if not winid then
+          winid = current_winid
+        end
+        local winnr = vim.api.nvim_win_get_number(winid)
+        -- dectect file type
+        vim.cmd.windo({ range = { winnr }, args = { "filetype", "detect" } })
+        vim.cmd.windo({ range = { winnr }, args = { "doau", "BufReadPost" } })
+        if vim.version.ge(vim.version(), "0.13.0-dev") then
+          local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
+          if vim.fn.isdirectory(bdir) then
+            vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
+            vim.wo[winid][0].winbar = "[revision] " .. (url.revision or "<unknown>")
+          end
+        end
+
+        if bufid ~= buf then
           -- special handling for when the file is loaded in a window that is not the current one
-          local current_winid = vim.api.nvim_get_current_win()
-          for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-            local win_bufid = vim.api.nvim_win_get_buf(winid)
-            if win_bufid == buf then
-              local winnr = vim.api.nvim_win_get_number(winid)
-              vim.cmd.windo({ range = { winnr }, args = { "filetype", "detect" } })
-              vim.cmd.windo({ range = { winnr }, args = { "doau", "BufReadPost" } })
-              if vim.version.ge(vim.version(), "0.13.0-dev") then
-                local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
-                if vim.fn.isdirectory(bdir) then
-                  vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
-                end
-                break
-              end
-            end
-          end
           vim.api.nvim_tabpage_set_win(0, current_winid)
         end
         finish()

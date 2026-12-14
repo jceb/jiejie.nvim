@@ -140,7 +140,7 @@ function M.update_buffer_settings(ctx)
           break
         end
       end
-      vim.wo[winid][0].winbar = (workspace or "Workspace") .. ": " .. ctx.root
+      vim.wo[winid][0].winbar = "[ws] " .. (workspace or "<unknown>") .. " " .. ctx.root
     end)
   end
 end
