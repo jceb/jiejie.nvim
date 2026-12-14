@@ -9,6 +9,8 @@
 --- @class BrowseConfiguration
 --- @field hubs? BrowseHubsConfiguration Custom hostnames per forge type
 --- @field remote? string Default git remote name
+--- @field pr_remote? string Default target/upstream git remote name for PRs (defaults to "upstream" if present)
+--- @field pr_branch? string Default target branch name for PRs (defaults to trunk bookmark or "main")
 
 --- @class Configuration
 --- @field excluded_revset? string Excluded revset expression that is applied to the log view and bookmark / tag selection, see https://docs.jj-vcs.dev/latest/revsets/
@@ -33,6 +35,8 @@ local DEFAULT_CONFIG = {
       srht = {},
     },
     remote = nil,
+    pr_remote = nil,
+    pr_branch = nil,
   },
 }
 

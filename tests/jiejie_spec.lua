@@ -1361,4 +1361,200 @@ describe("jiejie browse", function()
     vim.ui.open = orig_ui_open
     vim.notify = orig_notify
   end)
+
+  it("builds PR URLs for GitHub, GitLab, Gitea, and Forgejo and validates errors", function()
+    -- GitHub cross-fork and same-repo
+    eq(
+      "https://github.com/example/upstream-repo/compare/main...example:repo:feature",
+      browse.build_pr_url({
+        remote_url = "git@github.com:example/repo.git",
+        branch = "feature",
+        upstream_url = "https://github.com/example/upstream-repo",
+      })
+    )
+    eq(
+      "https://github.com/example/repo/compare/develop...example:repo:feat/1",
+      browse.build_pr_url({
+        remote_url = "https://github.com/example/repo",
+        branch = "feat/1",
+        target_branch = "develop",
+      })
+    )
+
+    -- Gitea / Forgejo
+    eq(
+      "https://cloud.gitea.com/example/upstream-repo/compare/main...example/repo:feature",
+      browse.build_pr_url({
+        remote_url = "https://cloud.gitea.com/example/repo",
+        branch = "feature",
+        upstream_url = "https://cloud.gitea.com/example/upstream-repo",
+      })
+    )
+    eq(
+      "https://codeberg.org/example/upstream-repo/compare/main...example/repo:feature",
+      browse.build_pr_url({
+        remote_url = "https://codeberg.org/example/repo",
+        branch = "feature",
+        upstream_url = "https://codeberg.org/example/upstream-repo",
+      })
+    )
+
+    -- GitLab
+    eq(
+      "https://gitlab.com/example/repo/-/merge_requests/new?merge_request%5Bsource_branch%5D=feature&merge_request%5Btarget_branch%5D=main",
+      browse.build_pr_url({
+        remote_url = "git@gitlab.com:example/repo.git",
+        branch = "feature",
+      })
+    )
+    assert.has_error(function()
+      browse.build_pr_url({
+        remote_url = "https://gitlab.com/example/repo",
+        branch = "feature",
+        upstream_url = "https://gitlab.com/other/upstream-repo",
+      })
+    end)
+
+    -- Error on different hosts, same repo+branch, Azure, SourceHut
+    assert.has_error(function()
+      browse.build_pr_url({
+        remote_url = "https://github.com/example/repo",
+        branch = "feature",
+        upstream_url = "https://gitlab.com/example/upstream-repo",
+      })
+    end)
+    assert.has_error(function()
+      browse.build_pr_url({
+        remote_url = "https://github.com/example/repo",
+        branch = "main",
+      })
+    end)
+    assert.has_error(function()
+      browse.build_pr_url({
+        remote_url = "https://user@dev.azure.com/ORG/PROJECT/_git/repo",
+        branch = "feature",
+      })
+    end)
+    assert.has_error(function()
+      browse.build_pr_url({
+        remote_url = "git@git.sr.ht:~example/repo",
+        branch = "feature",
+      })
+    end)
+  end)
+
+  it("computes forge PR refspecs and validates PR IDs", function()
+    eq("refs/pull/42/head", browse.get_pr_ref(browse.HUB.GITHUB, 42))
+    eq("refs/pull/42/head", browse.get_pr_ref(browse.HUB.GITEA, "#42"))
+    eq("refs/pull/42/head", browse.get_pr_ref(browse.HUB.FORGEJO, "42"))
+    eq("refs/merge-requests/99/head", browse.get_pr_ref(browse.HUB.GITLAB, "99"))
+    eq("refs/pull/7/merge", browse.get_pr_ref(browse.HUB.AZURE, "7"))
+    assert.has_error(function()
+      browse.get_pr_ref(browse.HUB.SRHT, "1")
+    end)
+    assert.has_error(function()
+      browse.get_pr_ref(browse.HUB.GITHUB, "abc")
+    end)
+  end)
+
+  it("Jpr opens new PR URL, copies with bang, and checks out PR by ID", function()
+    local system = require("jiejie.system")
+    local api = require("jiejie.api")
+    local orig_cli = jujutsu.cli
+    local orig_get_root = jujutsu.get_root
+    local orig_get_context = context.get_context
+    local orig_sys_exec = system.exec
+    local orig_api_cli = api.cli
+    local orig_ui_open = vim.ui.open
+    local orig_notify = vim.notify
+    local opened = {}
+    local exec_calls = {}
+    local api_calls = {}
+
+    jujutsu.get_root = function()
+      return "/tmp/repo"
+    end
+    context.get_context = function(root)
+      return { root = root or "/tmp/repo" }
+    end
+    vim.ui.open = function(url)
+      table.insert(opened, url)
+    end
+    vim.notify = function() end
+
+    jujutsu.cli = function(_, cmd, opts)
+      if cmd == "git" and opts.args[1] == "remote" then
+        return {
+          code = 0,
+          stdout = "origin git@github.com:fork/repo.git\nupstream https://github.com/org/repo.git\n",
+          stderr = "",
+        }
+      elseif cmd == "git" and opts.args[1] == "root" then
+        return { code = 0, stdout = "/tmp/repo/.git\n", stderr = "" }
+      elseif cmd == "git" and opts.args[1] == "import" then
+        if opts.on_exit then
+          opts.on_exit({ code = 0, stdout = "", stderr = "" })
+        end
+        return { code = 0, stdout = "", stderr = "" }
+      elseif cmd == "log" and opts.args[3] == "heads(::@ & bookmarks())" then
+        return { code = 0, stdout = "origin\tfeat/pr\n", stderr = "" }
+      elseif cmd == "log" and opts.args[3] == "trunk()" then
+        return { code = 0, stdout = "main\n", stderr = "" }
+      end
+      return { code = 0, stdout = "", stderr = "" }
+    end
+
+    system.exec = function(_, cmd, opts)
+      table.insert(exec_calls, { cmd = cmd, args = opts.args })
+      if opts.on_exit then
+        opts.on_exit({ code = 0, stdout = "", stderr = "" })
+      end
+      return {}
+    end
+
+    api.cli = function(_, cmd, opts)
+      table.insert(api_calls, { cmd = cmd, args = opts.args })
+      if opts.on_exit then
+        opts.on_exit()
+      end
+      return {}
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_name(buf, "/tmp/repo/lua/app.lua")
+
+    commands.Jpr({ fargs = {}, bang = false })
+    eq("https://github.com/org/repo/compare/main...fork:repo:feat/pr", opened[1])
+
+    commands.Jpr({ fargs = {}, bang = true })
+    eq("https://github.com/org/repo/compare/main...fork:repo:feat/pr", vim.fn.getreg('"'))
+    eq(1, #opened)
+
+    commands.Jpr({ fargs = { "checkout", "123" }, bang = false })
+    vim.wait(50, function()
+      return #api_calls >= 1
+    end)
+    eq("git", exec_calls[1].cmd)
+    same({ "--git-dir", "/tmp/repo/.git", "fetch", "upstream", "+refs/pull/123/head:refs/heads/pr/123" }, exec_calls[1].args)
+    eq("new", api_calls[1].cmd)
+    same({ "pr/123" }, api_calls[1].args)
+
+    commands.Jpr({ fargs = { "#456", "origin" }, bang = true })
+    vim.wait(50, function()
+      return #api_calls >= 2
+    end)
+    same({ "--git-dir", "/tmp/repo/.git", "fetch", "origin", "+refs/pull/456/head:refs/heads/pr/456" }, exec_calls[2].args)
+    eq("edit", api_calls[2].cmd)
+    same({ "pr/456" }, api_calls[2].args)
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+    jujutsu.cli = orig_cli
+    jujutsu.get_root = orig_get_root
+    context.get_context = orig_get_context
+    system.exec = orig_sys_exec
+    api.cli = orig_api_cli
+    vim.ui.open = orig_ui_open
+    vim.notify = orig_notify
+  end)
 end)

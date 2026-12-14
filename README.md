@@ -31,11 +31,16 @@ control system, heavily inspired by
 - **Session restore** — `jiejie://` log, oplog, evolog, and revision buffers
   restore automatically across `:mksession` and `:restart`.
 - **CLI wrapper** — run any `jj` command directly via `:J`, `:Jj`, or `:JJ`.
+- **Hub ingeration** — browse files (`:Jbrowse`) and open or checkout pull
+  requests (`:Jpr`, `:Jpr checkout`) on any hub like GitHub, GitLab, Forgejo,
+  Gitea, Source Hut, or Azure DevOps.
 
 ## Requirements
 
 - Neovim
 - [Jujutsu (`jj`)](https://docs.jj-vcs.dev/latest/install-and-setup/)
+- [Git (`git`)](https://git-scm.com/) for checking out pull requests
+  (`:Jpr checkout ID`)
 
 ## Installation
 
@@ -59,13 +64,13 @@ Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
 `vim.g.jiejie_config` (for `vim.pack`). See
 [lua/jiejie/config.lua](./lua/jiejie/config.lua) for full type annotations.
 
-| Option            | Type                  | Default | Description                                                                                        |
-| ----------------- | --------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `excluded_revset` | `string`              | `""`    | [Revset](https://docs.jj-vcs.dev/latest/revsets/) excluded from log views and bookmark/tag pickers |
-| `default_view`    | `integer`             | `1`     | Index of the default log view                                                                      |
-| `dynamic_views`   | `LogView[]`           | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                          |
-| `log_revisions`   | `integer`             | `10`    | Number of revisions shown by default in the log                                                    |
-| `browse`          | `BrowseConfiguration` | `{}`    | Custom forge hostnames (`hubs`) and default `remote` for `:Jbrowse`                                |
+| Option            | Type                  | Default | Description                                                                                             |
+| ----------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `excluded_revset` | `string`              | `""`    | [Revset](https://docs.jj-vcs.dev/latest/revsets/) excluded from log views and bookmark/tag pickers      |
+| `default_view`    | `integer`             | `1`     | Index of the default log view                                                                           |
+| `dynamic_views`   | `LogView[]`           | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                               |
+| `log_revisions`   | `integer`             | `10`    | Number of revisions shown by default in the log                                                         |
+| `browse`          | `BrowseConfiguration` | `{}`    | Custom forge hostnames (`hubs`), default `remote`, `pr_remote`, and `pr_branch` for `:Jbrowse` / `:Jpr` |
 
 <details>
 <summary>Example configuration (lazy.nvim &amp; vim.pack)</summary>
@@ -81,6 +86,16 @@ Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
     dynamic_views = {
       { revset = "merges()" },
     },
+    browse = {
+      hubs = {
+        github = { "github.example.com", "..." },
+        gitlab = { "gitlab.example.com", "..." },
+        gitea = { "gitea.example.com", "..." },
+        forgejo = { "forgejo.example.com", "..." },
+        azure = { "azuredevops.example.com", "..." },
+        srht = { "srht.example.com", "..." },
+      },
+    },
     log_revisions = 10,
   },
 }
@@ -94,6 +109,16 @@ vim.g.jiejie_config = {
   default_view = 1,
   dynamic_views = {
     { revset = "merges()" },
+  },
+  browse = {
+    hubs = {
+      github = { "github.example.com", "..." },
+      gitlab = { "gitlab.example.com", "..." },
+      gitea = { "gitea.example.com", "..." },
+      forgejo = { "forgejo.example.com", "..." },
+      azure = { "azuredevops.example.com", "..." },
+      srht = { "srht.example.com", "..." },
+    },
   },
   log_revisions = 10,
 }
@@ -117,6 +142,7 @@ vim.g.jiejie_config = {
 | `:JlLog [file]`            | Load change history into the location list (`:0JlLog` for current file)                                                    |
 | `:Jblame [rev]`            | Show `jj file annotate` in a scrollbound left split (also `:J blame` / `:J annotate`)                                      |
 | `:[range]Jbrowse[!] [obj]` | Open file, object, or commit in browser (`!` copies URL; supports GitHub, GitLab, Gitea, Forgejo, Azure DevOps, SourceHut) |
+| `:Jpr[!] [subcmd] [...]`   | Open new PR in browser (`!` copies URL) or checkout existing PR by ID (`:Jpr checkout <id> [remote]`, `!` uses `jj edit`)  |
 | `:Jupdate`                 | Update stale workspace                                                                                                     |
 
 ## Keybindings
@@ -251,6 +277,9 @@ reference.
 | `gra` / `grA` | Git push all bookmarks / to specific remote              |
 | `grb` / `grB` | Git push bookmark here / any bookmark to specific remote |
 | `grt` / `grT` | Git push tags / to specific remote                       |
+| `ghb`         | Open change or file under cursor in browser (`:Jbrowse`) |
+| `gho`         | Open new PR in browser for change under cursor (`:Jpr`)  |
+| `ghc`         | Prompt for PR ID and check it out (`:Jpr checkout`)      |
 
 ### Views, Filters & Logs
 

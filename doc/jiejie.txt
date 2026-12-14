@@ -36,8 +36,13 @@ Available options:
 - `log_revisions` (integer, default `10`):
   Number of revisions shown by default in the log.
 - `browse` (table):
-  Configuration for |:Jbrowse|.
+  Configuration for |:Jbrowse| and |:Jpr|.
   - `remote` (string, optional): Default git remote name, defaults to `origin`.
+  - `pr_remote` (string, optional): Default target/upstream git remote name for
+    |:Jpr| (defaults to `upstream` if present, otherwise falls back to the
+    source remote).
+  - `pr_branch` (string, optional): Default target branch name for |:Jpr|
+    (defaults to the `trunk()` bookmark or `main`).
   - `hubs` (table): Custom hostnames per forge type (`github`, `gitlab`,
     `gitea`, `forgejo`, `azure`, `srht`), each a list of strings.
 
@@ -163,6 +168,21 @@ COMMANDS                                                       *jiejie-commands*
                         highlight the line or line range in the browser.
                         With <bang>, copy the URL to the clipboard instead of
                         opening it. Also available as `:J browse [object]`.
+
+                                                              *:Jpr* *:Jpr!*
+:Jpr[!] [new [rev] | checkout <id> [remote] | <id> [remote]]
+                        Open a new Pull/Merge Request in the web browser for
+                        the current (or specified) revision's remote bookmark
+                        (GitHub, GitLab, Gitea, Forgejo), or check out an
+                        existing PR/MR by its numeric ID.
+                        - `:Jpr[!] [new] [rev]`: Open new PR URL in browser
+                          (with <bang>, copy URL instead).
+                        - `:Jpr[!] checkout <id> [remote]` or `:Jpr[!] <id> [remote]`:
+                          Fetch the PR ref (`refs/pull/<id>/head` or
+                          `refs/merge-requests/<id>/head`) into `pr/<id>`,
+                          import it into `jj`, and create a new working-copy
+                          change on top of it (with <bang>, edit it directly).
+                        Also available as `:J pr ...`.
 
                                                                       *:Jupdate*
 :Jupdate                Update the stale workspace in the current file's
@@ -670,6 +690,17 @@ grT                     Push git tags to a specific git remote.
 
                                                                     *jiejie_grt*
 grt                     Push git tags.
+
+                                                                    *jiejie_ghb*
+ghb                     Open the change or file under the cursor in the web
+                        browser (|:Jbrowse|).
+
+                                                                    *jiejie_gho*
+gho                     Open a new PR/MR in the web browser for the change
+                        under the cursor (|:Jpr|).
+
+                                                                    *jiejie_ghc*
+ghc                     Prompt for a PR/MR ID and check it out (|:Jpr|).
 
                                                                       *jiejie-s*
 Status log filter maps ~

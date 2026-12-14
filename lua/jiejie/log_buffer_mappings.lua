@@ -2716,6 +2716,37 @@ M.nmaps = {
     end,
     desc = "Git push tags",
   },
+  {
+    key = "ghb",
+    --- @type fun(args?: WithArgs): boolean Callback function
+    fn = function(args)
+      require("jiejie.browse").open(args.ctx)
+      return true
+    end,
+    desc = "Browse in web browser",
+  },
+  {
+    key = "gho",
+    --- @type fun(args?: WithArgs): boolean Callback function
+    fn = function(args)
+      require("jiejie.browse").open_pr(args.ctx)
+      return true
+    end,
+    desc = "Open new PR in browser",
+  },
+  {
+    key = "ghc",
+    --- @type fun(args?: WithArgs): boolean Callback function
+    fn = function(args)
+      vim.ui.input({ prompt = "Checkout PR ID: " }, function(pr_id)
+        if pr_id and vim.trim(pr_id) ~= "" then
+          require("jiejie.browse").checkout_pr(args.ctx, vim.trim(pr_id))
+        end
+      end)
+      return true
+    end,
+    desc = "Checkout PR by ID",
+  },
 
   -- Status log filter maps {{{1
   {
@@ -2911,6 +2942,7 @@ M.groups = {
   { key = "g", group = "Git / Workspace", visual = true, trigger = false },
   { key = "!g", group = "Force: Split", visual = true },
   { key = "gr", group = "Git push" },
+  { key = "gh", group = "Hub / PR" },
   { key = "p", group = "Duplicate", visual = true },
   { key = "r", group = "Rebase", visual = true, with_force = true },
   { key = "rb", group = "Rebase onto bookmark", visual = true, with_force = true },

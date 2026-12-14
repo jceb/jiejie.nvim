@@ -1,6 +1,7 @@
 local config = require("jiejie.config")
 local jujutsu = require("jiejie.jujutsu")
 local parsers = require("jiejie.parsers")
+local system = require("jiejie.system")
 
 --- Browser URL builder and opener for git forges (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, SourceHut)
 local M = {}
@@ -235,11 +236,98 @@ function M.build_url(opts)
   error("Unsupported hub type: " .. tostring(hub))
 end
 
---- Select the best git remote for the repository
+--- @class BuildPrUrlOpts
+--- @field remote_url string Source git remote URL
+--- @field branch string Source branch/bookmark name
+--- @field upstream_url? string Target/upstream git remote URL (defaults to remote_url)
+--- @field target_branch? string Target branch/bookmark name (defaults to "main")
+--- @field hubs? BrowseHubsConfiguration Optional hub overrides (mainly for testing)
+
+--- Build a forge web URL for creating a new Pull Request / Merge Request
+--- @param opts BuildPrUrlOpts
+--- @return string
+function M.build_pr_url(opts)
+  local parsed = M.parse_remote_url(opts.remote_url)
+  local upstream_parsed = opts.upstream_url and M.parse_remote_url(opts.upstream_url) or parsed
+  assert(parsed.host == upstream_parsed.host, "Cannot create PR when upstream is on a different host: " .. upstream_parsed.host)
+
+  local hub = M.detect_hub(parsed.host, opts.hubs)
+  local target_branch = (opts.target_branch and opts.target_branch ~= "") and opts.target_branch or "main"
+  local branch = opts.branch
+  assert(branch and branch ~= "", "Source branch is required to create a PR")
+  assert(
+    not (parsed.path == upstream_parsed.path and branch == target_branch),
+    "Cannot create PR when repository and branch are the same (" .. branch .. ")"
+  )
+
+  if hub == M.HUB.AZURE then
+    error("Azure DevOps is not supported for PRs")
+  elseif hub == M.HUB.SRHT then
+    error("SourceHut is not supported for PRs")
+  end
+
+  local upstream_base_url = "https://" .. upstream_parsed.host .. upstream_parsed.path
+  local parts = vim.split(parsed.path, "/", { plain = true, trimempty = true })
+  assert(#parts >= 2, "Unable to extract owner and repository from remote path: " .. parsed.path)
+  local owner = parts[#parts - 1]
+  local repo = parts[#parts]
+
+  if hub == M.HUB.GITHUB then
+    return string.format(
+      "%s/compare/%s...%s:%s:%s",
+      upstream_base_url,
+      url_encode(target_branch, true),
+      url_encode(owner, false),
+      url_encode(repo, false),
+      url_encode(branch, true)
+    )
+  elseif hub == M.HUB.GITEA or hub == M.HUB.FORGEJO then
+    return string.format(
+      "%s/compare/%s...%s/%s:%s",
+      upstream_base_url,
+      url_encode(target_branch, true),
+      url_encode(owner, false),
+      url_encode(repo, false),
+      url_encode(branch, true)
+    )
+  elseif hub == M.HUB.GITLAB then
+    assert(parsed.path == upstream_parsed.path, "GitLab only supports PRs where the source and upstream repositories are the same")
+    return string.format(
+      "%s/-/merge_requests/new?merge_request%%5Bsource_branch%%5D=%s&merge_request%%5Btarget_branch%%5D=%s",
+      upstream_base_url,
+      url_encode(branch, false),
+      url_encode(target_branch, false)
+    )
+  end
+
+  error("Unsupported hub type for PR: " .. tostring(hub))
+end
+
+--- Get the git refspec for fetching an existing PR/MR by ID
+--- @param hub HubType
+--- @param pr_id string|integer
+--- @return string
+function M.get_pr_ref(hub, pr_id)
+  local id = tostring(pr_id):gsub("^#", "")
+  assert(id:match("^%d+$"), "Invalid PR ID: " .. tostring(pr_id))
+
+  if hub == M.HUB.GITHUB or hub == M.HUB.GITEA or hub == M.HUB.FORGEJO then
+    return "refs/pull/" .. id .. "/head"
+  elseif hub == M.HUB.GITLAB then
+    return "refs/merge-requests/" .. id .. "/head"
+  elseif hub == M.HUB.AZURE then
+    return "refs/pull/" .. id .. "/merge"
+  elseif hub == M.HUB.SRHT then
+    error("SourceHut does not support checking out PRs by ID")
+  end
+
+  error("Unsupported hub type for PR checkout: " .. tostring(hub))
+end
+
+--- List all git remotes in the repository
 --- @param ctx Context
---- @param preferred_name? string
---- @return { name: string, url: string }
-function M.get_remote(ctx, preferred_name)
+--- @return { name: string, url: string }[]
+function M.list_remotes(ctx)
   local out = jujutsu.cli(ctx, "git", {
     args = { "remote", "list" },
     error_on_failure = true,
@@ -252,6 +340,15 @@ function M.get_remote(ctx, preferred_name)
     end
   end
   assert(#remotes > 0, "No git remote found in repository")
+  return remotes
+end
+
+--- Select the best git remote for the repository
+--- @param ctx Context
+--- @param preferred_name? string
+--- @return { name: string, url: string }
+function M.get_remote(ctx, preferred_name)
+  local remotes = M.list_remotes(ctx)
 
   local target_name = preferred_name or (config.get().browse and config.get().browse.remote)
   if target_name and target_name ~= "" then
@@ -514,6 +611,197 @@ function M.open(ctx, opts)
   end
 
   return url
+end
+
+--- Find a remote by name from a list of remotes
+--- @param remotes { name: string, url: string }[]
+--- @param name string
+--- @return { name: string, url: string }?
+local function find_remote(remotes, name)
+  for _, r in ipairs(remotes) do
+    if r.name == name then
+      return r
+    end
+  end
+  return nil
+end
+
+--- Resolve the remote bookmark name (and its remote) for a revision
+--- @param ctx Context
+--- @param preferred_remote string
+--- @param revision? string
+--- @return { bookmark: string, remote?: string }
+local function resolve_pr_bookmark(ctx, preferred_remote, revision)
+  local revset = (not revision or revision == "" or revision == "@") and "heads(::@ & bookmarks())" or revision
+  local out = jujutsu.cli(ctx, "log", {
+    args = {
+      "--no-graph",
+      "-r",
+      revset,
+      "-T",
+      'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.remote() ++ "\\t" ++ b.name()).join("\\n") ++ "\\n"',
+    },
+    error_on_failure = false,
+  })
+  local fallback
+  if out and out.code == 0 and out.stdout then
+    for _, line in ipairs(vim.split(out.stdout, "\n", { trimempty = true })) do
+      local r, bm = line:match("^([^\t]+)\t(.+)$")
+      if r and bm then
+        if revision and revision ~= "" and revision ~= "@" and bm == revision then
+          return { bookmark = bm, remote = r }
+        elseif r == preferred_remote then
+          return { bookmark = bm, remote = r }
+        elseif not fallback then
+          fallback = { bookmark = bm, remote = r }
+        end
+      end
+    end
+  end
+  if fallback then
+    return fallback
+  end
+  error("No pushed remote bookmark found for revision: " .. (revision or "@") .. ". Push a bookmark first.")
+end
+
+--- Detect the default target branch from trunk() or fall back to "main"
+--- @param ctx Context
+--- @return string
+local function resolve_target_branch(ctx)
+  local configured = config.get().browse and config.get().browse.pr_branch
+  if configured and configured ~= "" then
+    return configured
+  end
+  local out = jujutsu.cli(ctx, "log", {
+    args = {
+      "--no-graph",
+      "-r",
+      "trunk()",
+      "-T",
+      'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.name()).join("\\n") ++ "\\n"',
+    },
+    error_on_failure = false,
+  })
+  if out and out.code == 0 and out.stdout then
+    local first = vim.split(out.stdout, "\n", { trimempty = true })[1]
+    if first and first ~= "" then
+      return first
+    end
+  end
+  return "main"
+end
+
+--- Open or copy the forge URL to create a new Pull Request / Merge Request
+--- @param ctx Context
+--- @param opts? { revision?: string, remote?: string, upstream_remote?: string, target_branch?: string, copy?: boolean }
+--- @return string url
+function M.open_pr(ctx, opts)
+  local lopts = opts or {}
+  local revision = lopts.revision
+  if not revision or revision == "" then
+    local target = resolve_target(ctx, {})
+    revision = target.revision
+  end
+
+  local remotes = M.list_remotes(ctx)
+  local source_remote = M.get_remote(ctx, lopts.remote)
+  local bm_info = resolve_pr_bookmark(ctx, source_remote.name, revision)
+  if not lopts.remote and bm_info.remote then
+    source_remote = find_remote(remotes, bm_info.remote) or source_remote
+  end
+
+  local pr_remote_name = lopts.upstream_remote or (config.get().browse and config.get().browse.pr_remote)
+  local upstream_remote
+  if pr_remote_name and pr_remote_name ~= "" then
+    upstream_remote = find_remote(remotes, pr_remote_name)
+    assert(upstream_remote, "Upstream remote not found: " .. pr_remote_name)
+  else
+    upstream_remote = find_remote(remotes, "upstream") or source_remote
+  end
+
+  local target_branch = (lopts.target_branch and lopts.target_branch ~= "") and lopts.target_branch or resolve_target_branch(ctx)
+
+  local url = M.build_pr_url({
+    remote_url = source_remote.url,
+    branch = bm_info.bookmark,
+    upstream_url = upstream_remote.url,
+    target_branch = target_branch,
+  })
+
+  if lopts.copy then
+    pcall(vim.fn.setreg, "+", url)
+    vim.fn.setreg('"', url)
+    vim.notify("Copied PR URL: " .. url, vim.log.levels.INFO)
+  else
+    vim.ui.open(url)
+    vim.notify("Opening " .. url, vim.log.levels.INFO)
+  end
+
+  return url
+end
+
+--- Fetch and check out an existing Pull Request / Merge Request by ID
+--- @param ctx Context
+--- @param pr_id string|integer PR/MR numeric ID (leading '#' is allowed)
+--- @param opts? { remote?: string, edit?: boolean, hubs?: BrowseHubsConfiguration, on_exit?: fun() }
+function M.checkout_pr(ctx, pr_id, opts)
+  local lopts = opts or {}
+  local id = tostring(pr_id):gsub("^#", "")
+  assert(id:match("^%d+$"), "Invalid PR ID: " .. tostring(pr_id))
+
+  local remotes = M.list_remotes(ctx)
+  local remote
+  local preferred = lopts.remote or (config.get().browse and config.get().browse.pr_remote)
+  if preferred and preferred ~= "" then
+    remote = find_remote(remotes, preferred)
+    assert(remote, "Remote not found: " .. preferred)
+  else
+    remote = find_remote(remotes, "upstream") or M.get_remote(ctx)
+  end
+
+  local parsed = M.parse_remote_url(remote.url)
+  local hub = M.detect_hub(parsed.host, lopts.hubs)
+  local pr_ref = M.get_pr_ref(hub, id)
+  local local_branch = "pr/" .. id
+
+  local git_dir_out = jujutsu.cli(ctx, "git", { args = { "root" }, error_on_failure = false })
+  local git_dir = git_dir_out and git_dir_out.code == 0 and vim.trim(git_dir_out.stdout or "") or nil
+  local git_args = {}
+  if git_dir and git_dir ~= "" then
+    vim.list_extend(git_args, { "--git-dir", git_dir })
+  end
+  vim.list_extend(git_args, { "fetch", remote.name, "+" .. pr_ref .. ":refs/heads/" .. local_branch })
+
+  local api = require("jiejie.api")
+  system.exec(ctx, "git", {
+    args = git_args,
+    set_busy_lock = true,
+    on_exit = vim.schedule_wrap(function(fetch_out)
+      if not fetch_out or fetch_out.code ~= 0 then
+        vim.notify("Failed to fetch PR #" .. id .. " from " .. remote.name .. ": " .. (fetch_out and fetch_out.stderr or ""), vim.log.levels.ERROR)
+        return
+      end
+      jujutsu.cli(ctx, "git", {
+        args = { "import" },
+        on_exit = vim.schedule_wrap(function(import_out)
+          if not import_out or import_out.code ~= 0 then
+            vim.notify("Failed to import git refs for PR #" .. id .. ": " .. (import_out and import_out.stderr or ""), vim.log.levels.ERROR)
+            return
+          end
+          local action = lopts.edit and "edit" or "new"
+          api.cli(ctx, action, {
+            args = { local_branch },
+            on_exit = vim.schedule_wrap(function()
+              vim.notify("Checked out PR #" .. id .. " (" .. local_branch .. ")", vim.log.levels.INFO)
+              if lopts.on_exit then
+                lopts.on_exit()
+              end
+            end),
+          })
+        end),
+      })
+    end),
+  })
 end
 
 return M
