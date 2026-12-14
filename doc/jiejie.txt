@@ -357,26 +357,24 @@ cc                      Commit currently edited change (or file under the
 
                                                           *jiejie_cI* *jiejie_!cI*
 [!]cI                   Interactively squash the change or file under the
-                        cursor into parallel commits (`jj split -i --parallel`)
-                        in a terminal split. With <bang>, ignore immutability
-                        settings.
+                        cursor into any any change in a terminal split. With
+                        <bang>, ignore immutability settings.
 
                                                           *jiejie_ci* *jiejie_!ci*
 [!]ci                   Interactively squash the change or file under the
-                        cursor (`jj split -i`) in a terminal split. With
+                        cursor in a terminal split. With
                         <bang>, ignore immutability settings.
 
                                                           *jiejie_gS* *jiejie_!gS*
 [!]gS                   Interactively split the change or file under the
-                        cursor onto any change ID (`jj split -i`) in a
-                        terminal split. With <bang>, ignore immutability
-                        settings.
+                        cursor onto any change ID in a terminal split. With
+                        <bang>, ignore immutability settings.
 
                                                             *jiejie_S* *jiejie_!S*
 [!]S                    Interactively split the change or file under the
                         cursor onto its parent or into the change under the
-                        cursor (`jj split -i`) in a terminal split. With
-                        <bang>, ignore immutability settings.
+                        cursor in a terminal split. With <bang>, ignore
+                        immutability settings.
 
                                                                      *jiejie_cN*
 cN                      Create a new change branch based on one or multiple
