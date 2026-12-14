@@ -4,7 +4,7 @@ A Neovim plugin for the [Jujutsu](https://github.com/jj-vcs/jj) (`jj`) version
 control system, heavily inspired by
 [vim-fugitive](https://github.com/tpope/vim-fugitive).
 
-![jiejie](./jiejie.png)
+![jiejie](./figures/jiejie.png)
 
 ## Features
 
