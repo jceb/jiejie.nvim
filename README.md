@@ -110,6 +110,7 @@ vim.g.jiejie_config = {
 | `:J oplog`             | Open the operation log buffer                                                                                    |
 | `:J evolog [rev]`      | Open the evolution log buffer (defaults to `@`)                                                                  |
 | `:Jedit [object]`      | Edit a file at a given revision (e.g. `:Jedit @-:%`)                                                             |
+| `:Jread [object]`      | Replace the current buffer (or range) with a file at a given revision (defaults to `@-`)                         |
 | `:Jdiffsplit [object]` | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal) |
 | `:JcLog [file]`        | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
 | `:JlLog [file]`        | Load change history into the location list (`:0JlLog` for current file)                                          |

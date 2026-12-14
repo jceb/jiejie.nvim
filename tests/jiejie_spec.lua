@@ -1089,3 +1089,94 @@ describe("jiejie parse_annotate_line", function()
 
   --
 end)
+
+describe("jiejie Jread", function()
+  local api = require("jiejie.api")
+  local commands = require("jiejie.commands")
+  local jujutsu = require("jiejie.jujutsu")
+  local context = require("jiejie.context")
+
+  it("object_read replaces buffer contents, inserts at line, and replaces range", function()
+    local orig_cli = jujutsu.cli
+    local calls = {}
+    jujutsu.cli = function(_, cmd, opts)
+      table.insert(calls, { cmd = cmd, args = opts.args })
+      return { code = 0, stdout = "alpha\nbeta\n", stderr = "" }
+    end
+
+    local buf = vim.api.nvim_create_buf(false, false)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "one", "two", "three" })
+
+    local ok = api.object_read({ root = "/tmp/repo" }, "src/file.lua", api.construct_dummy_change("@-"), { buf = buf })
+    eq(true, ok)
+    eq({ "alpha", "beta" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    eq(true, vim.bo[buf].modified)
+    eq({ { cmd = "file", args = { "show", "-r", "@-", "src/file.lua" } } }, calls)
+
+    -- Insert at line 0
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "one", "two" })
+    api.object_read({ root = "/tmp/repo" }, "src/file.lua", api.construct_dummy_change("main"), {
+      buf = buf,
+      start_line = 0,
+      end_line = 0,
+    })
+    eq({ "alpha", "beta", "one", "two" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+
+    -- Replace range (lines 2..3, 1-indexed -> start=1, end=3)
+    api.object_read({ root = "/tmp/repo" }, "src/file.lua", api.construct_dummy_change("main"), {
+      buf = buf,
+      start_line = 1,
+      end_line = 3,
+    })
+    eq({ "alpha", "alpha", "beta", "two" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+    jujutsu.cli = orig_cli
+  end)
+
+  it("Jread defaults to @- with no args and supports revision:file objects and ranges", function()
+    local orig_cli = jujutsu.cli
+    local orig_get_root = jujutsu.get_root
+    local orig_get_context = context.get_context
+    local calls = {}
+
+    jujutsu.get_root = function()
+      return "/tmp/repo"
+    end
+    context.get_context = function(root)
+      return { root = root or "/tmp/repo" }
+    end
+    jujutsu.cli = function(_, cmd, opts)
+      table.insert(calls, { cmd = cmd, args = opts.args })
+      return { code = 0, stdout = "restored1\nrestored2\n", stderr = "" }
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_name(buf, "/tmp/repo/src/app.lua")
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "dirty1", "dirty2", "dirty3" })
+
+    -- :Jread (no args)
+    commands.Jread({ fargs = {}, range = 0, line1 = 1, line2 = 1 })
+    eq({ "restored1", "restored2" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    eq({ cmd = "file", args = { "show", "-r", "@-", "src/app.lua" } }, calls[1])
+
+    -- :0Jread main:other.lua
+    commands.Jread({ fargs = { "main:other.lua" }, range = 1, line1 = 0, line2 = 0 })
+    eq({ "restored1", "restored2", "restored1", "restored2" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    eq({ cmd = "file", args = { "show", "-r", "main", "other.lua" } }, calls[2])
+
+    -- :2,3Jread @
+    commands.Jread({ fargs = { "@" }, range = 2, line1 = 2, line2 = 3 })
+    eq({ "restored1", "restored1", "restored2", "restored2" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    eq({ cmd = "file", args = { "show", "-r", "@", "src/app.lua" } }, calls[3])
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+    jujutsu.cli = orig_cli
+    jujutsu.get_root = orig_get_root
+    context.get_context = orig_get_context
+  end)
+
+  --
+end)

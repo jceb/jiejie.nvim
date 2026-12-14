@@ -1065,6 +1065,46 @@ function M.object_edit(ctx, file, change, opts)
   return true
 end
 
+--- Read jiejie object contents into the current buffer
+--- @param ctx Context context
+--- @param file string File name relative to repository root
+--- @param change Change Change to read file from
+--- @param opts? {buf?: number, start_line?: number, end_line?: number, callback?: fun()} Options
+--- - buf: Target buffer (defaults to current buffer)
+--- - start_line: 0-indexed start line for replacement (defaults to 0)
+--- - end_line: 0-indexed exclusive end line for replacement (defaults to -1)
+--- - callback: Callback function executed after buffer is updated
+--- @return boolean?
+function M.object_read(ctx, file, change, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(file, "File not provided: file")
+  assert(change, "Change not provided: change")
+  local lopts = opts or {}
+  local buf = lopts.buf or vim.api.nvim_get_current_buf()
+  if not vim.bo[buf].modifiable then
+    error("E21: Cannot make changes, 'modifiable' is off")
+  end
+  local rev = change.current_working_copy and "@" or M.get_change_id(change)
+  local res = jujutsu.cli(ctx, "file", {
+    args = { "show", "-r", rev, file },
+    notify_on_failure = true,
+  })
+  if not res or res.code ~= 0 then
+    return false
+  end
+  local data = vim.split(res.stdout, "\n", { plain = true })
+  if #data > 0 and data[#data] == "" then
+    table.remove(data)
+  end
+  local start_line = lopts.start_line or 0
+  local end_line = lopts.end_line or -1
+  vim.api.nvim_buf_set_lines(buf, start_line, end_line, false, data)
+  if lopts.callback then
+    lopts.callback()
+  end
+  return true
+end
+
 --- Restore one or more files to the given change
 --- @param ctx Context context
 --- @param files ModifiedFile | ModifiedFile[] File(s) to restore

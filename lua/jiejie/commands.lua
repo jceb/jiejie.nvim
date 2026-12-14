@@ -192,6 +192,80 @@ function M.Jedit(args)
 end
 
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jread(args)
+  local object = {}
+  if #args.fargs > 0 then
+    object = parsers.parse_object(args.fargs[1]) or {}
+  end
+  local buf_name = vim.fn.expand("%")
+  local target_name = object.filename and object.filename ~= "" and object.filename or buf_name
+  assert(target_name ~= "", "No file specified")
+  local root
+  local path
+  local cur_file = buf_name ~= "" and not vim.startswith(buf_name, "jiejie://") and vim.fn.fnamemodify(buf_name, ":p") or buf_name
+  if vim.startswith(target_name, "jiejie://") then
+    local url = parsers.parse_url(target_name)
+    if not url then
+      error("Unknown URL: " .. target_name)
+    end
+    assert(url.path, "Path not specified in URL: " .. target_name)
+    root = url.root
+    path = url.path
+  else
+    local abs_target = vim.fn.fnamemodify(target_name, ":p")
+    local directory = vim.fn.fnamemodify(abs_target, ":h")
+    root = jujutsu.get_root(directory)
+    if not root and cur_file ~= "" then
+      if vim.startswith(cur_file, "jiejie://") then
+        local url = parsers.parse_url(cur_file)
+        root = url and url.root or nil
+      else
+        root = jujutsu.get_root(vim.fn.fnamemodify(cur_file, ":h"))
+      end
+    end
+    assert(root, "Working directory does not belong to a Jujutsu repository. File: " .. target_name)
+    local is_explicit_relative = object.filename
+      and object.filename ~= ""
+      and not vim.startswith(object.filename, "/")
+      and not vim.startswith(object.filename, "./")
+      and not vim.startswith(object.filename, "../")
+      and abs_target ~= cur_file
+    if is_explicit_relative then
+      path = object.filename
+    elseif vim.startswith(abs_target, root) then
+      path = vim.fn.trim(vim.fn.strpart(abs_target, #root), "/", 1)
+    elseif object.filename and object.filename ~= "" then
+      path = object.filename
+    else
+      error("Unable to determine Jujutsu root directory for. File: " .. target_name)
+    end
+  end
+  local ctx = context.get_context(root)
+  assert(ctx, "Working directory does not belong to a Jujutsu repository. File: " .. target_name)
+  local change_id = #args.fargs == 0 and "@-" or (object.change_id or "@-")
+  local dummy_change = api.construct_dummy_change(change_id)
+  local winid = vim.api.nvim_get_current_win()
+  local pos = vim.api.nvim_win_get_cursor(winid)
+  local start_line, end_line = 0, -1
+  if args.range == 1 then
+    start_line = args.line1
+    end_line = args.line1
+  elseif args.range == 2 then
+    start_line = args.line1 - 1
+    end_line = args.line2
+  end
+  api.object_read(ctx, path, dummy_change, {
+    start_line = start_line,
+    end_line = end_line,
+    callback = function()
+      if args.range == 0 then
+        api.set_cursor(winid, pos)
+      end
+    end,
+  })
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
 function M.Jdiffsplit(args)
   local spilt_direction = args.name == "Jvdiffsplit" and M.SPLIT_DIRECTION.vertical or args.name == "Jhdiffsplit" and M.SPLIT_DIRECTION.horizontal or nil
   local files = {}
@@ -265,6 +339,7 @@ function M.setup()
   vim.api.nvim_create_user_command("Jj", M.Jj, cmdOpts)
   vim.api.nvim_create_user_command("JJ", M.Jj, cmdOpts)
   vim.api.nvim_create_user_command("Jedit", M.Jedit, { desc = ":edit a jiejie-object", nargs = "?" })
+  vim.api.nvim_create_user_command("Jread", M.Jread, { desc = ":read a jiejie-object into the current buffer", nargs = "?", range = true })
   vim.api.nvim_create_user_command("Jdiffsplit", M.Jdiffsplit, { desc = "Perform a vimdiff against the given file", nargs = "?", bang = true })
   vim.api.nvim_create_user_command(
     "Jvdiffsplit",

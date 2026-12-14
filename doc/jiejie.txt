@@ -112,6 +112,18 @@ COMMANDS                                                       *jiejie-commands*
                                                                         *:Jedit*
 :Jedit [object]         |:edit| a |jiejie-object|.
 
+                                                                        *:Jread*
+:Jread [object]         Empty the current buffer and |:read| a |jiejie-object|
+                        in its place, leaving the buffer modified so it can be
+                        undone with |u| or saved with |:write|. With no
+                        argument, the parent revision (`@-`) of the current
+                        file is used.
+
+:[range]Jread [object]  With a line address (e.g. `:0Jread`), insert the
+                        |jiejie-object| after that line (like |:read|). With a
+                        range (e.g. `:'<,'>Jread`), replace the selected lines
+                        with the |jiejie-object|.
+
                                                                 *:JcLog* *:JcLog!*
 :JcLog[!] [fname]       Load the change history into the |quickfix| list.
                         Jumps to the first commit unless [!] is given. This
