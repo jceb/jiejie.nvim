@@ -1,8 +1,21 @@
+--- @class BrowseHubsConfiguration
+--- @field github? string[] Custom hostnames for GitHub
+--- @field gitlab? string[] Custom hostnames for GitLab
+--- @field gitea? string[] Custom hostnames for Gitea
+--- @field forgejo? string[] Custom hostnames for Forgejo
+--- @field azure? string[] Custom hostnames for Azure DevOps
+--- @field srht? string[] Custom hostnames for SourceHut
+
+--- @class BrowseConfiguration
+--- @field hubs? BrowseHubsConfiguration Custom hostnames per forge type
+--- @field remote? string Default git remote name
+
 --- @class Configuration
 --- @field excluded_revset? string Excluded revset expression that is applied to the log view and bookmark / tag selection, see https://docs.jj-vcs.dev/latest/revsets/
 --- @field default_view? integer Default view
 --- @field dynamic_views? table<LogView> Custom views, see https://docs.jj-vcs.dev/latest/revsets/
 --- @field log_revisions? integer The number revisions shown by default in the log
+--- @field browse? BrowseConfiguration Configuration for :Jbrowse
 
 --- @type Configuration
 local DEFAULT_CONFIG = {
@@ -10,6 +23,17 @@ local DEFAULT_CONFIG = {
   -- default_view = 1,
   dynamic_views = {},
   log_revisions = 10,
+  browse = {
+    hubs = {
+      github = {},
+      gitlab = {},
+      gitea = {},
+      forgejo = {},
+      azure = {},
+      srht = {},
+    },
+    remote = nil,
+  },
 }
 
 --- @type Configuration

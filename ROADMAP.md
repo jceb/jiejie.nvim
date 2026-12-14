@@ -80,6 +80,8 @@
 - [x] Feature: add support for hiding certain branches from the log view, e.g.
       renovate/
 - [x] Commands: support pushing / pulling from different origins
+- [x] Commands: :JBrowse to open file in browser see
+      <https://github.com/NicolasGB/jj.nvim#browse-current-file-on-remote>
 
 ## Priority 1
 
@@ -141,6 +143,4 @@
 - [ ] Commands: :Jgrep for loading the commit history into the quickfix list
 - [ ] Commands: :Jcd / Jlcd change directory relative to the repository :cd /
       :lcd
-- [ ] Commands: :JBrowse to open file in browser see
-      <https://github.com/NicolasGB/jj.nvim#browse-current-file-on-remote>
 - [ ] Configuration: make mappings configurable

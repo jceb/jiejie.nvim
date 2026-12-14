@@ -59,12 +59,13 @@ Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
 `vim.g.jiejie_config` (for `vim.pack`). See
 [lua/jiejie/config.lua](./lua/jiejie/config.lua) for full type annotations.
 
-| Option            | Type        | Default | Description                                                                                        |
-| ----------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `excluded_revset` | `string`    | `""`    | [Revset](https://docs.jj-vcs.dev/latest/revsets/) excluded from log views and bookmark/tag pickers |
-| `default_view`    | `integer`   | `1`     | Index of the default log view                                                                      |
-| `dynamic_views`   | `LogView[]` | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                          |
-| `log_revisions`   | `integer`   | `10`    | Number of revisions shown by default in the log                                                    |
+| Option            | Type                  | Default | Description                                                                                        |
+| ----------------- | --------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `excluded_revset` | `string`              | `""`    | [Revset](https://docs.jj-vcs.dev/latest/revsets/) excluded from log views and bookmark/tag pickers |
+| `default_view`    | `integer`             | `1`     | Index of the default log view                                                                      |
+| `dynamic_views`   | `LogView[]`           | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                          |
+| `log_revisions`   | `integer`             | `10`    | Number of revisions shown by default in the log                                                    |
+| `browse`          | `BrowseConfiguration` | `{}`    | Custom forge hostnames (`hubs`) and default `remote` for `:Jbrowse`                                |
 
 <details>
 <summary>Example configuration (lazy.nvim &amp; vim.pack)</summary>
@@ -102,20 +103,21 @@ vim.g.jiejie_config = {
 
 ## Commands
 
-| Command                | Description                                                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `:J` / `:Jj` / `:JJ`   | Open or focus the status log buffer                                                                              |
-| `:J [args]`            | Run any `jj` CLI command (`:J!` adds `--ignore-immutable`)                                                       |
-| `:J log [file...]`     | Open status log, optionally filtered to specific file(s)                                                         |
-| `:J oplog`             | Open the operation log buffer                                                                                    |
-| `:J evolog [rev]`      | Open the evolution log buffer (defaults to `@`)                                                                  |
-| `:Jedit [object]`      | Edit a file at a given revision (e.g. `:Jedit @-:%`)                                                             |
-| `:Jread [object]`      | Replace the current buffer (or range) with a file at a given revision (defaults to `@-`)                         |
-| `:Jdiffsplit [object]` | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal) |
-| `:JcLog [file]`        | Load change history into the quickfix list (`:0JcLog` for current file)                                          |
-| `:JlLog [file]`        | Load change history into the location list (`:0JlLog` for current file)                                          |
-| `:Jblame [rev]`        | Show `jj file annotate` in a scrollbound left split (also `:J blame` / `:J annotate`)                            |
-| `:Jupdate`             | Update stale workspace                                                                                           |
+| Command                    | Description                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `:J` / `:Jj` / `:JJ`       | Open or focus the status log buffer                                                                                        |
+| `:J [args]`                | Run any `jj` CLI command (`:J!` adds `--ignore-immutable`)                                                                 |
+| `:J log [file...]`         | Open status log, optionally filtered to specific file(s)                                                                   |
+| `:J oplog`                 | Open the operation log buffer                                                                                              |
+| `:J evolog [rev]`          | Open the evolution log buffer (defaults to `@`)                                                                            |
+| `:Jedit [object]`          | Edit a file at a given revision (e.g. `:Jedit @-:%`)                                                                       |
+| `:Jread [object]`          | Replace the current buffer (or range) with a file at a given revision (defaults to `@-`)                                   |
+| `:Jdiffsplit [object]`     | Diff current file against revision or direct ancestors (`:Jvdiffsplit` / `:Jhdiffsplit` for vertical/horizontal)           |
+| `:JcLog [file]`            | Load change history into the quickfix list (`:0JcLog` for current file)                                                    |
+| `:JlLog [file]`            | Load change history into the location list (`:0JlLog` for current file)                                                    |
+| `:Jblame [rev]`            | Show `jj file annotate` in a scrollbound left split (also `:J blame` / `:J annotate`)                                      |
+| `:[range]Jbrowse[!] [obj]` | Open file, object, or commit in browser (`!` copies URL; supports GitHub, GitLab, Gitea, Forgejo, Azure DevOps, SourceHut) |
+| `:Jupdate`                 | Update stale workspace                                                                                                     |
 
 ## Keybindings
 

@@ -35,6 +35,11 @@ Available options:
   `description` (string).
 - `log_revisions` (integer, default `10`):
   Number of revisions shown by default in the log.
+- `browse` (table):
+  Configuration for |:Jbrowse|.
+  - `remote` (string, optional): Default git remote name, defaults to `origin`.
+  - `hubs` (table): Custom hostnames per forge type (`github`, `gitlab`,
+    `gitea`, `forgejo`, `azure`, `srht`), each a list of strings.
 
 Example with lazy.nvim: >lua
   {
@@ -53,6 +58,13 @@ Example with |vim.pack|: >lua
   vim.g.jiejie_config = {
     excluded_revset = 'bookmarks(glob:"renovate/*") | tracked_remote_bookmarks(glob:"renovate/*") | untracked_remote_bookmarks(glob:"renovate/*")',
     default_view = 1,
+    browse = {
+      hubs = {
+        gitlab = {
+          "git.example.com"
+        }
+      }
+    },
     dynamic_views = {
       { revset = "merges()" },
     },
@@ -142,6 +154,15 @@ COMMANDS                                                       *jiejie-commands*
                         vertical split to the left of the current window.
                         Also available as `:J blame [rev]` and
                         `:J annotate [rev]`. See |jiejie-annotate-maps|.
+
+                                                          *:Jbrowse* *:Jbrowse!*
+:[range]Jbrowse[!] [object]
+                        Open the current file, |jiejie-object|, or commit in
+                        the web browser on GitHub, GitLab, Gitea, Forgejo,
+                        Azure DevOps, or SourceHut. If [range] is given,
+                        highlight the line or line range in the browser.
+                        With <bang>, copy the URL to the clipboard instead of
+                        opening it. Also available as `:J browse [object]`.
 
                                                                       *:Jupdate*
 :Jupdate                Update the stale workspace in the current file's

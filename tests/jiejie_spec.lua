@@ -1180,3 +1180,185 @@ describe("jiejie Jread", function()
 
   --
 end)
+
+describe("jiejie browse", function()
+  local browse = require("jiejie.browse")
+  local jujutsu = require("jiejie.jujutsu")
+  local context = require("jiejie.context")
+  local commands = require("jiejie.commands")
+
+  it("parses SSH, SCP, and HTTPS remote URLs into normalized HTTPS URLs", function()
+    eq("https://github.com/example/repo", browse.parse_remote_url("git@github.com:example/repo.git").url)
+    eq("https://github.com/example/repo", browse.parse_remote_url("https://github.com/example/repo").url)
+    eq("https://github.com/example/repo", browse.parse_remote_url("ssh://user@github.com:1234/example/repo").url)
+    eq("https://cloud.gitea.com/example/repo", browse.parse_remote_url("ssh://user:password@cloud.gitea.com:1234/example/repo").url)
+    eq("https://gitlab.com/group/subgroup/repo", browse.parse_remote_url("git@gitlab.com:group/subgroup/repo.git").url)
+    eq("https://dev.azure.com/ORG/PROJECT/repo", browse.parse_remote_url("git@ssh.dev.azure.com:v3/ORG/PROJECT/repo").url)
+    eq("https://dev.azure.com/ORG/PROJECT/_git/repo", browse.parse_remote_url("https://user@dev.azure.com/ORG/PROJECT/_git/repo").url)
+    eq("https://git.sr.ht/~example/repo", browse.parse_remote_url("git@git.sr.ht:~example/repo").url)
+  end)
+
+  it("builds GitHub URLs for root, file, directory, commit, and line ranges", function()
+    local remote = "git@github.com:example/repo.git"
+    eq("https://github.com/example/repo/tree/main", browse.build_url({ remote_url = remote, ref = "main" }))
+    eq("https://github.com/example/repo/blob/main/lua/jiejie.lua", browse.build_url({ remote_url = remote, ref = "main", path = "lua/jiejie.lua" }))
+    eq(
+      "https://github.com/example/repo/blob/main/lua/jiejie.lua#L23",
+      browse.build_url({ remote_url = remote, ref = "main", path = "lua/jiejie.lua", line1 = 23 })
+    )
+    eq(
+      "https://github.com/example/repo/blob/main/lua/jiejie.lua#L10-L20",
+      browse.build_url({ remote_url = remote, ref = "main", path = "lua/jiejie.lua", line1 = 10, line2 = 20 })
+    )
+    eq("https://github.com/example/repo/tree/main/lua", browse.build_url({ remote_url = remote, ref = "main", path = "lua", is_dir = true, line1 = 5 }))
+    eq(
+      "https://github.com/example/repo/commit/deadbeef",
+      browse.build_url({ remote_url = remote, ref = "deadbeef", ref_type = "commit", commit_view = true })
+    )
+  end)
+
+  it("builds GitLab URLs for root, file, directory, commit, and line ranges", function()
+    local remote = "git@gitlab.com:group/repo.git"
+    eq("https://gitlab.com/group/repo/-/tree/main", browse.build_url({ remote_url = remote, ref = "main" }))
+    eq("https://gitlab.com/group/repo/-/blob/main/README.md", browse.build_url({ remote_url = remote, ref = "main", path = "README.md" }))
+    eq(
+      "https://gitlab.com/group/repo/-/blob/main/README.md#L15",
+      browse.build_url({ remote_url = remote, ref = "main", path = "README.md", line1 = 15 })
+    )
+    eq(
+      "https://gitlab.com/group/repo/-/blob/main/README.md#L15-25",
+      browse.build_url({ remote_url = remote, ref = "main", path = "README.md", line1 = 15, line2 = 25 })
+    )
+    eq("https://gitlab.com/group/repo/-/tree/main/docs", browse.build_url({ remote_url = remote, ref = "main", path = "docs", is_dir = true, line1 = 5 }))
+    eq(
+      "https://gitlab.com/group/repo/-/commit/deadbeef",
+      browse.build_url({ remote_url = remote, ref = "deadbeef", ref_type = "commit", commit_view = true })
+    )
+  end)
+
+  it("builds Gitea and Forgejo URLs for branches, commits, files, and line ranges", function()
+    local gitea = "https://cloud.gitea.com/example/repo"
+    eq("https://cloud.gitea.com/example/repo/src/branch/main", browse.build_url({ remote_url = gitea, ref = "main" }))
+    eq("https://cloud.gitea.com/example/repo/src/branch/main/src/init.lua", browse.build_url({ remote_url = gitea, ref = "main", path = "src/init.lua" }))
+    eq(
+      "https://cloud.gitea.com/example/repo/src/branch/main/src/init.lua#L10-L20",
+      browse.build_url({ remote_url = gitea, ref = "main", path = "src/init.lua", line1 = 10, line2 = 20 })
+    )
+    eq(
+      "https://cloud.gitea.com/example/repo/src/commit/abc123/src/init.lua",
+      browse.build_url({ remote_url = gitea, ref = "abc123", ref_type = "commit", path = "src/init.lua" })
+    )
+    eq(
+      "https://cloud.gitea.com/example/repo/commit/abc123",
+      browse.build_url({ remote_url = gitea, ref = "abc123", ref_type = "commit", commit_view = true })
+    )
+
+    local forgejo = "https://codeberg.org/example/repo"
+    eq("https://codeberg.org/example/repo/src/branch/main", browse.build_url({ remote_url = forgejo, ref = "main" }))
+    eq(
+      "https://codeberg.org/example/repo/src/branch/main/huburl#L23",
+      browse.build_url({ remote_url = forgejo, ref = "main", path = "huburl", line1 = 23 })
+    )
+    eq(
+      "https://codeberg.org/example/repo/src/commit/abc123/huburl",
+      browse.build_url({ remote_url = forgejo, ref = "abc123", ref_type = "commit", path = "huburl" })
+    )
+  end)
+
+  it("builds Azure DevOps URLs for SSH/HTTPS, branches, commits, paths, and lines", function()
+    local azure_ssh = "git@ssh.dev.azure.com:v3/ORG/PROJECT/repo"
+    eq("https://dev.azure.com/ORG/PROJECT/_git/repo?version=GBmain", browse.build_url({ remote_url = azure_ssh, ref = "main" }))
+
+    local azure_https = "https://user@dev.azure.com/ORG/PROJECT/_git/repo"
+    eq("https://dev.azure.com/ORG/PROJECT/_git/repo?version=GBmain", browse.build_url({ remote_url = azure_https, ref = "main" }))
+    eq(
+      "https://dev.azure.com/ORG/PROJECT/_git/repo?version=GBmain&path=src%2Fmain.lua",
+      browse.build_url({ remote_url = azure_https, ref = "main", path = "src/main.lua" })
+    )
+    eq(
+      "https://dev.azure.com/ORG/PROJECT/_git/repo?version=GBmain&path=src%2Fmain.lua&line=10&lineEnd=21&lineStartColumn=1&lineEndColumn=1",
+      browse.build_url({ remote_url = azure_https, ref = "main", path = "src/main.lua", line1 = 10, line2 = 20 })
+    )
+    eq(
+      "https://dev.azure.com/ORG/PROJECT/_git/repo?version=GCdeadbeef&path=src%2Fmain.lua",
+      browse.build_url({ remote_url = azure_https, ref = "deadbeef", ref_type = "commit", path = "src/main.lua" })
+    )
+    eq(
+      "https://dev.azure.com/ORG/PROJECT/_git/repo/commit/deadbeef",
+      browse.build_url({ remote_url = azure_https, ref = "deadbeef", ref_type = "commit", commit_view = true })
+    )
+  end)
+
+  it("builds SourceHut URLs and supports custom hub hostnames", function()
+    local srht = "git@git.sr.ht:~example/repo"
+    eq("https://git.sr.ht/~example/repo/tree/main?view-source=", browse.build_url({ remote_url = srht, ref = "main" }))
+    eq(
+      "https://git.sr.ht/~example/repo/tree/main/huburl?view-source=#L23",
+      browse.build_url({ remote_url = srht, ref = "main", path = "huburl", line1 = 23 })
+    )
+
+    local self_hosted_gitea = "git@git.mycompany.com:team/project.git"
+    eq(
+      "https://git.mycompany.com/team/project/src/branch/main/file.lua#L5",
+      browse.build_url({
+        remote_url = self_hosted_gitea,
+        ref = "main",
+        path = "file.lua",
+        line1 = 5,
+        hubs = { gitea = { "git.mycompany.com" } },
+      })
+    )
+  end)
+
+  it("Jbrowse opens URL or copies with bang, including line ranges", function()
+    local orig_cli = jujutsu.cli
+    local orig_get_root = jujutsu.get_root
+    local orig_get_context = context.get_context
+    local orig_ui_open = vim.ui.open
+    local orig_notify = vim.notify
+    local opened = {}
+
+    jujutsu.get_root = function()
+      return "/tmp/repo"
+    end
+    context.get_context = function(root)
+      return { root = root or "/tmp/repo" }
+    end
+    vim.ui.open = function(url)
+      table.insert(opened, url)
+    end
+    vim.notify = function() end
+
+    jujutsu.cli = function(_, cmd, opts)
+      if cmd == "git" and opts.args[1] == "remote" then
+        return { code = 0, stdout = "origin git@github.com:example/repo.git\n", stderr = "" }
+      elseif cmd == "log" and opts.args[3] == "heads(::@ & bookmarks())" then
+        return { code = 0, stdout = "origin\tmain\n", stderr = "" }
+      elseif cmd == "log" and opts.args[3] == "@-" then
+        return { code = 0, stdout = "0123456789abcdef0123456789abcdef01234567\t\n", stderr = "" }
+      end
+      return { code = 0, stdout = "", stderr = "" }
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_name(buf, "/tmp/repo/lua/app.lua")
+
+    commands.Jbrowse({ fargs = {}, range = 0, line1 = 1, line2 = 1, bang = false })
+    eq("https://github.com/example/repo/blob/main/lua/app.lua", opened[1])
+
+    commands.Jbrowse({ fargs = {}, range = 2, line1 = 12, line2 = 18, bang = true })
+    eq("https://github.com/example/repo/blob/main/lua/app.lua#L12-L18", vim.fn.getreg('"'))
+    eq(1, #opened)
+
+    commands.Jbrowse({ fargs = { "@-:%" }, range = 0, line1 = 1, line2 = 1, bang = false })
+    eq("https://github.com/example/repo/blob/0123456789abcdef0123456789abcdef01234567/lua/app.lua", opened[2])
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+    jujutsu.cli = orig_cli
+    jujutsu.get_root = orig_get_root
+    context.get_context = orig_get_context
+    vim.ui.open = orig_ui_open
+    vim.notify = orig_notify
+  end)
+end)

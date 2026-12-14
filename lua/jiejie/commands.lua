@@ -2,6 +2,7 @@ local context = require("jiejie.context")
 local jujutsu = require("jiejie.jujutsu")
 local parsers = require("jiejie.parsers")
 local annotate = require("jiejie.annotate")
+local browse = require("jiejie.browse")
 local api = require("jiejie.api")
 local buffer = require("jiejie.buffer")
 local log_view = require("jiejie.log_view")
@@ -136,6 +137,20 @@ local commands = {
 
   --- @param ctx Context context
   --- @param args string[] Arguments for command
+  --- @param opts? {force?: boolean, vertical?: boolean, line1?: integer, line2?: integer, range?: integer} Options
+  browse = function(ctx, cmd, args, opts)
+    local lopts = opts or {}
+    local largs = args or {}
+    browse.open(ctx, {
+      object = largs[1],
+      line1 = lopts.range and lopts.range > 0 and lopts.line1 or nil,
+      line2 = lopts.range and lopts.range == 2 and lopts.line2 or nil,
+      copy = lopts.force,
+    })
+  end,
+
+  --- @param ctx Context context
+  --- @param args string[] Arguments for command
   --- @param opts? {force?: boolean, vertical?: boolean} Options
   default = function(ctx, cmd, args, opts)
     local lopts = opts or {}
@@ -155,6 +170,9 @@ function M.Jj(args)
   command(ctx, cmd, #args.fargs > 1 and vim.list_slice(args.fargs, 2) or {}, {
     vertical = args.smods.vertical,
     force = args.bang,
+    range = args.range,
+    line1 = args.line1,
+    line2 = args.line2,
   })
 end
 
@@ -318,6 +336,27 @@ function M.Jblame(args)
 end
 
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jbrowse(args)
+  local bufname = vim.api.nvim_buf_get_name(0)
+  local root
+  if vim.startswith(bufname, "jiejie://") then
+    local url = parsers.parse_url(bufname)
+    root = url and url.root or nil
+  elseif bufname ~= "" then
+    local directory = vim.fn.fnamemodify(bufname, ":p:h")
+    root = jujutsu.get_root(directory)
+  end
+  local ctx = context.get_context(root)
+  assert(ctx, "Working directory does not belong to a Jujutsu repository")
+  browse.open(ctx, {
+    object = #args.fargs > 0 and args.fargs[1] or nil,
+    line1 = args.range > 0 and args.line1 or nil,
+    line2 = args.range == 2 and args.line2 or nil,
+    copy = args.bang,
+  })
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
 function M.Jupdate(args)
   local file = nil
   if args.range == 1 and args.count == 0 then
@@ -362,6 +401,7 @@ function M.setup()
     { desc = "Load the change history into the location list.", nargs = "?", bang = true, count = 0, complete = "file" }
   )
   vim.api.nvim_create_user_command("Jblame", M.Jblame, { desc = "Show file annotations (jj file annotate) in a scrollbound split", nargs = "?" })
+  vim.api.nvim_create_user_command("Jbrowse", M.Jbrowse, { desc = "Open current file or revision in browser (! to copy URL)", nargs = "?", range = true, bang = true })
   vim.api.nvim_create_user_command("Jupdate", M.Jupdate, { desc = "Update a stale workspace", count = 0 })
   local id = vim.api.nvim_create_augroup("Jiejie", {})
   require("jiejie.log").setup(id)
