@@ -707,10 +707,7 @@ function M.change_fix(ctx, changes, opts)
   M.cli(ctx, "fix", {
     args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
     on_exit = function()
-      vim.notify(
-        "Fixed change(s) " .. table.concat(short_ids, ", ") .. (lopts.all_lines and " (all lines)" or ""),
-        vim.log.levels.INFO
-      )
+      vim.notify("Fixed change(s) " .. table.concat(short_ids, ", ") .. (lopts.all_lines and " (all lines)" or ""), vim.log.levels.INFO)
       if lopts.on_exit then
         lopts.on_exit()
       end

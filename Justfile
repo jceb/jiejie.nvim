@@ -7,9 +7,10 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 default:
     @just -l
 
-# Format Justfile
+# Format Justfile and code
 format:
     @just --fmt --unstable
+    @stylua **/*.lua
 
 # Test application
 test:
