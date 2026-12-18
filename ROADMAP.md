@@ -194,7 +194,7 @@
 - [ ] `lua/jiejie/log_buffer_mappings.lua`: Detect untracked local
       bookmarks/tags on remotes for `cbk` / `ctk` instead of limiting to
       `limit_to_change` (`FIXME`)
-- [ ] `lua/jiejie/log_buffer.lua`: Guard `vim.wo[winid][0].winbar` with
+- [x] `lua/jiejie/log_buffer.lua`: Guard `vim.wo[winid][0].winbar` with
       `vim.api.nvim_win_is_valid(winid)` inside the async `api.workspace_list`
       callback
 
@@ -251,7 +251,7 @@
       `vim.b[ctx.buf]` instead of `vim.b`, and use
       `vim.api.nvim_get_current_tabpage()` directly instead of `math.random` for
       `tabid` (also resolves `FIXME` about `tabnr` instability)
-- [ ] `lua/jiejie/log.lua` & `lua/jiejie/log_buffer.lua`: Remove redundant
+- [x] `lua/jiejie/log.lua` & `lua/jiejie/log_buffer.lua`: Remove redundant
       `vim.version.ge(vim.version(), "0.13.0-dev")` checks now that Neovim
       0.13+ is required (and document Neovim >= 0.13 in `README.md`)
 

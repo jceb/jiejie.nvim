@@ -251,7 +251,7 @@ function M.setup(id)
         return
       end
       ctx.buf = buf
-      if vim.api.nvim_get_current_buf() == buf and vim.version.ge(vim.version(), "0.13.0-dev") then
+      if vim.api.nvim_get_current_buf() == buf then
         local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
         if vim.fn.isdirectory(bdir) then
           vim.cmd({ cmd = "bcd", args = { bdir } })
@@ -305,12 +305,10 @@ function M.setup(id)
         -- dectect file type
         vim.cmd.windo({ range = { winnr }, args = { "filetype", "detect" } })
         vim.cmd.windo({ range = { winnr }, args = { "doau", "BufReadPost" } })
-        if vim.version.ge(vim.version(), "0.13.0-dev") then
-          local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
-          if vim.fn.isdirectory(bdir) then
-            vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
-            vim.wo[winid].winbar = "[rv] " .. (url.revision or "<unknown>")
-          end
+        local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
+        if vim.fn.isdirectory(bdir) then
+          vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
+          vim.wo[winid].winbar = "[rv] " .. (url.revision or "<unknown>")
         end
 
         if bufid ~= buf then
@@ -362,15 +360,13 @@ function M.setup(id)
       load_jiejie_buffer(ev.buf, ev.file, { from_bufread = true })
     end,
   })
-  if vim.version.ge(vim.version(), "0.13.0-dev") then
-    vim.api.nvim_create_autocmd("SessionLoadPost", {
-      pattern = "*",
-      group = id,
-      callback = function()
-        vim.schedule(restore_visible_buffers)
-      end,
-    })
-  end
+  vim.api.nvim_create_autocmd("SessionLoadPost", {
+    pattern = "*",
+    group = id,
+    callback = function()
+      vim.schedule(restore_visible_buffers)
+    end,
+  })
   vim.api.nvim_create_autocmd("BufWinEnter", {
     pattern = "jiejie://*",
     group = id,

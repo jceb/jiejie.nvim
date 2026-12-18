@@ -37,7 +37,7 @@ control system, heavily inspired by
 
 ## Requirements
 
-- Neovim
+- Neovim >= 0.13
 - [Jujutsu (`jj`)](https://docs.jj-vcs.dev/latest/install-and-setup/)
 - [Git (`git`)](https://git-scm.com/) for checking out pull requests
   (`:Jpr checkout ID`)
