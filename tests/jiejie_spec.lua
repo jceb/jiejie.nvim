@@ -2454,4 +2454,51 @@ describe("jiejie bug fixes", function()
 
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it("[c and ]c navigate between inline diff hunks across files and changes", function()
+    local mappings = require("jiejie.log_buffer_mappings")
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "○  ab\t†‡first⌠⌡∫∬∭∮∴abcdefghijklmnopqrstuvwxyz012345∵a@b≁a@b∶∷commit1∼∾1∿",
+      "│  M a.txt",
+      "@@ -1,2 +1,2 @@",
+      "-old1",
+      "+new1",
+      "@@ -10,2 +10,2 @@",
+      "-old2",
+      "+new2",
+      "│  M b.txt",
+      "@@ -1 +1 @@",
+      "-old3",
+      "+new3",
+    })
+    local ctx = { root = "/tmp", buf = buf }
+    local next_hunk = mappings.fns["]c"]({ search_downwards = true })
+    local prev_hunk = mappings.fns["]c"]({ search_downwards = false })
+
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    assert.is_true(next_hunk({ ctx = ctx }))
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+
+    assert.is_true(next_hunk({ ctx = ctx }))
+    eq(6, vim.api.nvim_win_get_cursor(0)[1])
+
+    assert.is_true(next_hunk({ ctx = ctx }))
+    eq(10, vim.api.nvim_win_get_cursor(0)[1])
+
+    assert.is_false(next_hunk({ ctx = ctx }))
+    eq(10, vim.api.nvim_win_get_cursor(0)[1])
+
+    assert.is_true(prev_hunk({ ctx = ctx }))
+    eq(6, vim.api.nvim_win_get_cursor(0)[1])
+
+    assert.is_true(prev_hunk({ ctx = ctx }))
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+
+    assert.is_false(prev_hunk({ ctx = ctx }))
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

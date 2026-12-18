@@ -39,7 +39,6 @@
       e.g. via `search()`
 - [ ] Log: navigation should open folds
 - [ ] Mapping: `.` — make mappings repeatable
-- [ ] Navigation: implement hunk navigation (`[c`, `]c`)
 - [ ] Navigation: implement end-of-section navigation (`[]`, `][`)
 
 ## Tech Debt & Testing
@@ -72,6 +71,7 @@
 <details>
 <summary>Features, Commands & Configuration</summary>
 
+- [x] Navigation: implement hunk navigation (`[c`, `]c`)
 - [x] Statusline: provide winbar integration (file name, diff id, change id)
 - [x] Basic feature: Display log in window
 - [x] Basic feature: Make `J` / `Jj` a simple wrapper for `jj` CLI

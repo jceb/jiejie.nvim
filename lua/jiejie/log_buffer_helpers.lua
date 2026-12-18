@@ -549,11 +549,11 @@ function M.search_hunk(fn, opts)
           break
         end
         local file = parsers.parse_filename(line, linenr + idx - 1)
-        if file then
+        if file and not lopts.skip_past_file then
           break
         end
         local change = parsers.parse_change(line, linenr + idx - 1)
-        if change then
+        if change and not lopts.skip_past_change then
           break
         end
       end

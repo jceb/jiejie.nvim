@@ -255,6 +255,12 @@ K                       Open full change under the cursor in a preview window.
                                                                      *jiejie_]m*
 ]m                      Jump [count] files forward.
 
+                                                                     *jiejie_[c*
+[c                      Jump [count] inline diff hunks backward.
+
+                                                                     *jiejie_]c*
+]c                      Jump [count] inline diff hunks forward.
+
                                                                       *jiejie-d*
 Diff maps ~
 

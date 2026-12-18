@@ -227,6 +227,7 @@ reference.
 | `(` / `)`          | Prev / next change or file                              |
 | `{` / `}`          | Prev / next change                                      |
 | `[m` / `]m`        | Prev / next file                                        |
+| `[c` / `]c`        | Prev / next inline diff hunk                            |
 | `[[` / `]]`        | Prev / next section                                     |
 | `<C-a>` / `<C-x>`  | Show more / fewer revisions                             |
 | `<C-c>`            | Stop any running background `jj` command                |

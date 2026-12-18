@@ -144,6 +144,38 @@ M.fns = {
     )
   end,
 
+  --- Jump to next/previous inline diff hunk (`]c` / `[c`)
+  --- @param opts? {search_downwards?: boolean}
+  --- @return fun(args?: WithArgs): boolean
+  ["]c"] = function(opts)
+    local lopts = opts or {}
+    local offset = lopts.search_downwards and 1 or -1
+    return function(args)
+      local count = math.max(vim.v.count, 1)
+      local winid = vim.api.nvim_get_current_win()
+      local jumped = false
+      for _ = 1, count do
+        local found_hunk = nil
+        helpers.search_hunk(function(hargs)
+          found_hunk = hargs.hunk
+          return true
+        end, {
+          search_downwards = lopts.search_downwards,
+          linenr_offset = offset,
+          skip_past_file = true,
+          skip_past_change = true,
+          err_continue = true,
+        })(args)
+        if not found_hunk then
+          break
+        end
+        api.set_cursor(winid, { found_hunk.linenr, 0 })
+        jumped = true
+      end
+      return jumped
+    end
+  end,
+
   --- @param opts {before?: boolean}
   --- - before: Shift before the current commit
   --- @return fun(args?: WithArgs): boolean
@@ -441,7 +473,11 @@ M.fns = {
         if lopts.with_action == 2 ^ 2 then
           table.insert(changes, api.construct_dummy_change(args.bookmark.name))
         elseif lopts.with_action == 2 ^ 1 then
-          table.insert(changes, args.dst_change)
+          if args.dst_changes then
+            vim.list_extend(changes, args.dst_changes)
+          elseif args.dst_change then
+            table.insert(changes, args.dst_change)
+          end
         elseif lopts.with_action == 2 ^ 0 then
           if args.src_change.current_working_copy then
             vim.notify("Can't merge @ with itself", vim.log.levels.ERROR)
@@ -1370,6 +1406,16 @@ M.nmaps = {
     key = "]m",
     fn = M.fns["]"]({ key = "]m", search_downwards = true, to_file = true }),
     desc = "Next file",
+  },
+  {
+    key = "[c",
+    fn = M.fns["]c"]({ search_downwards = false }),
+    desc = "Prev hunk",
+  },
+  {
+    key = "]c",
+    fn = M.fns["]c"]({ search_downwards = true }),
+    desc = "Next hunk",
   },
 
   -- Diff maps {{{1
