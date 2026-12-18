@@ -155,7 +155,7 @@ end
 function M.parse_filename(line, linenr)
   local match = vim.fn.matchlist(
     line,
-    [[^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\([MADRC]\) \(.\+\)$]]
+    [[^\%([ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\|   \+\)\([MADRC]\) \(.\+\)$]]
   )
   if #match == 0 then
     return nil

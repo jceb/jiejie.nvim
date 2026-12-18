@@ -84,12 +84,12 @@ syn.match("jiejieChangeMessageEmpty", "(no description set)", { contained = true
 syn.match("jiejieChangeMessage", ".\\+", { contained = true })
 
 syn.region("jiejieFileSection", {
-  start = [[^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+[MADRC] ]],
-  ["end"] = [[^\%([╭╮├┤╰─╯│┬┴┼~@×◆○][^@]\)\@=]],
+  start = [[^\%([ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\|   \+\)[MADRC] ]],
+  ["end"] = [[^\%([╭╮├┤╰─╯│┬┴┼~@×◆○][^@]\|   \+[MADRC] \)\@=]],
   containedin = "jiejieChangeSection",
   contained = true,
 })
-syn.match("jiejieFileGraph", "^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \\+", {
+syn.match("jiejieFileGraph", [[^\%([ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\|   \+\)]], {
   contained = true,
   containedin = "jiejieFileSection",
   nextgroup = { "jiejieFileModified", "jiejieFileDeleted", "jiejieFileAdded", "jiejieFileRenamed", "jiejieFileCopied" },

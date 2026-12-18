@@ -551,6 +551,20 @@ describe("jiejie parse_filename", function()
     eq(expected, result)
   end)
 
+  it("When parsing a filename without a leading pipe sign (leading spaces), the parser shall yield the filename", function()
+    eq({
+      modification = "M",
+      filename = "file3.txt",
+      linenr = 23,
+    }, require("jiejie.parsers").parse_filename("   M file3.txt", 23))
+    eq({
+      modification = "A",
+      filename = "lua/jiejie/new.lua",
+      linenr = 24,
+    }, require("jiejie.parsers").parse_filename("     A lua/jiejie/new.lua", 24))
+    eq(nil, require("jiejie.parsers").parse_filename("  M too_few_spaces.txt", 25))
+  end)
+
   --
 end)
 

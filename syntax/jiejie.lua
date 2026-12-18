@@ -34,12 +34,12 @@ syn.match("jiejieChangeStatusConflict", "×", { contained = true, nextgroup = "j
 syn.match("jiejieChangeStatusImmutable", "◆", { contained = true, nextgroup = "jiejieChangeGraph" })
 
 syn.region("jiejieFileSection", {
-  start = [[^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+[MADRC] ]],
-  ["end"] = [[^\%([╭╮├┤╰─╯│┬┴┼~@×◆○][^@]\)\@=]],
+  start = [[^\%([ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\|   \+\)[MADRC] ]],
+  ["end"] = [[^\%([╭╮├┤╰─╯│┬┴┼~@×◆○][^@]\|   \+[MADRC] \)\@=]],
   containedin = "jiejieChangeSection",
   contained = true,
 })
-syn.match("jiejieFileGraph", "^[ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \\+", {
+syn.match("jiejieFileGraph", [[^\%([ ╭╮├┤╰─╯│┬┴┼~]*[╭╮├┤╰─╯│┬┴┼~][ ╭╮├┤╰─╯│┬┴┼~]*  \+\|   \+\)]], {
   contained = true,
   containedin = "jiejieFileSection",
   nextgroup = { "jiejieFileModified", "jiejieFileDeleted", "jiejieFileAdded", "jiejieFileRenamed", "jiejieFileCopied" },
@@ -56,7 +56,7 @@ end
 syn.match("jiejieFilename", ".\\+$", { contained = true, nextgroup = "jiejieHunkSection", skipnl = true })
 syn.region("jiejieHunkSection", {
   start = [[^\%(@@\+ -\|Binary files \)\@=]],
-  ["end"] = [[^\%([╭╮├┤╰─╯│┬┴┼~@×◆○][^@]\)\@=]],
+  ["end"] = [[^\%([╭╮├┤╰─╯│┬┴┼~@×◆○][^@]\|   \+[MADRC] \)\@=]],
   contains = { "diffLine", "diffRemoved", "diffAdded", "diffNoEOL", "diffBDiffer" },
   contained = true,
   fold = true,
