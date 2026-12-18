@@ -149,26 +149,26 @@ function M.setup(id)
     pattern = "*",
     group = id,
     callback = function(ev)
-      if vim.b.jiejie_check == false then
+      if vim.b[ev.buf].jiejie_check == false then
         return
       end
       local file_stats = vim.uv.fs_stat(ev.file)
       if file_stats then
         vim.cmd.checktime()
-        if not vim.b.jiejie_check then
-          vim.b.jiejie_check = true
-          vim.b.jiejie_root = jujutsu.get_root(vim.fn.fnamemodify(ev.file, ":h"))
-          if not vim.b.jiejie_root then
-            vim.b.jiejie_check = false
+        if not vim.b[ev.buf].jiejie_check then
+          vim.b[ev.buf].jiejie_check = true
+          vim.b[ev.buf].jiejie_root = jujutsu.get_root(vim.fn.fnamemodify(ev.file, ":h"))
+          if not vim.b[ev.buf].jiejie_root then
+            vim.b[ev.buf].jiejie_check = false
           end
         end
-        local ctx = context.get_context(vim.b.jiejie_root)
+        local ctx = context.get_context(vim.b[ev.buf].jiejie_root)
         if ctx then
           local log_dirty_check = require("jiejie.log_dirty_check")
           log_dirty_check.dirty_mark_all_content(ctx.root)
         end
       else
-        vim.b.jiejie_check = false
+        vim.b[ev.buf].jiejie_check = false
       end
     end,
   })
@@ -196,10 +196,15 @@ function M.setup(id)
       error("Error: unknown URL: " .. target_file)
     end
     vim.b[buf].jiejie_loading = true
-    local function finish()
+    local function finish(fire_bufreadpost)
       if vim.api.nvim_buf_is_valid(buf) then
         vim.b[buf].jiejie_loading = false
         vim.b[buf].jiejie_loaded = true
+        if fire_bufreadpost and lopts.from_bufread then
+          vim.api.nvim_buf_call(buf, function()
+            vim.cmd.doau("BufReadPost")
+          end)
+        end
       end
       if lopts.on_done then
         lopts.on_done()
@@ -234,7 +239,7 @@ function M.setup(id)
           context.set_context(_ctx)
           log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.LOG)
           vim.cmd.doau("User JiejieLogLoaded")
-          finish()
+          finish(true)
         end))
       elseif url.is_evolog then
         ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { evolog = ctx.buf })
@@ -242,7 +247,7 @@ function M.setup(id)
           context.set_context(_ctx)
           log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.EVOLOG)
           vim.cmd.doau("User JiejieEvoLogLoaded")
-          finish()
+          finish(true)
         end))
       elseif url.is_oplog then
         ctx.bufs = vim.tbl_extend("force", ctx.bufs or {}, { oplog = ctx.buf })
@@ -250,11 +255,8 @@ function M.setup(id)
           context.set_context(_ctx)
           log_buffer.setup_buffer(_ctx, buffer.BUFFER_TYPE.OPLOG)
           vim.cmd.doau("User JiejieOpLogLoaded")
-          finish()
+          finish(true)
         end))
-      end
-      if lopts.from_bufread then
-        vim.cmd.doau("BufReadPost")
       end
     else
       -- Regular file / commit buffers
@@ -283,7 +285,7 @@ function M.setup(id)
           local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
           if vim.fn.isdirectory(bdir) then
             vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
-            vim.wo[winid][0].winbar = "[revision] " .. (url.revision or "<unknown>")
+            vim.wo[winid].winbar = "[revision] " .. (url.revision or "<unknown>")
           end
         end
 

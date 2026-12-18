@@ -169,7 +169,7 @@ M.fns = {
           })
         end
         api.cli(args.ctx, "rebase", {
-          args = jujutsu.ignore_immtuable(_args, { force = args.force }),
+          args = jujutsu.ignore_immutable(_args, { force = args.force }),
           on_exit = function()
             local dst_id = api.get_change_id(_dst_change, true)
             vim.notify(
@@ -592,7 +592,7 @@ M.fns = {
             table.insert(src_short_ids, api.get_change_id(sc, true))
           end
           api.cli(args.ctx, "duplicate", {
-            args = jujutsu.ignore_immtuable(cli_args, { force = args.force }),
+            args = jujutsu.ignore_immutable(cli_args, { force = args.force }),
             on_exit = function()
               vim.notify("Duplicated change(s) " .. table.concat(src_short_ids, ", ") .. " onto " .. api.get_change_id(dst_change, true), vim.log.levels.INFO)
             end,
@@ -876,7 +876,7 @@ M.fns = {
         end
         vim.list_extend(cli_args, { "-d", api.get_change_id(dst_change) })
         api.cli(args.ctx, "rebase", {
-          args = jujutsu.ignore_immtuable(cli_args, { force = args.force }),
+          args = jujutsu.ignore_immutable(cli_args, { force = args.force }),
           on_exit = function()
             vim.notify("Rebased change(s) " .. table.concat(src_short_ids, ", ") .. " onto " .. api.get_change_id(dst_change, true), vim.log.levels.INFO)
           end,

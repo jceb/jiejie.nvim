@@ -87,8 +87,10 @@ end
 --- @param flag? number Clear a specific flag instead of all flags
 function M.dirty_clear(buf, flag)
   if helpers.is_valid(buf) then
-    vim.api.nvim_buf_set_var(buf, "jiejie_dirty", flag and bit.bxor(flag, vim.b.jiejie_dirty or 0) or 0)
-    vim.api.nvim_buf_set_var(buf, "jiejie_dirty_cursor", nil)
+    vim.api.nvim_buf_set_var(buf, "jiejie_dirty", flag and bit.band(vim.b[buf].jiejie_dirty or 0, bit.bnot(flag)) or 0)
+    if not flag or bit.band(flag, M.DIRTY_CURSOR) ~= 0 then
+      vim.api.nvim_buf_set_var(buf, "jiejie_dirty_cursor", nil)
+    end
   end
 end
 

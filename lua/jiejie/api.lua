@@ -20,7 +20,7 @@ local function start_dummy_editor(ctx, cmd, args, opts)
   local lopts = opts or {}
   local editor = jujutsu.create_dummy_editor()
   local exec = jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(
+    args = jujutsu.ignore_immutable(
       vim.list_extend({
         "--quiet",
         -- "--debug",
@@ -175,8 +175,8 @@ function M.reload_or_error(ctx, cmd, opts)
         vim.schedule(function()
           vim.notify("Command failed with non-zero exit code: " .. out.code .. "\n\tjj " .. cmd, vim.log.levels.ERROR)
         end)
-        return
       end
+      return
     end
     local log_dirty_check = require("jiejie.log_dirty_check")
     log_dirty_check.dirty_mark_all_content(ctx.root)
@@ -199,7 +199,7 @@ M.CHANGE_STATUS = {
 }
 
 --- @enum OperationChangeStatus
-M.CHANGE_STATUS = {
+M.OPERATION_CHANGE_STATUS = {
   CURRENT = "@",
   HEAD = "○",
 }
@@ -214,7 +214,7 @@ local function notify_immutable(change, opts)
   local lopts = opts or {}
   if not change.current_working_copy and change.immutable and not lopts.force then
     vim.notify("Change `" .. M.get_change_id(change, true) .. "` is immutable, use force to modify it!", vim.log.levels.ERROR)
-    return false
+    return true
   end
   return false
 end
@@ -417,8 +417,11 @@ end
 local function run_on_buf(fn, opts, path)
   local lopts = opts or {}
   local result = true
+  local dir_prefix = lopts.directory and (path:gsub("/$", "") .. "/") or nil
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if not lopts.directory and vim.api.nvim_buf_get_name(bufnr) == path or vim.startswith(vim.api.nvim_buf_get_name(bufnr), path) then
+    local name = vim.api.nvim_buf_get_name(bufnr)
+    local matches = (not lopts.directory and name == path) or (lopts.directory and (name == path or vim.startswith(name, dir_prefix)))
+    if matches then
       local ok, err = pcall(fn, bufnr)
       if not ok then
         result = ok
@@ -574,7 +577,7 @@ function M.change_abandon(ctx, changes, opts)
     table.insert(short_ids, M.get_change_id(ch, true))
   end
   jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
@@ -614,7 +617,7 @@ function M.change_new(ctx, opts)
     end
   end
   jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), lopts),
   })
 end
@@ -667,7 +670,7 @@ function M.change_split(ctx, src_change, opts)
   end
   local cmd = "split"
   jujutsu.term(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
@@ -705,7 +708,7 @@ function M.change_fix(ctx, changes, opts)
     table.insert(args, "--all-lines")
   end
   M.cli(ctx, "fix", {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = function()
       vim.notify("Fixed change(s) " .. table.concat(short_ids, ", ") .. (lopts.all_lines and " (all lines)" or ""), vim.log.levels.INFO)
       if lopts.on_exit then
@@ -735,7 +738,7 @@ function M.change_metaedit(ctx, changes, opts)
     table.insert(short_ids, M.get_change_id(ch, true))
   end
   M.cli(ctx, "metaedit", {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = function()
       vim.notify("Updated metadata for change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
       if lopts.on_exit then
@@ -772,7 +775,7 @@ function M.change_absorb(ctx, src_change, opts)
     vim.list_extend(args, lopts.files)
   end
   M.cli(ctx, "absorb", {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = function()
       local msg = "Absorbed change " .. M.get_change_id(src_change, true)
       if #dst_short_ids > 0 then
@@ -813,7 +816,7 @@ function M.change_squash(ctx, src_change, opts)
   local cmd = "squash"
   if lopts.interactive then
     jujutsu.term(ctx, cmd, {
-      args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+      args = jujutsu.ignore_immutable(args, { force = lopts.force }),
       on_exit = M.reload_or_error(
         ctx,
         table.concat(vim.list_extend({ cmd }, args), " "),
@@ -859,7 +862,7 @@ function M.change_edit(ctx, change, opts)
   local cmd = "edit"
   local args = { M.get_change_id(change) }
   jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
@@ -907,7 +910,7 @@ function M.change_describe(ctx, change, opts)
         end
         local new_description = vim.list_extend({ vim.trim(input) }, vim.list_slice(current_description, 2, #current_description))
         local cmd = "describe"
-        local desc_args = jujutsu.ignore_immtuable({
+        local desc_args = jujutsu.ignore_immutable({
           "-r",
           M.get_change_id(change),
           "--stdin",
@@ -957,7 +960,7 @@ function M.change_revert(ctx, changes, opts)
   end
   vim.list_extend(args, { "-d", "@" })
   jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
@@ -1000,7 +1003,7 @@ function M.object_edit(ctx, file, change, opts)
     -- it it does'nt exist, cause a new window to be created
     vim.cmd.wincmd("p")
     winid_new = vim.api.nvim_get_current_win()
-    if vim.wo[winid_new][0].previewwindow then
+    if vim.wo[winid_new].previewwindow then
       local winids = vim.api.nvim_tabpage_list_wins(0)
       local found
       for _, _winid in ipairs(winids) do
@@ -1125,7 +1128,7 @@ function M.file_restore(ctx, files, change, opts)
     table.insert(names, f.filename)
   end
   jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args, { force = lopts.force }),
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
@@ -1147,8 +1150,7 @@ function M.operation_restore(ctx, change)
   local cmd = "operation"
   local args = { "restore", change.id }
   jujutsu.cli(ctx, cmd, {
-    args = jujutsu.ignore_immtuable(args),
-    -- TODO: reload regular log as well
+    args = jujutsu.ignore_immutable(args),
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
@@ -1169,6 +1171,7 @@ function M.reload(ctx, callback)
   assert(ctx, "Context not provided: ctx")
   if vim.api.nvim_get_current_buf() ~= ctx.buf then
     callback(nil)
+    return
   end
   if vim.o.filetype == "jiejie" then
     require("jiejie.log").load(ctx, callback)

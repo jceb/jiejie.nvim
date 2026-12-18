@@ -154,7 +154,8 @@ end
 --- @return Context
 function M.setup_buffer(ctx)
   assert(ctx, "Context not provided: ctx")
-  vim.b[ctx.buf or 0].jiejie_log_view = 1
+  local buf = ctx.buf or 0
+  vim.b[buf].jiejie_log_view = vim.b[buf].jiejie_log_view or M.LOG_DEFAULT_VIEW
   return ctx
 end
 

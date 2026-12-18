@@ -251,14 +251,14 @@ end
 --- @param cursor_offset number Line number in log buffer that contains the hunk
 --- @return Hunk?
 function M.parse_hunk(line, linenr, cursor_offset)
-  local match = vim.fn.matchlist(line, [[^@@ -\([0-9]\+\),\([0-9]\+\) +\([0-9]\+\),\([0-9]\+\) @@]])
+  local match = vim.fn.matchlist(line, [[^@@ -\([0-9]\+\)\%(,\([0-9]\+\)\)\? +\([0-9]\+\)\%(,\([0-9]\+\)\)\? @@]])
   if #match == 0 then
     return nil
   end
   local start_line = tonumber(match[2])
-  local start_lines = tonumber(match[3])
+  local start_lines = match[3] ~= "" and tonumber(match[3]) or 1
   local end_line = tonumber(match[4])
-  local end_lines = tonumber(match[5])
+  local end_lines = match[5] ~= "" and tonumber(match[5]) or 1
   return {
     start_line = start_line,
     start_lines = start_lines,

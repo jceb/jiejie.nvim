@@ -173,7 +173,7 @@ local commands = {
   --- @param opts? {force?: boolean, vertical?: boolean} Options
   default = function(ctx, cmd, args, opts)
     local lopts = opts or {}
-    api.cli(ctx, cmd, { args = jujutsu.ignore_immtuable(args, { force = lopts.force }) })
+    api.cli(ctx, cmd, { args = jujutsu.ignore_immutable(args, { force = lopts.force }) })
   end,
 }
 
@@ -304,10 +304,10 @@ end
 
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
 function M.Jdiffsplit(args)
-  local spilt_direction = args.name == "Jvdiffsplit" and M.SPLIT_DIRECTION.vertical or args.name == "Jhdiffsplit" and M.SPLIT_DIRECTION.horizontal or nil
+  local spilt_direction = args.name == "Jvdiffsplit" and api.SPLIT_DIRECTION.vertical or args.name == "Jhdiffsplit" and api.SPLIT_DIRECTION.horizontal or nil
   local files = {}
   local src = getFile(vim.fn.expand("%"))
-  table.insert(files, { path = src.path, api.construct_dummy_change(src.change_id or "@") })
+  table.insert(files, { path = src.path, change = api.construct_dummy_change(src.change_id or "@") })
   local ctx = context.get_context(src.root)
   assert(ctx, "Working directory does not belong to a Jujutsu repository. File: " .. src.filename)
   if #args.fargs > 0 then
@@ -334,7 +334,7 @@ function M.Jlog(args)
     file = getFile(args.fargs[1])
   end
   if file and file.change_id then
-    src_change = api.construct_dummy_change(file.revision)
+    src_change = api.construct_dummy_change(file.change_id)
   end
   local ctx = context.get_context(file and file.root)
   assert(ctx, "Working directory does not belong to a Jujutsu repository. Directory: " .. vim.fn.getcwd())

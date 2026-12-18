@@ -57,7 +57,7 @@ function M.exec(ctx, cmd, opts)
     if lopts.notify_on_failure then
       vim.notify((out.stdout or "") .. "\n" .. (out.stderr or ""), vim.log.levels.ERROR)
     end
-    if not lopts.error_on_failure or lopts.error_on_failure then
+    if lopts.error_on_failure ~= false then
       error("Command failed with non-zero exit code: " .. out.code .. "\n\t" .. cmd_label)
     end
   end

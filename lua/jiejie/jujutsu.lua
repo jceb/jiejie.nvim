@@ -8,7 +8,7 @@ local M = {}
 --- @param opts? {force?: boolean} Options
 --- - force If true, --ignore-immutable flag is added
 --- @return string[]
-function M.ignore_immtuable(args, opts)
+function M.ignore_immutable(args, opts)
   local lopts = opts or {}
   if lopts.force then
     table.insert(args, "--ignore-immutable")
@@ -148,7 +148,8 @@ exit 0]],
     end,
     -- Exit editor
     exit = function()
-      assert(vim.uv.fs_open(exitFile, "w", tonumber("600", 8)))
+      local exit_fd = assert(vim.uv.fs_open(exitFile, "w", tonumber("600", 8)))
+      assert(vim.uv.fs_close(exit_fd))
     end,
     --- Returns the edited file name or nil if the file doesn't exist, yet
     --- @return string?
@@ -164,6 +165,7 @@ exit 0]],
       end
       ---@diagnostic disable-next-line: redefined-local
       local data, err_name = vim.uv.fs_read(fd, stat.size)
+      vim.uv.fs_close(fd)
       if not data or err_name then
         return
       end
@@ -191,13 +193,13 @@ function M.get_root(directory, err_notify, err_continue)
       env = { LANG = "C" },
     })
     :wait()
-  if res.code ~= 0 and not err_continue then
-    if err_notify then
+  if res.code ~= 0 then
+    if not err_continue and err_notify then
       error("Error finding workspace:\n" .. res.stderr)
     end
-  else
-    return vim.trim(res.stdout)
+    return nil
   end
+  return vim.trim(res.stdout)
 end
 
 return M

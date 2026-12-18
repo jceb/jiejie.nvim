@@ -1211,29 +1211,20 @@ describe("jiejie browse", function()
       browse.build_url({ remote_url = remote, ref = "main", path = "lua/jiejie.lua", line1 = 10, line2 = 20 })
     )
     eq("https://github.com/example/repo/tree/main/lua", browse.build_url({ remote_url = remote, ref = "main", path = "lua", is_dir = true, line1 = 5 }))
-    eq(
-      "https://github.com/example/repo/commit/deadbeef",
-      browse.build_url({ remote_url = remote, ref = "deadbeef", ref_type = "commit", commit_view = true })
-    )
+    eq("https://github.com/example/repo/commit/deadbeef", browse.build_url({ remote_url = remote, ref = "deadbeef", ref_type = "commit", commit_view = true }))
   end)
 
   it("builds GitLab URLs for root, file, directory, commit, and line ranges", function()
     local remote = "git@gitlab.com:group/repo.git"
     eq("https://gitlab.com/group/repo/-/tree/main", browse.build_url({ remote_url = remote, ref = "main" }))
     eq("https://gitlab.com/group/repo/-/blob/main/README.md", browse.build_url({ remote_url = remote, ref = "main", path = "README.md" }))
-    eq(
-      "https://gitlab.com/group/repo/-/blob/main/README.md#L15",
-      browse.build_url({ remote_url = remote, ref = "main", path = "README.md", line1 = 15 })
-    )
+    eq("https://gitlab.com/group/repo/-/blob/main/README.md#L15", browse.build_url({ remote_url = remote, ref = "main", path = "README.md", line1 = 15 }))
     eq(
       "https://gitlab.com/group/repo/-/blob/main/README.md#L15-25",
       browse.build_url({ remote_url = remote, ref = "main", path = "README.md", line1 = 15, line2 = 25 })
     )
     eq("https://gitlab.com/group/repo/-/tree/main/docs", browse.build_url({ remote_url = remote, ref = "main", path = "docs", is_dir = true, line1 = 5 }))
-    eq(
-      "https://gitlab.com/group/repo/-/commit/deadbeef",
-      browse.build_url({ remote_url = remote, ref = "deadbeef", ref_type = "commit", commit_view = true })
-    )
+    eq("https://gitlab.com/group/repo/-/commit/deadbeef", browse.build_url({ remote_url = remote, ref = "deadbeef", ref_type = "commit", commit_view = true }))
   end)
 
   it("builds Gitea and Forgejo URLs for branches, commits, files, and line ranges", function()
@@ -1248,17 +1239,11 @@ describe("jiejie browse", function()
       "https://cloud.gitea.com/example/repo/src/commit/abc123/src/init.lua",
       browse.build_url({ remote_url = gitea, ref = "abc123", ref_type = "commit", path = "src/init.lua" })
     )
-    eq(
-      "https://cloud.gitea.com/example/repo/commit/abc123",
-      browse.build_url({ remote_url = gitea, ref = "abc123", ref_type = "commit", commit_view = true })
-    )
+    eq("https://cloud.gitea.com/example/repo/commit/abc123", browse.build_url({ remote_url = gitea, ref = "abc123", ref_type = "commit", commit_view = true }))
 
     local forgejo = "https://codeberg.org/example/repo"
     eq("https://codeberg.org/example/repo/src/branch/main", browse.build_url({ remote_url = forgejo, ref = "main" }))
-    eq(
-      "https://codeberg.org/example/repo/src/branch/main/huburl#L23",
-      browse.build_url({ remote_url = forgejo, ref = "main", path = "huburl", line1 = 23 })
-    )
+    eq("https://codeberg.org/example/repo/src/branch/main/huburl#L23", browse.build_url({ remote_url = forgejo, ref = "main", path = "huburl", line1 = 23 }))
     eq(
       "https://codeberg.org/example/repo/src/commit/abc123/huburl",
       browse.build_url({ remote_url = forgejo, ref = "abc123", ref_type = "commit", path = "huburl" })
@@ -1292,10 +1277,7 @@ describe("jiejie browse", function()
   it("builds SourceHut URLs and supports custom hub hostnames", function()
     local srht = "git@git.sr.ht:~example/repo"
     eq("https://git.sr.ht/~example/repo/tree/main?view-source=", browse.build_url({ remote_url = srht, ref = "main" }))
-    eq(
-      "https://git.sr.ht/~example/repo/tree/main/huburl?view-source=#L23",
-      browse.build_url({ remote_url = srht, ref = "main", path = "huburl", line1 = 23 })
-    )
+    eq("https://git.sr.ht/~example/repo/tree/main/huburl?view-source=#L23", browse.build_url({ remote_url = srht, ref = "main", path = "huburl", line1 = 23 }))
 
     local self_hosted_gitea = "git@git.mycompany.com:team/project.git"
     eq(
@@ -1536,17 +1518,17 @@ describe("jiejie browse", function()
       return #api_calls >= 1
     end)
     eq("git", exec_calls[1].cmd)
-    same({ "--git-dir", "/tmp/repo/.git", "fetch", "upstream", "+refs/pull/123/head:refs/heads/pr/123" }, exec_calls[1].args)
+    eq({ "--git-dir", "/tmp/repo/.git", "fetch", "upstream", "+refs/pull/123/head:refs/heads/pr/123" }, exec_calls[1].args)
     eq("new", api_calls[1].cmd)
-    same({ "pr/123" }, api_calls[1].args)
+    eq({ "pr/123" }, api_calls[1].args)
 
     commands.Jpr({ fargs = { "#456", "origin" }, bang = true })
     vim.wait(50, function()
       return #api_calls >= 2
     end)
-    same({ "--git-dir", "/tmp/repo/.git", "fetch", "origin", "+refs/pull/456/head:refs/heads/pr/456" }, exec_calls[2].args)
+    eq({ "--git-dir", "/tmp/repo/.git", "fetch", "origin", "+refs/pull/456/head:refs/heads/pr/456" }, exec_calls[2].args)
     eq("edit", api_calls[2].cmd)
-    same({ "pr/456" }, api_calls[2].args)
+    eq({ "pr/456" }, api_calls[2].args)
 
     vim.api.nvim_buf_delete(buf, { force = true })
     jujutsu.cli = orig_cli
@@ -1556,5 +1538,119 @@ describe("jiejie browse", function()
     api.cli = orig_api_cli
     vim.ui.open = orig_ui_open
     vim.notify = orig_notify
+  end)
+end)
+
+describe("jiejie bug fixes", function()
+  it("parse_hunk supports single-line hunks with omitted count", function()
+    local parsers = require("jiejie.parsers")
+    eq({
+      start_line = 1,
+      start_lines = 1,
+      end_line = 1,
+      end_lines = 2,
+      linenr = 10,
+      cursor_offset = 0,
+    }, parsers.parse_hunk("@@ -1 +1,2 @@", 10, 0))
+    eq({
+      start_line = 5,
+      start_lines = 3,
+      end_line = 8,
+      end_lines = 1,
+      linenr = 12,
+      cursor_offset = 2,
+    }, parsers.parse_hunk("@@ -5,3 +8 @@", 12, 2))
+    eq({
+      start_line = 1,
+      start_lines = 1,
+      end_line = 1,
+      end_lines = 1,
+      linenr = 1,
+      cursor_offset = 0,
+    }, parsers.parse_hunk("@@ -1 +1 @@", 1, 0))
+  end)
+
+  it("system.exec respects error_on_failure = false", function()
+    local system = require("jiejie.system")
+    local out = system.exec({ root = "/tmp" }, "false", { error_on_failure = false })
+    assert.is_not_nil(out)
+    eq(1, out.code)
+  end)
+
+  it("log_dirty_check.dirty_clear clears only the specified flag", function()
+    local dirty = require("jiejie.log_dirty_check")
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.b[buf].jiejie_dirty = bit.bor(dirty.DIRTY_CONTENT, dirty.DIRTY_CURSOR, dirty.DIRTY_WORKSPACE)
+    vim.b[buf].jiejie_dirty_cursor = { 3, 4 }
+
+    dirty.dirty_clear(buf, dirty.DIRTY_WORKSPACE)
+    eq(bit.bor(dirty.DIRTY_CONTENT, dirty.DIRTY_CURSOR), vim.b[buf].jiejie_dirty)
+    eq({ 3, 4 }, vim.b[buf].jiejie_dirty_cursor)
+
+    dirty.dirty_clear(buf, dirty.DIRTY_CURSOR)
+    eq(dirty.DIRTY_CONTENT, vim.b[buf].jiejie_dirty)
+    assert.is_true(vim.b[buf].jiejie_dirty_cursor == nil or vim.b[buf].jiejie_dirty_cursor == vim.NIL)
+
+    dirty.dirty_clear(buf)
+    eq(0, vim.b[buf].jiejie_dirty)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("log_view.setup_buffer preserves active jiejie_log_view", function()
+    local log_view = require("jiejie.log_view")
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.b[buf].jiejie_log_view = 3
+    log_view.setup_buffer({ root = "/tmp", buf = buf })
+    eq(3, vim.b[buf].jiejie_log_view)
+
+    local buf2 = vim.api.nvim_create_buf(false, true)
+    log_view.setup_buffer({ root = "/tmp", buf = buf2 })
+    eq(log_view.LOG_DEFAULT_VIEW, vim.b[buf2].jiejie_log_view)
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+    vim.api.nvim_buf_delete(buf2, { force = true })
+  end)
+
+  it("buffer.buf_set_lines restores readonly and modifiable correctly", function()
+    local buffer = require("jiejie.buffer")
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[buf].modifiable = false
+    vim.bo[buf].readonly = true
+
+    buffer.buf_set_lines({ root = "/tmp", buf = buf }, { "hello" }, 0, -1)
+    eq(false, vim.bo[buf].modifiable)
+    eq(true, vim.bo[buf].readonly)
+    eq({ "hello" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("api.CHANGE_STATUS is not overwritten by OPERATION_CHANGE_STATUS", function()
+    local api = require("jiejie.api")
+    eq("◆", api.CHANGE_STATUS.IMMUTABLE)
+    eq("○", api.OPERATION_CHANGE_STATUS.HEAD)
+  end)
+
+  it("api.reload_or_error does not fall through when err_continue and err_notify are false", function()
+    local api = require("jiejie.api")
+    local called = false
+    local cb = api.reload_or_error({ root = "/tmp" }, "status", {
+      err_continue = false,
+      err_notify = false,
+      on_exit = function()
+        called = true
+      end,
+    })
+    cb({ code = 1, stdout = "", stderr = "err" })
+    vim.wait(30, function()
+      return called
+    end)
+    eq(false, called)
+  end)
+
+  it("jujutsu.ignore_immutable appends --ignore-immutable when force is true", function()
+    local jujutsu = require("jiejie.jujutsu")
+    eq({ "log" }, jujutsu.ignore_immutable({ "log" }, { force = false }))
+    eq({ "log", "--ignore-immutable" }, jujutsu.ignore_immutable({ "log" }, { force = true }))
   end)
 end)

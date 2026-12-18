@@ -48,8 +48,8 @@ function M.buf_set_lines(ctx, data, start, end_)
   vim.bo[ctx.buf].readonly = false
   vim.api.nvim_buf_set_lines(ctx.buf, start and start or 0, end_ and end_ or -1, false, data)
   vim.bo[ctx.buf].modified = false
-  vim.bo[ctx.buf].readonly = modifiable
-  vim.bo[ctx.buf].modifiable = readonly
+  vim.bo[ctx.buf].readonly = readonly
+  vim.bo[ctx.buf].modifiable = modifiable
 end
 
 --- Render file contents
@@ -138,7 +138,7 @@ function M.focus(ctx, opts)
   if lopts.buffer_type == M.BUFFER_TYPE.OPLOG then
     log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.OPLOG)
   elseif lopts.buffer_type == M.BUFFER_TYPE.EVOLOG then
-    log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.OPLOG)
+    log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.EVOLOG)
   else
     log_buffer.setup_buffer(ctx, M.BUFFER_TYPE.LOG)
   end
