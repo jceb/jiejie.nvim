@@ -367,6 +367,14 @@ function M.toggle_diff(ctx, change, opts)
   return true
 end
 
+--- Close all open inline diffs in the log buffer
+--- @param ctx Context context
+--- @return integer closed Number of closed diffs
+function M.close_all_diffs(ctx)
+  assert(ctx, "Context not provided: ctx")
+  return log_diff.diff_hide_all(ctx)
+end
+
 --- Open or focus jiejie window
 --- @param ctx Context context
 --- @param opts? {vertical?: boolean, buffer_type?: JiejieBufferType, change?: Change} Options

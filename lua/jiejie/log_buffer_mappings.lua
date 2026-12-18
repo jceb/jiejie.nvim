@@ -1408,6 +1408,14 @@ M.nmaps = {
     desc = "Toggle inline diff",
   },
   {
+    key = "g=",
+    fn = function(args)
+      api.close_all_diffs(args.ctx)
+      return true
+    end,
+    desc = "Close all inline diffs",
+  },
+  {
     key = "dD",
     fn = M.fns.d({ diff_commit_under_cursor = true }),
     desc = "Diff file vs ancestors",

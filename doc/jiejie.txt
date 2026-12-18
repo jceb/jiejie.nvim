@@ -252,6 +252,9 @@ d?                      Show this help.
 =                       Toggle an inline diff of the change or file under the
                         cursor.
 
+                                                                     *jiejie_g=*
+g=                      Close all open inline diffs in the log buffer.
+
                                                                      *jiejie_da*
 da                      Open the file under the cursor and show its
                         annotations (`jj file annotate`) in a scrollbound

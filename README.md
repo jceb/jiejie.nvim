@@ -225,6 +225,7 @@ reference.
 | Key         | Action                                |
 | ----------- | ------------------------------------- |
 | `=`         | Toggle inline diff                    |
+| `g=`        | Close all open inline diffs           |
 | `da`        | Annotate (blame) file under cursor    |
 | `dd` / `dD` | Diff file vs `@` / vs ancestors       |
 | `dv` / `dV` | Vertical diff vs `@` / vs ancestors   |

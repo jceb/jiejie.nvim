@@ -370,6 +370,46 @@ function M.diff_hide(ctx, file, change)
   return true
 end
 
+--- Hide all open inline diffs in the log buffer
+--- @param ctx Context context
+--- @return integer closed Number of diffs closed
+function M.diff_hide_all(ctx)
+  local buf = ctx.buf or 0
+  if buf ~= 0 and not vim.api.nvim_buf_is_valid(buf) then
+    return 0
+  end
+  local expanded_map = M.get_expanded_map(buf)
+  if next(expanded_map) == nil then
+    return 0
+  end
+  local api = require("jiejie.api")
+  local buffer = require("jiejie.buffer")
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local to_hide = {}
+  local current_change = nil
+  for i, line in ipairs(lines) do
+    local ch = parsers.parse_change(line, i)
+    if ch then
+      current_change = ch
+    elseif current_change then
+      local f = parsers.parse_filename(line, i)
+      if f then
+        local cid = api.get_change_id(current_change)
+        local entry = expanded_map[cid] and expanded_map[cid][f.filename]
+        if entry and entry.length and entry.length > 0 then
+          table.insert(to_hide, { linenr = i, length = entry.length })
+        end
+      end
+    end
+  end
+  for idx = #to_hide, 1, -1 do
+    local item = to_hide[idx]
+    buffer.buf_set_lines(ctx, {}, item.linenr, item.linenr + item.length)
+  end
+  M.set_expanded_list(buf, {})
+  return #to_hide
+end
+
 --- Setup diff integration  for current buffer
 --- @param ctx Context context
 --- @return Context

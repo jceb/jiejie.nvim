@@ -2106,6 +2106,14 @@ describe("jiejie bug fixes", function()
     -- Expanded state should contain only a.txt and b.txt
     eq(2, #vim.b[buf].jiejie_diff_expansion)
 
+    -- Closing all diffs via g= / api.close_all_diffs removes all diff lines
+    local api = require("jiejie.api")
+    eq(2, api.close_all_diffs(ctx))
+    eq(0, #vim.b[buf].jiejie_diff_expansion)
+    local after = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+    assert.is_true(after:find("+cached a", 1, true) == nil)
+    assert.is_true(after:find("+fresh b", 1, true) == nil)
+
     jujutsu.cli = orig_cli
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
