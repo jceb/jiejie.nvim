@@ -21,11 +21,12 @@ function M.exec(ctx, cmd, opts)
   end
   local command = vim.list_extend({ cmd }, lopts.args or {})
   local cmd_label = table.concat(command, " ")
-  context.set_busy(ctx, cmd_label, lopts.set_busy_lock)
+  local lock = lopts.set_busy_lock == true
+  context.set_busy(ctx, cmd_label, lock)
 
   local user_on_exit = lopts.on_exit
   local wrapped_on_exit = user_on_exit and function(out)
-    context.clear_busy(ctx)
+    context.clear_busy(ctx, lock)
     user_on_exit(out)
   end or nil
 
@@ -40,7 +41,7 @@ function M.exec(ctx, cmd, opts)
     wrapped_on_exit
   )
   if not ok then
-    context.clear_busy(ctx)
+    context.clear_busy(ctx, lock)
     error(exec)
   end
   if user_on_exit then
@@ -49,7 +50,7 @@ function M.exec(ctx, cmd, opts)
   local wait_ok, out = pcall(function()
     return exec:wait()
   end)
-  context.clear_busy(ctx)
+  context.clear_busy(ctx, lock)
   if not wait_ok then
     error(out)
   end
@@ -97,7 +98,7 @@ function M.term(ctx, cmd, opts)
     cwd = ctx.root,
     env = lopts.env,
     on_exit = function(_, code, _)
-      context.clear_busy(ctx)
+      context.clear_busy(ctx, true)
       vim.schedule(function()
         if code == 0 then
           if vim.api.nvim_win_is_valid(win) then
@@ -114,7 +115,7 @@ function M.term(ctx, cmd, opts)
     end,
   })
   if not ok or job_id <= 0 then
-    context.clear_busy(ctx)
+    context.clear_busy(ctx, true)
     if vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
     end

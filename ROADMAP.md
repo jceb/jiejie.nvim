@@ -170,11 +170,11 @@
 
 ### Concurrency, Lifecycle & Resource Management
 
-- [ ] `lua/jiejie/context.lua` & `lua/jiejie/system.lua`: Track `BUSY_LOCK` and `BUSY_INDICATOR` independently so finishing read-only commands do not clear an active workspace lock, and align `sync_busy` with `sync_workspace_busy`
-- [ ] `lua/jiejie/jujutsu.lua`: Remove `describe` from `NOT_BUSY_SUBCMDS` (it mutates repository state), remove duplicate `{ "file", "show" }` entry, and avoid mutating caller-supplied `opts.args` in `M.cli`
-- [ ] `lua/jiejie/api.lua`: Cancel the `start_dummy_editor` polling timer when `jj` exits early instead of polling for 5s with `vim.uv.os_getpriority`
-- [ ] `lua/jiejie/timer.lua`: Guard `timer:stop()` / `timer:close()` with `not timer:is_closing()` in `clear_interval`
-- [ ] `lua/jiejie/annotate.lua`: Avoid re-registering buffer keymaps and `which-key` groups on reload (`R`), and clean up `src_to_blame` if `src_win` closes before `blame_win`
+- [x] `lua/jiejie/context.lua` & `lua/jiejie/system.lua`: Track `BUSY_LOCK` and `BUSY_INDICATOR` independently so finishing read-only commands do not clear an active workspace lock, and align `sync_busy` with `sync_workspace_busy`
+- [x] `lua/jiejie/jujutsu.lua`: Remove `describe` from `NOT_BUSY_SUBCMDS` (it mutates repository state), remove duplicate `{ "file", "show" }` entry, and avoid mutating caller-supplied `opts.args` in `M.cli`
+- [x] `lua/jiejie/api.lua`: Cancel the `start_dummy_editor` polling timer when `jj` exits early instead of polling for 5s with `vim.uv.os_getpriority`
+- [x] `lua/jiejie/timer.lua`: Guard `timer:stop()` / `timer:close()` with `not timer:is_closing()` in `clear_interval`
+- [x] `lua/jiejie/annotate.lua`: Avoid re-registering buffer keymaps and `which-key` groups on reload (`R`), and clean up `src_to_blame` if `src_win` closes before `blame_win`
 
 ### Performance & Async
 

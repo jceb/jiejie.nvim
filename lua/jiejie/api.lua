@@ -29,6 +29,8 @@ local function start_dummy_editor(ctx, cmd, args, opts)
   assert(cmd, "Command not provided: cmd")
   local lopts = opts or {}
   local editor = jujutsu.create_dummy_editor()
+  local poll_timer
+  local exited = false
   local exec = jujutsu.cli(ctx, cmd, {
     args = jujutsu.ignore_immutable(
       vim.list_extend({
@@ -44,6 +46,10 @@ local function start_dummy_editor(ctx, cmd, args, opts)
     },
     --- @param out vim.SystemCompleted
     on_exit = function(out)
+      exited = true
+      if poll_timer then
+        timer.clear_interval(poll_timer)
+      end
       -- cleanup remaining files
       editor.delete()
       if out.code == 0 then
@@ -60,14 +66,14 @@ local function start_dummy_editor(ctx, cmd, args, opts)
       end
     end,
   })
-  if not exec then
+  if not exec or exited then
     editor.delete()
     return
   end
   -- wait for a maximum of 50msec * 100 = 5 sec for the editor to start
   local i = 1
-  timer.set_interval(50, function(t)
-    if i > 100 and vim.uv.os_getpriority(exec.pid) == nil then
+  poll_timer = timer.set_interval(50, function(t)
+    if exited or i > 100 then
       timer.clear_interval(t)
       return
     end

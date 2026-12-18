@@ -99,12 +99,12 @@ end
 --- @param blame_buf number
 --- @param blame_win number
 --- @param src_win number
---- @param entries AnnotateLine[]
 --- @param file_path string
 --- @param revision? string
-local function setup_mappings(ctx, blame_buf, blame_win, src_win, entries, file_path, revision)
+local function setup_mappings(ctx, blame_buf, blame_win, src_win, file_path, revision)
   local function current_entry()
     local lnum = vim.api.nvim_win_get_cursor(0)[1]
+    local entries = vim.b[blame_buf].jiejie_annotate_entries or {}
     local entry = entries[lnum]
     if not entry then
       vim.notify("No annotation found on current line", vim.log.levels.WARN)
@@ -311,9 +311,10 @@ function M.open(ctx, file_path, opts)
 
       -- Reuse existing blame window if already open for src_win
       local existing = src_to_blame[src_win]
+      local is_reload = existing and vim.api.nvim_win_is_valid(existing.blame_win) and vim.api.nvim_buf_is_valid(existing.blame_buf)
       local blame_win, blame_buf, saved_opts
 
-      if existing and vim.api.nvim_win_is_valid(existing.blame_win) and vim.api.nvim_buf_is_valid(existing.blame_buf) then
+      if is_reload then
         blame_win = existing.blame_win
         blame_buf = existing.blame_buf
         saved_opts = existing.saved_opts
@@ -374,6 +375,13 @@ function M.open(ctx, file_path, opts)
             restore_src_win(src_win)
           end,
         })
+        vim.api.nvim_create_autocmd("WinClosed", {
+          pattern = tostring(src_win),
+          once = true,
+          callback = function()
+            src_to_blame[src_win] = nil
+          end,
+        })
 
         -- Sync topline and cursor after populating lines below
         vim.schedule(function()
@@ -393,18 +401,21 @@ function M.open(ctx, file_path, opts)
         end)
       end
 
+      vim.b[blame_buf].jiejie_annotate_entries = entries
       vim.bo[blame_buf].modifiable = true
       vim.bo[blame_buf].readonly = false
       vim.api.nvim_buf_set_lines(blame_buf, 0, -1, false, rendered_lines)
       vim.bo[blame_buf].modified = false
       vim.bo[blame_buf].readonly = true
       vim.bo[blame_buf].modifiable = false
-      setup_mappings(ctx, blame_buf, blame_win, src_win, entries, file_path, revision)
-      vim.bo[blame_buf].filetype = "jiejie_annotate"
-      buffer.register_which_key_groups(blame_buf, {
-        { key = "g", group = "Open / Help", trigger = false },
-        { key = "y", group = "Yank / Copy", trigger = false },
-      })
+      if not is_reload then
+        setup_mappings(ctx, blame_buf, blame_win, src_win, file_path, revision)
+        vim.bo[blame_buf].filetype = "jiejie_annotate"
+        buffer.register_which_key_groups(blame_buf, {
+          { key = "g", group = "Open / Help", trigger = false },
+          { key = "y", group = "Yank / Copy", trigger = false },
+        })
+      end
 
       if vim.api.nvim_win_is_valid(blame_win) then
         vim.api.nvim_set_current_win(blame_win)

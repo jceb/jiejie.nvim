@@ -35,13 +35,11 @@ local NOT_BUSY_SUBCMDS = {
   { "config", "get" },
   { "config", "list" },
   { "config", "path" },
-  { "describe" },
   { "diff" },
   { "evolog" },
   { "file", "annotate" },
   { "file", "list" },
   { "file", "search" },
-  { "file", "show" },
   { "file", "show" },
   { "git", "remote", "list" },
   { "git", "root" },
@@ -70,7 +68,7 @@ local NOT_BUSY_SUBCMDS = {
 --- - notify_on_failure? boolean Display an error message when a failure occurs, default false
 --- @return table?
 function M.cli(ctx, cmd, opts)
-  local lopts = opts or {}
+  local lopts = opts and vim.tbl_extend("force", {}, opts) or {}
   lopts.args = vim.list_extend(vim.list_extend({ cmd }, lopts.args or {}), {
     "--no-pager",
     "--color",
@@ -99,7 +97,7 @@ end
 --- @param opts? {args: string[], env?: table<string, string>, on_exit?: fun(out: {code: integer})} Options
 --- @return integer?
 function M.term(ctx, cmd, opts)
-  local lopts = opts or {}
+  local lopts = opts and vim.tbl_extend("force", {}, opts) or {}
   lopts.args = vim.list_extend({ cmd }, lopts.args or {})
   return system.term(ctx, "jj", lopts)
 end

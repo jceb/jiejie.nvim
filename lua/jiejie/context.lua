@@ -7,6 +7,8 @@ local HAS_BUSY_OPT = vim.fn.exists("+busy") == 1
 --- Active command per workspace root (key: root path, value: command string)
 --- @type table<string, string>
 local BUSY_LOCK = {}
+--- Count of active non-locking commands per workspace root
+--- @type table<string, integer>
 local BUSY_INDICATOR = {}
 --- Cached workspace contexts (key: root path)
 --- @type table<string, Context>
@@ -51,7 +53,7 @@ end
 --- @param root? string Workspace root
 --- @return boolean
 function M.is_busy(root)
-  return root ~= nil and BUSY_LOCK[root] ~= nil or BUSY_INDICATOR[root] ~= nil
+  return root ~= nil and (BUSY_LOCK[root] ~= nil or (BUSY_INDICATOR[root] or 0) > 0)
 end
 
 --- Return the active command description for a busy workspace, if any
@@ -74,19 +76,27 @@ function M.set_busy(ctx, cmd, lock)
   if lock then
     BUSY_LOCK[ctx.root] = cmd or "jj"
   else
-    BUSY_INDICATOR[ctx.root] = cmd or "jj"
+    BUSY_INDICATOR[ctx.root] = (BUSY_INDICATOR[ctx.root] or 0) + 1
   end
   sync_workspace_busy(ctx.root)
 end
 
 --- Clear the busy state for a workspace and update the 'busy' option on all its log buffers
 --- @param ctx Context Context
-function M.clear_busy(ctx)
+--- @param lock? boolean Clear only the lock (`true`), only the indicator (`false`), or both (`nil`)
+function M.clear_busy(ctx, lock)
   if not ctx or not ctx.root then
     return
   end
-  BUSY_LOCK[ctx.root] = nil
-  BUSY_INDICATOR[ctx.root] = nil
+  if lock == true then
+    BUSY_LOCK[ctx.root] = nil
+  elseif lock == false then
+    local count = (BUSY_INDICATOR[ctx.root] or 0) - 1
+    BUSY_INDICATOR[ctx.root] = count > 0 and count or nil
+  else
+    BUSY_LOCK[ctx.root] = nil
+    BUSY_INDICATOR[ctx.root] = nil
+  end
   sync_workspace_busy(ctx.root)
 end
 
@@ -94,7 +104,7 @@ end
 --- @param buf number Buffer ID
 --- @param root? string Workspace root
 function M.sync_busy(buf, root)
-  set_buf_busy(buf, M.is_busy_locked(root))
+  set_buf_busy(buf, M.is_busy(root))
 end
 
 --- Notify the user that a command is already running in the workspace

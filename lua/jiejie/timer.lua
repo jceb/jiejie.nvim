@@ -13,8 +13,10 @@ end
 
 --- Stop interval timer
 function M.clear_interval(timer)
-  timer:stop()
-  timer:close()
+  if timer and not timer:is_closing() then
+    timer:stop()
+    timer:close()
+  end
 end
 
 return M
