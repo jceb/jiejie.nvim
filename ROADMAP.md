@@ -42,7 +42,6 @@
 
 ### Navigation, UX & Mappings
 
-- [ ] Bug: make log reload when `!` commands are executed
 - [ ] Log: improve cursor positioning by computing an expected new position, e.g. via `search()`
 - [ ] Log: navigation should open folds
 - [ ] Log: keep open diffs open when reloading the log
@@ -96,6 +95,7 @@
 - [x] `lua/jiejie/log_dirty_check.lua`: Fix `M.dirty_clear` bitmask clearing
 - [x] `lua/jiejie/log_view.lua`: Preserve active `jiejie_log_view` across reloads
 - [x] `lua/jiejie/log.lua` & `lua/jiejie/log_buffer.lua`: Scope `BufWritePost` to `vim.b[ev.buf]`, fire `BufReadPost` after async `load()`, fix `vim.wo[winid][0]` indexing, guard `winbar` with `nvim_win_is_valid`, remove redundant 0.13 version checks
+- [x] `lua/jiejie/log.lua`: Trigger `do_dirty_check()` and resolve `vim.b.jiejie_root` in `ShellCmdPost` so log buffers reload when `!` commands are executed
 - [x] `lua/jiejie/parsers.lua`: Support omitted `,count` in `M.parse_hunk`, remove synchronous `jj workspace root` from `M.parse_url`, return unescaped URLs from `M.join_url`
 - [x] `lua/jiejie/jujutsu.lua`: Rename `ignore_immtuable` to `ignore_immutable`, close FDs in `create_dummy_editor`, return `nil` from `M.get_root` on error, clean up `NOT_BUSY_SUBCMDS`, avoid mutating `opts.args`
 - [x] `lua/jiejie/context.lua` & `lua/jiejie/system.lua`: Track `BUSY_LOCK` and `BUSY_INDICATOR` independently, align `sync_busy`, store contexts in module-local table

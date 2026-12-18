@@ -1967,4 +1967,48 @@ describe("jiejie bug fixes", function()
     vim.cmd("diffoff!")
     vim.cmd("tabclose!")
   end)
+
+  it("ShellCmdPost marks log buffer dirty and triggers reload", function()
+    local log = require("jiejie.log")
+    local log_dirty_check = require("jiejie.log_dirty_check")
+    local context = require("jiejie.context")
+    local api = require("jiejie.api")
+
+    local orig_reload = api.reload
+    local reloaded = false
+    api.reload = function(ctx, cb)
+      reloaded = true
+      if cb then
+        cb(ctx)
+      end
+      return true
+    end
+
+    local root = vim.fn.tempname()
+    vim.fn.mkdir(root, "p")
+    local ctx = context.get_context(root)
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.bo[buf].filetype = "jiejie"
+    vim.b[buf].jiejie_root = root
+    ctx.buf = buf
+    context.set_context(ctx)
+
+    local group = vim.api.nvim_create_augroup("JiejieTestShellCmdPost", { clear = true })
+    log.setup(group)
+    log_dirty_check.setup()
+    log_dirty_check.setup_buffer(ctx)
+
+    vim.cmd("silent !true")
+    vim.wait(100, function()
+      return reloaded
+    end)
+    eq(true, reloaded)
+
+    api.reload = orig_reload
+    vim.api.nvim_del_augroup_by_id(group)
+    context.remove_context(root)
+    vim.api.nvim_buf_delete(buf, { force = true })
+    vim.fn.delete(root, "rf")
+  end)
 end)

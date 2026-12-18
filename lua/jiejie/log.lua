@@ -164,9 +164,10 @@ function M.setup(id)
     group = id,
     callback = function()
       vim.cmd.checktime()
-      local ctx = context.get_context()
+      local ctx = context.get_context(vim.b.jiejie_root)
       local log_dirty_check = require("jiejie.log_dirty_check")
       log_dirty_check.dirty_mark_all_content(ctx and ctx.root or nil)
+      log_dirty_check.do_dirty_check()
     end,
   })
   vim.api.nvim_create_autocmd("BufWritePost", {
