@@ -2214,7 +2214,7 @@ describe("jiejie bug fixes", function()
     local parsers = require("jiejie.parsers")
     local base = "│ ○  tw\t†(empty) ‡signed commit⌠⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵test@localhost∶∷commitid123∼∾1"
 
-    eq("good", parsers.parse_change(base .. "∿ 🔑", 1).signature)
+    eq("good", parsers.parse_change(base .. "∿ 🔒", 1).signature)
     eq("unknown", parsers.parse_change(base .. "∿ ⚠️", 1).signature)
     eq("invalid", parsers.parse_change(base .. "∿ 🚫", 1).signature)
     eq(nil, parsers.parse_change(base .. "∿", 1).signature)
@@ -2418,7 +2418,7 @@ describe("jiejie bug fixes", function()
     local buf = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_set_current_buf(buf)
     local lines = {
-      "○  tw\t†‡feat(api)!: drop old compat #42⌠ main⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid123∼∾1∿ 🔑",
+      "○  tw\t†‡feat(api)!: drop old compat #42⌠ main⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid123∼∾1∿ 🔒",
       "○  ab\t†‡fix!: crash on nil⌠⌡∫∬∭∮∴abqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid456∼∾1∿ ⚠️",
       "○  cd\t†‡Plain commit message #7⌠⌡∫∬∭∮∴cdqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid789∼∾1∿ 🚫",
     }
@@ -2441,7 +2441,7 @@ describe("jiejie bug fixes", function()
     eq("jiejieIssueRef", syn_at(1, "#42"))
     eq("jiejieBookmark", syn_at(1, "main"))
     eq("jiejieAuthorEmail", syn_at(1, "dev"))
-    eq("jiejieSignatureGood", syn_at(1, "🔑"))
+    eq("jiejieSignatureGood", syn_at(1, "🔒"))
 
     eq("jiejieConventionalType", syn_at(2, "fix"))
     eq("jiejieConventionalBreaking", syn_at(2, "!"))

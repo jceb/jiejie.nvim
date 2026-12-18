@@ -102,7 +102,7 @@ function M.parse_change(line, linenr)
   local current_working_copy = match2[8] == " current working copy"
   local parents = tonumber(match2[9])
   local sig_raw = vim.trim(match2[10] or "")
-  local signature = sig_raw == "🔑" and "good" or (sig_raw == "⚠️" or sig_raw == "⚠") and "unknown" or sig_raw == "🚫" and "invalid" or nil
+  local signature = sig_raw == "🔒" and "good" or (sig_raw == "⚠️" or sig_raw == "⚠") and "unknown" or sig_raw == "🚫" and "invalid" or nil
   if status == "" or id_short == "" or id == "" or commit_id == "" then
     return nil
   end

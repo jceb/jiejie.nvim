@@ -13,7 +13,7 @@ local M = {}
 
 --- Template to retrieve log entries
 M.template =
-  [[change_id.shortest() ++ if(divergent, "??") ++ "\t" ++ "†" ++ if(empty, "(empty) ") ++ "‡" ++ if(description.first_line().len() == 0, "(no description set)", description.first_line()) ++ "⌠" ++ if(bookmarks.len() > 0, " " ++ bookmarks) ++ "⌡" ++ if(tags.len() > 0, " " ++ tags) ++ "∫" ++ "" ++ "∬" ++ if(conflict, " conflict") ++ "∭" ++ if(working_copies.len() > 0, " " ++ working_copies) ++ "∮" ++ if(immutable, " immutable") ++ "∴" ++ change_id ++ "∵ " ++ format_short_signature(author) ++ "≁" ++ author.email() ++ "∶" ++ if(divergent, " divergent") ++ "∷" ++ commit_id ++ "∼" ++ if(current_working_copy, " current working copy") ++ "∾" ++ parents.len() ++ "∿" ++ if(signature, " " ++ if(signature.status() == "good", "🔑", if(signature.status() == "unknown", "⚠️", "🚫"))) ++ "\n"]]
+  [[change_id.shortest() ++ if(divergent, "??") ++ "\t" ++ "†" ++ if(empty, "(empty) ") ++ "‡" ++ if(description.first_line().len() == 0, "(no description set)", description.first_line()) ++ "⌠" ++ if(bookmarks.len() > 0, " " ++ bookmarks) ++ "⌡" ++ if(tags.len() > 0, " " ++ tags) ++ "∫" ++ "" ++ "∬" ++ if(conflict, " conflict") ++ "∭" ++ if(working_copies.len() > 0, " " ++ working_copies) ++ "∮" ++ if(immutable, " immutable") ++ "∴" ++ change_id ++ "∵ " ++ format_short_signature(author) ++ "≁" ++ author.email() ++ "∶" ++ if(divergent, " divergent") ++ "∷" ++ commit_id ++ "∼" ++ if(current_working_copy, " current working copy") ++ "∾" ++ parents.len() ++ "∿" ++ if(signature, " " ++ if(signature.status() == "good", "🔒", if(signature.status() == "unknown", "⚠️", "🚫"))) ++ "\n"]]
 
 --- Load/reload log contents into the jujutsu buffer
 --- @param ctx Context context
