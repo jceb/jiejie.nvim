@@ -1346,6 +1346,7 @@ function M.diff_split(ctx, files, opts)
     end
     local winnr = vim.api.nvim_win_get_number(winid)
     vim.cmd.windo({ range = { winnr }, args = { "diffthis" } })
+    log_diff.setup_diff_mappings(vim.api.nvim_win_get_buf(winid))
     log_diff.diff_mark(ctx, { winid = winid })
   end
   if not lopts.open_first_file then

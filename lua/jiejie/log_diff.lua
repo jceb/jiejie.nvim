@@ -49,6 +49,76 @@ end
 --- Opeations that help with diff integration into the log view
 local M = {}
 
+local DIFF_MAP_INDICES = { 1, 2, 3, 4 }
+
+--- Execute `:diffget` or `:diffput` against the `index`-th diff-mode window in the current tabpage.
+--- @param action "diffget" | "diffput"
+--- @param index integer 1-based index among diff-mode windows in the current tabpage
+--- @param range? [integer, integer] Optional 1-based line range
+--- @return boolean
+function M.diff_transfer(action, index, range)
+  if not vim.wo.diff then
+    vim.notify("Current window is not in diff mode", vim.log.levels.WARN)
+    return false
+  end
+  local diff_wins = {}
+  for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.wo[winid].diff then
+      table.insert(diff_wins, winid)
+    end
+  end
+  local target_win = diff_wins[index]
+  if not target_win or not vim.api.nvim_win_is_valid(target_win) then
+    vim.notify("Diff window " .. index .. " not found", vim.log.levels.WARN)
+    return false
+  end
+  local target_buf = vim.api.nvim_win_get_buf(target_win)
+  vim.cmd({ cmd = action, args = { tostring(target_buf) }, range = range })
+  return true
+end
+
+--- Register convenience diffget/diffput mappings (`d1o`..`d4o`, `d1p`..`d4p`) on a buffer
+--- @param buf number Buffer ID
+function M.setup_diff_mappings(buf)
+  if not buf or not vim.api.nvim_buf_is_valid(buf) then
+    return
+  end
+  for _, idx in ipairs(DIFF_MAP_INDICES) do
+    for _, spec in ipairs({
+      { suffix = "o", action = "diffget", desc = "Diffget from diff window " .. idx },
+      { suffix = "p", action = "diffput", desc = "Diffput to diff window " .. idx },
+    }) do
+      local lhs = "d" .. idx .. spec.suffix
+      vim.keymap.set("n", lhs, function()
+        M.diff_transfer(spec.action, idx)
+      end, { buffer = buf, nowait = true, desc = spec.desc })
+      vim.keymap.set("x", lhs, function()
+        local l1 = vim.fn.line("v")
+        local l2 = vim.fn.line(".")
+        if l1 > l2 then
+          l1, l2 = l2, l1
+        end
+        local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
+        vim.api.nvim_feedkeys(esc, "nx", false)
+        M.diff_transfer(spec.action, idx, { l1, l2 })
+      end, { buffer = buf, nowait = true, desc = spec.desc })
+    end
+  end
+end
+
+--- Remove convenience diffget/diffput mappings from a buffer
+--- @param buf number Buffer ID
+function M.cleanup_diff_mappings(buf)
+  if not buf or not vim.api.nvim_buf_is_valid(buf) then
+    return
+  end
+  for _, idx in ipairs(DIFF_MAP_INDICES) do
+    for _, suffix in ipairs({ "o", "p" }) do
+      pcall(vim.keymap.del, { "n", "x" }, "d" .. idx .. suffix, { buffer = buf })
+    end
+  end
+end
+
 --- Closes open windows and buffers associated with a diff
 --- @param ctx Context context
 --- @param opts? {tabid?: number} Options
@@ -67,11 +137,13 @@ function M.diff_close(ctx, opts)
     for idx, win in ipairs(windows[tabid] or {}) do
       if idx > 1 then
         if win.winid == winid then
+          M.cleanup_diff_mappings(vim.api.nvim_win_get_buf(winid))
           vim.api.nvim_win_close(win.winid, false)
         end
       else
         if win.winid == winid then
           -- disable diff in the first window
+          M.cleanup_diff_mappings(vim.api.nvim_win_get_buf(winid))
           local winnr = vim.api.nvim_win_get_number(winid)
           vim.cmd.windo({ range = { winnr }, args = { "diffoff" } })
         end

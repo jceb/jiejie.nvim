@@ -16,7 +16,6 @@
 ## Priority 2
 
 - [ ] Docs: make video showing how to use jiejie and which-key for help with keybindings
-- [ ] Commands: add convenience `diffput` and `diffget` mappings (`d2p`, `d2o`, `d3o`, ...) in diff mode (`doc/jiejie.txt` `TODO`)
 - [ ] Evolog: make evolog work like the status log with `=`, file editing, etc.
 
 ## Priority 3
@@ -78,6 +77,7 @@
 - [x] Basic feature: Make `J` / `Jj` a simple wrapper for `jj` CLI
 - [x] Basic feature: Display file changes as diff inside the log window (including parallel async `=` loading via `vim.async`)
 - [x] Commands: `describe`, `edit`, `squash`, `commit`, `new`, `abandon`, `restore`, `revert`, `rebase`, `duplicate`, `bookmark`, `tag`, `advance`, `absorb`, `metaedit`, `fix`, `evolog`, `oplog`, `diff`, `Jedit`, `Jblame` / `gb`, `:JcLog` / `:JlLog`, `:Jbrowse`, `:Jpr` / `:Jpr checkout`
+- [x] Commands: convenience diff-mode `diffget`/`diffput` mappings (`d1o`..`d4o`, `d1p`..`d4p`)
 - [x] Commands: new with multiple ancestors (`ci`, `ca`), merge (`cm`), `cN`, interactive terminal `split` & granular `squash`, visual mode support, force (`!`) prefix, `yy`/`yc`/`yC`, `K` preview, `o`/`O` splits, workspace management, git push/pull with multiple origins
 - [x] Log: changed files, jump to file, adjust revision count, toggle views (`detached_heads()`, dynamic views), author/description filters, `excluded_revset`, shifting commits (`<<`, `>>`), auto-reload on file/buffer changes, `!!` force-repeat
 - [x] Navigation: `(`, `)`, `{`, `}`, `[[`, `]]`, `[m`, `]m` unified across status log, oplog, and evolog

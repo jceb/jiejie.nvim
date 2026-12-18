@@ -1913,4 +1913,58 @@ describe("jiejie bug fixes", function()
     vim.fn.delete(root, "rf")
     vim.notify = orig_notify
   end)
+
+  it("log_diff convenience diffget/diffput mappings transfer hunks between diff windows and clean up", function()
+    local log_diff = require("jiejie.log_diff")
+    vim.cmd("tabnew")
+    local buf1 = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(buf1, 0, -1, false, { "line1", "ours", "line3" })
+    vim.cmd("diffthis")
+    log_diff.setup_diff_mappings(buf1)
+
+    vim.cmd("rightbelow vsplit")
+    local buf2 = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_win_set_buf(0, buf2)
+    vim.api.nvim_buf_set_lines(buf2, 0, -1, false, { "line1", "theirs", "line3" })
+    vim.cmd("diffthis")
+    log_diff.setup_diff_mappings(buf2)
+
+    -- Verify d2o / d2p mappings exist on buf1
+    local maps = vim.api.nvim_buf_get_keymap(buf1, "n")
+    local has_d2o, has_d2p = false, false
+    for _, m in ipairs(maps) do
+      if m.lhs == "d2o" then
+        has_d2o = true
+      elseif m.lhs == "d2p" then
+        has_d2p = true
+      end
+    end
+    eq(true, has_d2o)
+    eq(true, has_d2p)
+
+    -- Switch to window 1 (buf1) and diffget from diff window 2 (buf2)
+    vim.cmd("wincmd h")
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    assert.is_true(log_diff.diff_transfer("diffget", 2))
+    eq({ "line1", "theirs", "line3" }, vim.api.nvim_buf_get_lines(buf1, 0, -1, false))
+
+    -- Modify buf1 and diffput to diff window 2 (buf2)
+    vim.api.nvim_buf_set_lines(buf1, 1, 2, false, { "updated" })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    assert.is_true(log_diff.diff_transfer("diffput", 2))
+    eq({ "line1", "updated", "line3" }, vim.api.nvim_buf_get_lines(buf2, 0, -1, false))
+
+    log_diff.cleanup_diff_mappings(buf1)
+    maps = vim.api.nvim_buf_get_keymap(buf1, "n")
+    has_d2o = false
+    for _, m in ipairs(maps) do
+      if m.lhs == "d2o" then
+        has_d2o = true
+      end
+    end
+    eq(false, has_d2o)
+
+    vim.cmd("diffoff!")
+    vim.cmd("tabclose!")
+  end)
 end)

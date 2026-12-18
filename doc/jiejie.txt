@@ -111,9 +111,10 @@ COMMANDS                                                       *jiejie-commands*
                         focus on the current window. During a merge conflict,
                         this is a three-way diff against the "ours" and
                         "theirs" ancestors.
-                        TODO: Additional d2o and d3o maps are provided to
-                        obtain the hunk from the "ours" or "theirs" ancestor,
-                        respectively.
+                        Additional `d1o`..`d4o` and `d1p`..`d4p` maps (such as
+                        `d2o`, `d3o`, `d2p`, `d3p`) are provided in diff mode
+                        to obtain (`:diffget`) from or put (`:diffput`) to the
+                        corresponding diff window (e.g. "ours" or "theirs").
 
 :Jdiffsplit! {object}   Like |:Jdiffsplit|, but retain focus on the current
                         window.
