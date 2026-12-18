@@ -862,7 +862,7 @@ describe("jiejie parse_hunk", function()
     eq(expected, result)
   end)
 
-  it("When parsing a hunk, the parser shall yield nil", function()
+  it("When parsing a hunk, the parser shall yield the hunk", function()
     local result = require("jiejie.parsers").parse_hunk("@@ -55,9 +55,10 @@", 23, 0)
     local expected = {
       start_line = 55,
@@ -873,6 +873,72 @@ describe("jiejie parse_hunk", function()
       cursor_offset = 0,
     }
     eq(expected, result)
+  end)
+
+  it("When parsing a hunk with trailing context, the parser shall yield the hunk", function()
+    local result = require("jiejie.parsers").parse_hunk("@@ -12,4 +15,6 @@ local function foo()", 42, 3)
+    eq({
+      start_line = 12,
+      start_lines = 4,
+      end_line = 15,
+      end_lines = 6,
+      linenr = 42,
+      cursor_offset = 3,
+    }, result)
+  end)
+
+  it("When parsing a hunk with zero counts, the parser shall yield zero line counts", function()
+    eq({
+      start_line = 0,
+      start_lines = 0,
+      end_line = 1,
+      end_lines = 5,
+      linenr = 10,
+      cursor_offset = 0,
+    }, require("jiejie.parsers").parse_hunk("@@ -0,0 +1,5 @@", 10, 0))
+    eq({
+      start_line = 1,
+      start_lines = 3,
+      end_line = 0,
+      end_lines = 0,
+      linenr = 11,
+      cursor_offset = 0,
+    }, require("jiejie.parsers").parse_hunk("@@ -1,3 +0,0 @@", 11, 0))
+  end)
+
+  it("When parsing single-line hunks with omitted counts, the parser shall default count to 1", function()
+    local parsers = require("jiejie.parsers")
+    eq({
+      start_line = 0,
+      start_lines = 0,
+      end_line = 1,
+      end_lines = 1,
+      linenr = 5,
+      cursor_offset = 0,
+    }, parsers.parse_hunk("@@ -0,0 +1 @@", 5, 0))
+    eq({
+      start_line = 1,
+      start_lines = 1,
+      end_line = 0,
+      end_lines = 0,
+      linenr = 6,
+      cursor_offset = 0,
+    }, parsers.parse_hunk("@@ -1 +0,0 @@", 6, 0))
+    eq({
+      start_line = 10,
+      start_lines = 1,
+      end_line = 20,
+      end_lines = 1,
+      linenr = 7,
+      cursor_offset = 2,
+    }, parsers.parse_hunk("@@ -10 +20 @@ function bar()", 7, 2))
+  end)
+
+  it("When parsing malformed hunk headers, the parser shall yield nil", function()
+    local parsers = require("jiejie.parsers")
+    eq(nil, parsers.parse_hunk(" @@ -55,9 +55,10 @@", 23, 0))
+    eq(nil, parsers.parse_hunk("@@ -55,9 55,10 @@", 23, 0))
+    eq(nil, parsers.parse_hunk("@@ -a,b +c,d @@", 23, 0))
   end)
 
   --

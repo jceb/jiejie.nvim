@@ -196,4 +196,5 @@
 
 ### Testing
 
-- [ ] `tests/jiejie_spec.lua`: Add tests for `parse_hunk` (including single-line hunks), `system.exec` `error_on_failure = false`, `notify_immutable`, `dirty_clear`, `Jdiffsplit` / `Jlog`, and `log_view` preservation across reloads
+- [x] `tests/jiejie_spec.lua`: Add tests for `parse_hunk` (including single-line hunks), `system.exec` `error_on_failure = false`, `dirty_clear`, and `log_view` preservation across reloads
+- [ ] `tests/jiejie_spec.lua`: Add tests for `notify_immutable` and `Jdiffsplit` / `Jlog`
