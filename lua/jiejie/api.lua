@@ -257,6 +257,7 @@ end
 --- @field divergent boolean Change ID corresponds to multiple commits
 --- @field commit_id string Commit ID
 --- @field current_working_copy boolean True for the working-copy commit that matches the current commit
+--- @field signature? "good" | "unknown" | "invalid" Cryptographic signature status (nil if unsigned)
 --- @field parents number Number of parent commits
 
 --- @class OperationChange

@@ -81,6 +81,11 @@ syn.match("jiejieDivergentSeparator", "∶", { contained = true, conceal = true,
 syn.match("jiejieCommitIdSeparator", "∷", { contained = true, conceal = true, nextgroup = "jiejieCommitId" })
 syn.match("jiejieWorkingCopySeparator", "∼", { contained = true, conceal = true, nextgroup = "jiejieWorkingCopy" })
 syn.match("jiejieParentsSeparator", "∾", { contained = true, conceal = true, nextgroup = "jiejieParents" })
+syn.match("jiejieSignatureSeparator", "∿", {
+  contained = true,
+  conceal = true,
+  nextgroup = { "jiejieSignatureGood", "jiejieSignatureUnknown", "jiejieSignatureInvalid" },
+})
 
 syn.match("jiejieChangeIdShort", [=[[a-z]\+\%(\/[0-9]\+\)\?\t]=], {
   contained = true,
@@ -111,7 +116,10 @@ syn.match("jiejieWorkingCopy", [[\( current working copy\)\?]], {
   conceal = true,
   nextgroup = "jiejieParentsSeparator",
 })
-syn.match("jiejieParents", "[0-9]\\+", { contained = true, conceal = true })
+syn.match("jiejieParents", "[0-9]\\+", { contained = true, conceal = true, nextgroup = "jiejieSignatureSeparator" })
+syn.match("jiejieSignatureGood", " \\[✓\\]", { contained = true })
+syn.match("jiejieSignatureUnknown", " \\[?\\]", { contained = true })
+syn.match("jiejieSignatureInvalid", " \\[✗\\]", { contained = true })
 
 syn.links(syn.HEADER_LINKS)
 syn.links(syn.FILE_LINKS)
@@ -132,6 +140,9 @@ syn.links({
   jiejieConflict = "Error",
   jiejieWorkspaces = "Directory",
   jiejieAuthorEmail = "Special",
+  jiejieSignatureGood = "Added",
+  jiejieSignatureUnknown = "WarningMsg",
+  jiejieSignatureInvalid = "Error",
 })
 
 syn.finish("jiejie")

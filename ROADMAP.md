@@ -4,7 +4,6 @@
 
 - [ ] Commands: make `cM` accept multiple inputs (already implemented?)
 - [ ] Log: add `cT` mapping to create a merge commit with a tag
-- [ ] Log: display signature status
 
 ## Priority 2
 

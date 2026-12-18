@@ -77,7 +77,7 @@ function M.parse_change(line, linenr)
   end
   local match2 = vim.fn.matchlist(
     match[10],
-    [[^[^∭]*∭\([^∮]*\)∮\([^∴]*\)∴\([^∵]\+\)∵\([^∶]*\)∶\([^∷]*\)∷\([a-z0-9]\+\)∼\([^∾]*\)∾\([0-9]\+\)$]]
+    [[^[^∭]*∭\([^∮]*\)∮\([^∴]*\)∴\([^∵]\+\)∵\([^∶]*\)∶\([^∷]*\)∷\([a-z0-9]\+\)∼\([^∾]*\)∾\([0-9]\+\)\%(∿\(.*\)\)\?$]]
   )
   if #match2 == 0 then
     return nil
@@ -101,6 +101,8 @@ function M.parse_change(line, linenr)
   local commit_id = match2[7]
   local current_working_copy = match2[8] == " current working copy"
   local parents = tonumber(match2[9])
+  local sig_raw = vim.trim(match2[10] or "")
+  local signature = sig_raw == "[✓]" and "good" or sig_raw == "[?]" and "unknown" or sig_raw == "[✗]" and "invalid" or nil
   if status == "" or id_short == "" or id == "" or commit_id == "" then
     return nil
   end
@@ -122,6 +124,7 @@ function M.parse_change(line, linenr)
     commit_id = commit_id,
     current_working_copy = current_working_copy,
     parents = parents,
+    signature = signature,
   }
 end
 

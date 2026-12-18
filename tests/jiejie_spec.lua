@@ -2209,4 +2209,15 @@ describe("jiejie bug fixes", function()
     vim.fn.delete(root_a, "rf")
     vim.fn.delete(root_b, "rf")
   end)
+
+  it("parse_change parses cryptographic signature status (good, unknown, invalid, unsigned)", function()
+    local parsers = require("jiejie.parsers")
+    local base = "│ ○  tw\t†(empty) ‡signed commit⌠⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵test@localhost∶∷commitid123∼∾1"
+
+    eq("good", parsers.parse_change(base .. "∿ [✓]", 1).signature)
+    eq("unknown", parsers.parse_change(base .. "∿ [?]", 1).signature)
+    eq("invalid", parsers.parse_change(base .. "∿ [✗]", 1).signature)
+    eq(nil, parsers.parse_change(base .. "∿", 1).signature)
+    eq(nil, parsers.parse_change(base, 1).signature)
+  end)
 end)
