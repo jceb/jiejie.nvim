@@ -1877,4 +1877,40 @@ describe("jiejie bug fixes", function()
 
     config.update({ mappings = orig_mappings })
   end)
+
+  it("Ctrl-c stops running background commands and clears busy lock", function()
+    local system = require("jiejie.system")
+    local context = require("jiejie.context")
+    local mappings = require("jiejie.log_buffer_mappings")
+    local orig_notify = vim.notify
+    local notifications = {}
+    vim.notify = function(msg, level)
+      table.insert(notifications, { msg = msg, level = level })
+    end
+
+    local root = vim.fn.tempname()
+    vim.fn.mkdir(root, "p")
+    local exit_out = nil
+    system.exec({ root = root }, "sleep", {
+      args = { "10" },
+      set_busy_lock = true,
+      on_exit = function(out)
+        exit_out = out
+      end,
+    })
+
+    eq(true, context.is_busy_locked(root))
+    mappings.fns.ctrl_c({ ctx = { root = root } })
+    eq(false, context.is_busy_locked(root))
+
+    vim.wait(200, function()
+      return exit_out ~= nil
+    end)
+    assert.is_not_nil(exit_out)
+    assert.is_true(exit_out.code ~= 0 or (exit_out.signal or 0) ~= 0)
+    assert.is_true(#notifications >= 1)
+
+    vim.fn.delete(root, "rf")
+    vim.notify = orig_notify
+  end)
 end)

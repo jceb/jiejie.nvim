@@ -25,7 +25,9 @@ function M.exec(ctx, cmd, opts)
   context.set_busy(ctx, cmd_label, lock)
 
   local user_on_exit = lopts.on_exit
+  local exec_ref
   local wrapped_on_exit = user_on_exit and function(out)
+    context.unregister_job(ctx, exec_ref)
     context.clear_busy(ctx, lock)
     user_on_exit(out)
   end or nil
@@ -40,11 +42,15 @@ function M.exec(ctx, cmd, opts)
     }, lopts.sys_opts or {}),
     wrapped_on_exit
   )
+  exec_ref = exec
   if not ok then
     context.clear_busy(ctx, lock)
     error(exec)
   end
   if user_on_exit then
+    context.register_job(ctx, exec, cmd_label, function()
+      pcall(exec.kill, exec, 15)
+    end)
     return exec
   end
   local wait_ok, out = pcall(function()
@@ -93,11 +99,13 @@ function M.term(ctx, cmd, opts)
   local win = vim.api.nvim_get_current_win()
   vim.api.nvim_win_set_buf(win, buf)
   vim.bo[buf].bufhidden = "wipe"
+  local job_id_ref
   local ok, job_id = pcall(vim.fn.jobstart, command, {
     term = true,
     cwd = ctx.root,
     env = lopts.env,
     on_exit = function(_, code, _)
+      context.unregister_job(ctx, job_id_ref)
       context.clear_busy(ctx, true)
       vim.schedule(function()
         if code == 0 then
@@ -114,6 +122,7 @@ function M.term(ctx, cmd, opts)
       end)
     end,
   })
+  job_id_ref = job_id
   if not ok or job_id <= 0 then
     context.clear_busy(ctx, true)
     if vim.api.nvim_win_is_valid(win) then
@@ -121,6 +130,9 @@ function M.term(ctx, cmd, opts)
     end
     error(not ok and job_id or ("Failed to start terminal command: " .. cmd_label))
   end
+  context.register_job(ctx, job_id, cmd_label, function()
+    pcall(vim.fn.jobstop, job_id)
+  end)
   vim.cmd.startinsert()
   return job_id
 end

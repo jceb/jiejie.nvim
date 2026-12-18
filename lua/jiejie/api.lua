@@ -187,6 +187,9 @@ function M.reload_or_error(ctx, cmd, opts)
     assert(ctx, "Context not provided: ctx")
     assert(cmd, "Command not provided: cmd")
     local lopts = opts or {}
+    if out.signal and out.signal ~= 0 then
+      return
+    end
     if out.code ~= 0 and not lopts.err_continue then
       if lopts.err_notify or lopts.err_notify == nil then
         local msg = "Command failed with non-zero exit code: " .. out.code .. "\n\tjj " .. cmd

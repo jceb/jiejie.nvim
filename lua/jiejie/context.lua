@@ -13,6 +13,9 @@ local BUSY_INDICATOR = {}
 --- Cached workspace contexts (key: root path)
 --- @type table<string, Context>
 local CONTEXTS = {}
+--- Active background jobs per workspace root
+--- @type table<string, table<any, {label: string, stop: fun()}>>
+local ACTIVE_JOBS = {}
 
 local function set_buf_busy(buf, busy)
   if not HAS_BUSY_OPT then
@@ -105,6 +108,58 @@ end
 --- @param root? string Workspace root
 function M.sync_busy(buf, root)
   set_buf_busy(buf, M.is_busy(root))
+end
+
+--- Register an active background job for a workspace
+--- @param ctx? Context Context
+--- @param handle any Job handle (SystemObj or job_id)
+--- @param label string Command label
+--- @param stop fun() Function to terminate the job
+function M.register_job(ctx, handle, label, stop)
+  if not ctx or not ctx.root or handle == nil then
+    return
+  end
+  ACTIVE_JOBS[ctx.root] = ACTIVE_JOBS[ctx.root] or {}
+  ACTIVE_JOBS[ctx.root][handle] = { label = label or "jj", stop = stop }
+end
+
+--- Unregister an active background job for a workspace
+--- @param ctx? Context Context
+--- @param handle any Job handle (SystemObj or job_id)
+function M.unregister_job(ctx, handle)
+  if not ctx or not ctx.root or handle == nil then
+    return
+  end
+  local jobs = ACTIVE_JOBS[ctx.root]
+  if jobs then
+    jobs[handle] = nil
+    if next(jobs) == nil then
+      ACTIVE_JOBS[ctx.root] = nil
+    end
+  end
+end
+
+--- Stop all active background jobs for a workspace
+--- @param root? string Workspace root
+--- @return string[] stopped Labels of stopped commands
+function M.stop_jobs(root)
+  if not root then
+    return {}
+  end
+  local jobs = ACTIVE_JOBS[root]
+  if not jobs then
+    return {}
+  end
+  ACTIVE_JOBS[root] = nil
+  local stopped = {}
+  for _, job in pairs(jobs) do
+    table.insert(stopped, job.label)
+    pcall(job.stop)
+  end
+  BUSY_LOCK[root] = nil
+  BUSY_INDICATOR[root] = nil
+  sync_workspace_busy(root)
+  return stopped
 end
 
 --- Notify the user that a command is already running in the workspace
@@ -201,6 +256,8 @@ function M.remove_context(root)
   BUSY_LOCK[normalized] = nil
   BUSY_INDICATOR[root] = nil
   BUSY_INDICATOR[normalized] = nil
+  ACTIVE_JOBS[root] = nil
+  ACTIVE_JOBS[normalized] = nil
 end
 
 --- Configure context for current buffer
@@ -226,6 +283,7 @@ function M.setup()
   CONTEXTS = {}
   BUSY_LOCK = {}
   BUSY_INDICATOR = {}
+  ACTIVE_JOBS = {}
 end
 
 return M

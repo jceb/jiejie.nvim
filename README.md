@@ -212,6 +212,7 @@ reference.
 | `[m` / `]m`        | Prev / next file                                        |
 | `[[` / `]]`        | Prev / next section                                     |
 | `<C-a>` / `<C-x>`  | Show more / fewer revisions                             |
+| `<C-c>`            | Stop any running background `jj` command                |
 | `R`                | Reload log                                              |
 | `U`                | Update stale working copy                               |
 | `q` / `gq`         | Close log window / close preview                        |
@@ -350,6 +351,7 @@ In the status log buffer, visual selections (`v` / `V`) work on:
 | `se` / `sE`       | —                                       | Open status log (horizontal / vertical) |
 | `R`               | Reload oplog                            | Reload evolog                           |
 | `<C-a>` / `<C-x>` | Show more / fewer revisions             | Show more / fewer revisions             |
+| `<C-c>`           | Stop running background `jj` command    | Stop running background `jj` command    |
 | `q`               | Close oplog window                      | Close evolog window                     |
 | `g?`              | Show help                               | Show help                               |
 

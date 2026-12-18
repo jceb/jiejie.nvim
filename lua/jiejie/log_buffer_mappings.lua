@@ -895,6 +895,17 @@ M.fns = {
   end,
 
   --- @type fun(args?: WithArgs): boolean Callback function
+  ctrl_c = function(args)
+    local stopped = require("jiejie.context").stop_jobs(args.ctx.root)
+    if #stopped > 0 then
+      vim.notify("Stopped: " .. table.concat(stopped, ", "), vim.log.levels.WARN)
+    else
+      vim.notify("No running jj command to stop", vim.log.levels.INFO)
+    end
+    return true
+  end,
+
+  --- @type fun(args?: WithArgs): boolean Callback function
   R = function(args)
     local _winid = vim.api.nvim_get_current_win()
     local pos = vim.api.nvim_win_get_cursor(_winid)
@@ -2943,6 +2954,11 @@ M.nmaps = {
     key = "<C-x>",
     fn = M.fns.ctrl_a({ negate = true }),
     desc = "Show fewer revisions",
+  },
+  {
+    key = "<C-c>",
+    fn = M.fns.ctrl_c,
+    desc = "Stop running command",
   },
 }
 

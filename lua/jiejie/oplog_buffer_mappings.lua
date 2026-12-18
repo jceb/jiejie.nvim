@@ -146,6 +146,11 @@ M.nmaps = {
     fn = log_buffer_mappings.fns.ctrl_a({ negate = true }),
     desc = "Show fewer revisions",
   },
+  {
+    key = "<C-c>",
+    fn = log_buffer_mappings.fns.ctrl_c,
+    desc = "Stop running command",
+  },
 }
 
 --- @type table<number, {key: string, group: string, visual?: boolean, with_force?: boolean, trigger?: boolean}>
