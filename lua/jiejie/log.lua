@@ -309,7 +309,7 @@ function M.setup(id)
           local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
           if vim.fn.isdirectory(bdir) then
             vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })
-            vim.wo[winid].winbar = "[revision] " .. (url.revision or "<unknown>")
+            vim.wo[winid].winbar = "[rv] " .. (url.revision or "<unknown>")
           end
         end
 
