@@ -1719,4 +1719,64 @@ describe("jiejie bug fixes", function()
     eq({ "log" }, jujutsu.ignore_immutable({ "log" }, { force = false }))
     eq({ "log", "--ignore-immutable" }, jujutsu.ignore_immutable({ "log" }, { force = true }))
   end)
+
+  it("oplog and evolog navigation mappings {, }, [[, ]], (, ) jump between entries", function()
+    local oplog_maps = require("jiejie.oplog_buffer_mappings")
+    local evolog_maps = require("jiejie.evolog_buffer_mappings")
+
+    local function find_map(nmaps, key)
+      for _, m in ipairs(nmaps) do
+        if m.key == key then
+          return m.fn
+        end
+      end
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "Help: g?",
+      "",
+      "@  op1111111111 user@localhost 2026-01-01 12:00:00",
+      "│  M file1.txt",
+      "○  op2222222222 user@localhost 2026-01-01 11:00:00",
+      "│  M file2.txt",
+    })
+    local ctx = { root = "/tmp", buf = buf }
+
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    find_map(oplog_maps.nmaps, "}")({ ctx = ctx })
+    eq(5, vim.api.nvim_win_get_cursor(0)[1])
+
+    find_map(oplog_maps.nmaps, "{")({ ctx = ctx })
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+
+    find_map(oplog_maps.nmaps, ")")({ ctx = ctx })
+    eq(4, vim.api.nvim_win_get_cursor(0)[1])
+
+    find_map(oplog_maps.nmaps, "[[")({ ctx = ctx })
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+
+    find_map(oplog_maps.nmaps, "]]")({ ctx = ctx })
+    eq(5, vim.api.nvim_win_get_cursor(0)[1])
+
+    find_map(oplog_maps.nmaps, "(")({ ctx = ctx })
+    eq(4, vim.api.nvim_win_get_cursor(0)[1])
+
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "Help: g?",
+      "",
+      "@  ev1111111111/1 user@localhost 2026-01-01 12:00:00 abc123",
+      "│  M file1.txt",
+      "○  ev1111111111/0 user@localhost 2026-01-01 11:00:00 def456",
+    })
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    find_map(evolog_maps.nmaps, "}")({ ctx = ctx })
+    eq(5, vim.api.nvim_win_get_cursor(0)[1])
+
+    find_map(evolog_maps.nmaps, "{")({ ctx = ctx })
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

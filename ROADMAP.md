@@ -82,12 +82,12 @@
 - [x] Commands: support pushing / pulling from different origins
 - [x] Commands: :JBrowse to open file in browser see
       <https://github.com/NicolasGB/jj.nvim#browse-current-file-on-remote>
+- [x] Navigation: unify navigation across log types: oplog, evolog and status
+      log
 
 ## Priority 1
 
 - [ ] Show conflicts in file names, see https://github.com/jj-vcs/jj/issues/1111
-- [ ] Navigation: unify navigation across log types: oplog, evolog and status
-      log
 - [ ] Commands: make cM accept multiple inputs (already implemented?)
 - [ ] Support file names without leading pipe sign and with a `~` sign:
 
@@ -149,52 +149,110 @@
 
 ### Bugs & Correctness
 
-- [x] `lua/jiejie/system.lua`: Fix tautology `if not lopts.error_on_failure or lopts.error_on_failure` in `M.exec` so `error_on_failure = false` is respected
-- [x] `lua/jiejie/api.lua`: Fix `notify_immutable` returning `false` in both branches (currently never aborts operations on immutable changes)
-- [x] `lua/jiejie/api.lua`: Remove duplicate `M.CHANGE_STATUS` definition where `OperationChangeStatus` overwrites `ChangeStatus`
-- [x] `lua/jiejie/api.lua`: Add missing `return` after `callback(nil)` in `M.reload` when `nvim_get_current_buf() ~= ctx.buf`
-- [x] `lua/jiejie/api.lua`: Fix `M.reload_or_error` falling through to reload/success callback when `out.code ~= 0`, `err_continue == false`, and `err_notify == false`
-- [x] `lua/jiejie/api.lua`: Fix operator precedence and trailing-slash prefix matching in `M.workspace_remove`'s `run_on_buf`
-- [x] `lua/jiejie/buffer.lua`: Fix swapped `readonly` / `modifiable` restoration in `M.buf_set_lines`
-- [x] `lua/jiejie/buffer.lua`: Fix `M.focus` passing `M.BUFFER_TYPE.OPLOG` instead of `M.BUFFER_TYPE.EVOLOG` to `log_buffer.setup_buffer`
-- [x] `lua/jiejie/commands.lua`: Fix `M.Jdiffsplit` referencing non-existent `M.SPLIT_DIRECTION` (should be `api.SPLIT_DIRECTION`) and missing `change =` key on the first file entry
-- [x] `lua/jiejie/commands.lua`: Fix `M.Jlog` reading `file.revision` instead of `file.change_id`
-- [x] `lua/jiejie/log_dirty_check.lua`: Fix `M.dirty_clear(buf, flag)` using `bit.bxor` on `vim.b.jiejie_dirty` instead of `bit.band(vim.b[buf].jiejie_dirty or 0, bit.bnot(flag))`
-- [x] `lua/jiejie/log_view.lua`: Preserve active `jiejie_log_view` (or `M.LOG_DEFAULT_VIEW`) in `M.setup_buffer` instead of unconditionally resetting it to `1` on reload
-- [x] `lua/jiejie/log.lua`: Use `vim.b[ev.buf]` instead of `vim.b` in `BufWritePost` autocmd
-- [x] `lua/jiejie/log.lua`: Fire `BufReadPost` after async `load()` completes in `load_jiejie_buffer`, and fix invalid `vim.wo[winid][0]` indexing in `log.lua` and `api.lua`
-- [x] `lua/jiejie/parsers.lua`: Support single-line unified diff hunks with omitted `,count` (e.g. `@@ -1 +1,2 @@`) in `M.parse_hunk`
-- [x] `lua/jiejie/jujutsu.lua`: Close file descriptors in `create_dummy_editor` (`exit()` and `get_edited_file()`) and return `nil` from `M.get_root` when `res.code ~= 0` and `err_continue` is true
-- [ ] `lua/jiejie/log_buffer_helpers.lua`: Investigate why `jj bookmark list -r ::` and `jj bookmark list` return different results (`FIXME`)
-- [ ] `lua/jiejie/log_buffer_mappings.lua`: Detect untracked local bookmarks/tags on remotes for `cbk` / `ctk` instead of limiting to `limit_to_change` (`FIXME`)
+- [x] `lua/jiejie/system.lua`: Fix tautology
+      `if not lopts.error_on_failure or lopts.error_on_failure` in `M.exec` so
+      `error_on_failure = false` is respected
+- [x] `lua/jiejie/api.lua`: Fix `notify_immutable` returning `false` in both
+      branches (currently never aborts operations on immutable changes)
+- [x] `lua/jiejie/api.lua`: Remove duplicate `M.CHANGE_STATUS` definition where
+      `OperationChangeStatus` overwrites `ChangeStatus`
+- [x] `lua/jiejie/api.lua`: Add missing `return` after `callback(nil)` in
+      `M.reload` when `nvim_get_current_buf() ~= ctx.buf`
+- [x] `lua/jiejie/api.lua`: Fix `M.reload_or_error` falling through to
+      reload/success callback when `out.code ~= 0`, `err_continue == false`, and
+      `err_notify == false`
+- [x] `lua/jiejie/api.lua`: Fix operator precedence and trailing-slash prefix
+      matching in `M.workspace_remove`'s `run_on_buf`
+- [x] `lua/jiejie/buffer.lua`: Fix swapped `readonly` / `modifiable` restoration
+      in `M.buf_set_lines`
+- [x] `lua/jiejie/buffer.lua`: Fix `M.focus` passing `M.BUFFER_TYPE.OPLOG`
+      instead of `M.BUFFER_TYPE.EVOLOG` to `log_buffer.setup_buffer`
+- [x] `lua/jiejie/commands.lua`: Fix `M.Jdiffsplit` referencing non-existent
+      `M.SPLIT_DIRECTION` (should be `api.SPLIT_DIRECTION`) and missing
+      `change =` key on the first file entry
+- [x] `lua/jiejie/commands.lua`: Fix `M.Jlog` reading `file.revision` instead of
+      `file.change_id`
+- [x] `lua/jiejie/log_dirty_check.lua`: Fix `M.dirty_clear(buf, flag)` using
+      `bit.bxor` on `vim.b.jiejie_dirty` instead of
+      `bit.band(vim.b[buf].jiejie_dirty or 0, bit.bnot(flag))`
+- [x] `lua/jiejie/log_view.lua`: Preserve active `jiejie_log_view` (or
+      `M.LOG_DEFAULT_VIEW`) in `M.setup_buffer` instead of unconditionally
+      resetting it to `1` on reload
+- [x] `lua/jiejie/log.lua`: Use `vim.b[ev.buf]` instead of `vim.b` in
+      `BufWritePost` autocmd
+- [x] `lua/jiejie/log.lua`: Fire `BufReadPost` after async `load()` completes in
+      `load_jiejie_buffer`, and fix invalid `vim.wo[winid][0]` indexing in
+      `log.lua` and `api.lua`
+- [x] `lua/jiejie/parsers.lua`: Support single-line unified diff hunks with
+      omitted `,count` (e.g. `@@ -1 +1,2 @@`) in `M.parse_hunk`
+- [x] `lua/jiejie/jujutsu.lua`: Close file descriptors in `create_dummy_editor`
+      (`exit()` and `get_edited_file()`) and return `nil` from `M.get_root` when
+      `res.code ~= 0` and `err_continue` is true
+- [ ] `lua/jiejie/log_buffer_helpers.lua`: Investigate why
+      `jj bookmark list -r ::` and `jj bookmark list` return different results
+      (`FIXME`)
+- [ ] `lua/jiejie/log_buffer_mappings.lua`: Detect untracked local
+      bookmarks/tags on remotes for `cbk` / `ctk` instead of limiting to
+      `limit_to_change` (`FIXME`)
 
 ### Concurrency, Lifecycle & Resource Management
 
-- [x] `lua/jiejie/context.lua` & `lua/jiejie/system.lua`: Track `BUSY_LOCK` and `BUSY_INDICATOR` independently so finishing read-only commands do not clear an active workspace lock, and align `sync_busy` with `sync_workspace_busy`
-- [x] `lua/jiejie/jujutsu.lua`: Remove `describe` from `NOT_BUSY_SUBCMDS` (it mutates repository state), remove duplicate `{ "file", "show" }` entry, and avoid mutating caller-supplied `opts.args` in `M.cli`
-- [x] `lua/jiejie/api.lua`: Cancel the `start_dummy_editor` polling timer when `jj` exits early instead of polling for 5s with `vim.uv.os_getpriority`
-- [x] `lua/jiejie/timer.lua`: Guard `timer:stop()` / `timer:close()` with `not timer:is_closing()` in `clear_interval`
-- [x] `lua/jiejie/annotate.lua`: Avoid re-registering buffer keymaps and `which-key` groups on reload (`R`), and clean up `src_to_blame` if `src_win` closes before `blame_win`
+- [x] `lua/jiejie/context.lua` & `lua/jiejie/system.lua`: Track `BUSY_LOCK` and
+      `BUSY_INDICATOR` independently so finishing read-only commands do not
+      clear an active workspace lock, and align `sync_busy` with
+      `sync_workspace_busy`
+- [x] `lua/jiejie/jujutsu.lua`: Remove `describe` from `NOT_BUSY_SUBCMDS` (it
+      mutates repository state), remove duplicate `{ "file", "show" }` entry,
+      and avoid mutating caller-supplied `opts.args` in `M.cli`
+- [x] `lua/jiejie/api.lua`: Cancel the `start_dummy_editor` polling timer when
+      `jj` exits early instead of polling for 5s with `vim.uv.os_getpriority`
+- [x] `lua/jiejie/timer.lua`: Guard `timer:stop()` / `timer:close()` with
+      `not timer:is_closing()` in `clear_interval`
+- [x] `lua/jiejie/annotate.lua`: Avoid re-registering buffer keymaps and
+      `which-key` groups on reload (`R`), and clean up `src_to_blame` if
+      `src_win` closes before `blame_win`
 
 ### Performance & Async
 
-- [x] `lua/jiejie/parsers.lua`: Avoid spawning a synchronous `jj workspace root` subprocess on every `M.parse_url` call
-- [x] `lua/jiejie/log.lua`: Fetch the last operation asynchronously in `M.load` instead of running a synchronous `jj operation log` inside `on_exit`
-- [x] `lua/jiejie/browse.lua`: Batch or parallelize sequential synchronous `jj` CLI calls in `open`, `open_pr`, and `checkout_pr`
-- [x] `lua/jiejie/context.lua`: Store contexts in a module-local Lua table instead of copying `vim.g.jiejie_contexts` via `vim.tbl_extend` on every `get_context`/`set_context`
+- [x] `lua/jiejie/parsers.lua`: Avoid spawning a synchronous `jj workspace root`
+      subprocess on every `M.parse_url` call
+- [x] `lua/jiejie/log.lua`: Fetch the last operation asynchronously in `M.load`
+      instead of running a synchronous `jj operation log` inside `on_exit`
+- [x] `lua/jiejie/browse.lua`: Batch or parallelize sequential synchronous `jj`
+      CLI calls in `open`, `open_pr`, and `checkout_pr`
+- [x] `lua/jiejie/context.lua`: Store contexts in a module-local Lua table
+      instead of copying `vim.g.jiejie_contexts` via `vim.tbl_extend` on every
+      `get_context`/`set_context`
 
 ### Architecture, Refactoring & Error Handling
 
-- [x] `lua/jiejie/jujutsu.lua`: Rename `ignore_immtuable` typo to `ignore_immutable`
-- [ ] `lua/jiejie/api.lua` & `lua/jiejie/buffer.lua`: Pass actual workspace name instead of hardcoded `"default"` to `parsers.join_url` (`TODO`)
-- [ ] `lua/jiejie/log_buffer_helpers.lua`: Verify existence of target change ID before passing it on and generate a proper `Change` object (`TODO`)
-- [ ] `lua/jiejie/oplog_buffer_helpers.lua` & `lua/jiejie/evolog_buffer_helpers.lua`: Deduplicate `search_change` with `log_buffer_helpers.lua` by parameterizing the line parser
-- [ ] `lua/jiejie/log_buffer_mappings.lua`: Split the ~3,000-line file into focused mapping modules (navigation, change ops, bookmarks/tags, git/workspace) and remove stray `vim.print()` in `cn`
-- [ ] `lua/jiejie/parsers.lua`: Return unescaped URLs from `M.join_url` and apply `vim.fn.fnameescape` only at Vim command call sites (fixes `bufadd` with spaces)
-- [ ] `lua/jiejie/log.lua`, `oplog.lua`, `evolog.lua`, `api.lua`: Use `vim.notify(..., vim.log.levels.ERROR)` instead of `error(...)` inside async `vim.schedule_wrap` callbacks
-- [ ] `lua/jiejie/log_diff.lua`: Scope `jiejie_diff_expansion` to `vim.b[ctx.buf]` instead of `vim.b`, and use `vim.api.nvim_get_current_tabpage()` directly instead of `math.random` for `tabid` (also resolves `FIXME` about `tabnr` instability)
+- [x] `lua/jiejie/jujutsu.lua`: Rename `ignore_immtuable` typo to
+      `ignore_immutable`
+- [ ] `lua/jiejie/api.lua` & `lua/jiejie/buffer.lua`: Pass actual workspace name
+      instead of hardcoded `"default"` to `parsers.join_url` (`TODO`)
+- [ ] `lua/jiejie/log_buffer_helpers.lua`: Verify existence of target change ID
+      before passing it on and generate a proper `Change` object (`TODO`)
+- [ ] `lua/jiejie/oplog_buffer_helpers.lua` &
+      `lua/jiejie/evolog_buffer_helpers.lua`: Deduplicate `search_change` with
+      `log_buffer_helpers.lua` by parameterizing the line parser
+- [ ] `lua/jiejie/log_buffer_mappings.lua`: Split the ~3,000-line file into
+      focused mapping modules (navigation, change ops, bookmarks/tags,
+      git/workspace) and remove stray `vim.print()` in `cn`
+- [ ] `lua/jiejie/parsers.lua`: Return unescaped URLs from `M.join_url` and
+      apply `vim.fn.fnameescape` only at Vim command call sites (fixes `bufadd`
+      with spaces)
+- [ ] `lua/jiejie/log.lua`, `oplog.lua`, `evolog.lua`, `api.lua`: Use
+      `vim.notify(..., vim.log.levels.ERROR)` instead of `error(...)` inside
+      async `vim.schedule_wrap` callbacks
+- [ ] `lua/jiejie/log_diff.lua`: Scope `jiejie_diff_expansion` to
+      `vim.b[ctx.buf]` instead of `vim.b`, and use
+      `vim.api.nvim_get_current_tabpage()` directly instead of `math.random` for
+      `tabid` (also resolves `FIXME` about `tabnr` instability)
 
 ### Testing
 
-- [x] `tests/jiejie_spec.lua`: Add tests for `parse_hunk` (including single-line hunks), `system.exec` `error_on_failure = false`, `dirty_clear`, and `log_view` preservation across reloads
-- [ ] `tests/jiejie_spec.lua`: Add tests for `notify_immutable` and `Jdiffsplit` / `Jlog`
+- [x] `tests/jiejie_spec.lua`: Add tests for `parse_hunk` (including single-line
+      hunks), `system.exec` `error_on_failure = false`, `dirty_clear`, and
+      `log_view` preservation across reloads
+- [ ] `tests/jiejie_spec.lua`: Add tests for `notify_immutable` and `Jdiffsplit`
+      / `Jlog`

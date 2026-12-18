@@ -2,6 +2,7 @@ local api = require("jiejie.api")
 local log_buffer_mappings = require("jiejie.log_buffer_mappings")
 local log_diff = require("jiejie.log_diff")
 local helpers = require("jiejie.evolog_buffer_helpers")
+local parsers = require("jiejie.parsers")
 local buffer = require("jiejie.buffer")
 
 --- Log buffer mappings
@@ -70,6 +71,70 @@ M.nmaps = {
       return true
     end),
     desc = "Preview change",
+  },
+  {
+    key = "(",
+    fn = log_buffer_mappings.fns["]"]({
+      key = "(",
+      search_downwards = false,
+      to_every_section = true,
+      search_change = helpers.search_change,
+      parse_change = parsers.parse_evolog_change,
+    }),
+    desc = "Jump to previous section",
+  },
+  {
+    key = ")",
+    fn = log_buffer_mappings.fns["]"]({
+      key = ")",
+      search_downwards = true,
+      to_every_section = true,
+      search_change = helpers.search_change,
+      parse_change = parsers.parse_evolog_change,
+    }),
+    desc = "Jump to next section",
+  },
+  {
+    key = "{",
+    fn = log_buffer_mappings.fns["]"]({
+      key = "{",
+      search_downwards = false,
+      to_change = true,
+      search_change = helpers.search_change,
+      parse_change = parsers.parse_evolog_change,
+    }),
+    desc = "Jump to previous change",
+  },
+  {
+    key = "}",
+    fn = log_buffer_mappings.fns["]"]({
+      key = "}",
+      search_downwards = true,
+      to_change = true,
+      search_change = helpers.search_change,
+      parse_change = parsers.parse_evolog_change,
+    }),
+    desc = "Jump to next change",
+  },
+  {
+    key = "[[",
+    fn = log_buffer_mappings.fns["]"]({
+      key = "[[",
+      search_downwards = false,
+      search_change = helpers.search_change,
+      parse_change = parsers.parse_evolog_change,
+    }),
+    desc = "Jump to previous section",
+  },
+  {
+    key = "]]",
+    fn = log_buffer_mappings.fns["]"]({
+      key = "]]",
+      search_downwards = true,
+      search_change = helpers.search_change,
+      parse_change = parsers.parse_evolog_change,
+    }),
+    desc = "Jump to next section",
   },
 
   -- Evolution log maps {{{1

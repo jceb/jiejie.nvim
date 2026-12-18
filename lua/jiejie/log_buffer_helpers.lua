@@ -598,7 +598,7 @@ function M.search_file(fn, opts)
         if file then
           break
         end
-        local change = parsers.parse_change(line, linenr + idx - 1)
+        local change = (lopts.parse_change or parsers.parse_change)(line, linenr + idx - 1)
         if change and not lopts.skip_past_change then
           break
         end
@@ -610,7 +610,7 @@ function M.search_file(fn, opts)
         if file then
           break
         end
-        local change = parsers.parse_change(line, linenr)
+        local change = (lopts.parse_change or parsers.parse_change)(line, linenr)
         if change and not lopts.skip_past_change then
           break
         end

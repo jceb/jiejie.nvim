@@ -47,6 +47,7 @@ M.fns = {
   --- @return fun(args?: WithArgs): boolean
   ["]"] = function(opts)
     local lopts = opts or {}
+    local search_change = lopts.search_change or helpers.search_change
     -- search_downwards: could be 1, if no next file is discovered, we could skip past the actual heading
     -- else: could be -1, if no next file is discovered, we could skip past the actual heading
     local linenr_offset = lopts.search_downwards and 1 or -1
@@ -58,9 +59,9 @@ M.fns = {
       end
     end
     return helpers.search_file(
-      helpers.search_change(
+      search_change(
         helpers.search_file(
-          helpers.search_change(function(args)
+          search_change(function(args)
             local count = vim.v.count
             local _winid = vim.api.nvim_get_current_win()
             local cur_linenr = vim.api.nvim_win_get_cursor(_winid)[1]
@@ -133,12 +134,13 @@ M.fns = {
             search_downwards = lopts.search_downwards,
             linenr_offset = linenr_offset,
             skip_past_change = true,
+            parse_change = lopts.parse_change,
             err_continue = true,
           }
         ),
         { args_key = "cur_change", err_continue = true }
       ),
-      { args_key = "cur_file", err_continue = true }
+      { args_key = "cur_file", parse_change = lopts.parse_change, err_continue = true }
     )
   end,
 
