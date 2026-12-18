@@ -77,6 +77,7 @@ syn.match("jiejieWorkspacesSeparator", "∭", { contained = true, conceal = true
 syn.match("jiejieImmutableSeparator", "∮", { contained = true, conceal = true, nextgroup = "jiejieImmutable" })
 syn.match("jiejieChangeIdSeparator", "∴", { contained = true, conceal = true, nextgroup = "jiejieChangeId" })
 syn.match("jiejieAuthorEmailSeparator", "∵", { contained = true, conceal = true, nextgroup = "jiejieAuthorEmail" })
+syn.match("jiejieAuthorRealEmailSeparator", "≁", { contained = true, conceal = true, nextgroup = "jiejieAuthorRealEmail" })
 syn.match("jiejieDivergentSeparator", "∶", { contained = true, conceal = true, nextgroup = "jiejieDivergent" })
 syn.match("jiejieCommitIdSeparator", "∷", { contained = true, conceal = true, nextgroup = "jiejieCommitId" })
 syn.match("jiejieWorkingCopySeparator", "∼", { contained = true, conceal = true, nextgroup = "jiejieWorkingCopy" })
@@ -108,7 +109,11 @@ syn.match("jiejieConflict", [[\( conflict\)\?]], {
 syn.match("jiejieWorkspaces", "[^∮]*", { contained = true, nextgroup = "jiejieImmutableSeparator" })
 syn.match("jiejieImmutable", [[\( immutable\)\?]], { contained = true, conceal = true, nextgroup = "jiejieChangeIdSeparator" })
 syn.match("jiejieChangeId", "[^∵]\\+", { contained = true, conceal = true, nextgroup = "jiejieAuthorEmailSeparator" })
-syn.match("jiejieAuthorEmail", "[^∶]\\+", { contained = true, nextgroup = "jiejieDivergentSeparator" })
+syn.match("jiejieAuthorEmail", "[^≁∶]\\+", {
+  contained = true,
+  nextgroup = { "jiejieAuthorRealEmailSeparator", "jiejieDivergentSeparator" },
+})
+syn.match("jiejieAuthorRealEmail", "[^∶]*", { contained = true, conceal = true, nextgroup = "jiejieDivergentSeparator" })
 syn.match("jiejieDivergent", [[\( divergent\)\?]], { contained = true, conceal = true, nextgroup = "jiejieCommitIdSeparator" })
 syn.match("jiejieCommitId", "[a-z0-9]\\+", { contained = true, conceal = true, nextgroup = "jiejieWorkingCopySeparator" })
 syn.match("jiejieWorkingCopy", [[\( current working copy\)\?]], {

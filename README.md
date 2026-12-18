@@ -151,6 +151,21 @@ vim.g.jiejie_config = {
 
 </details>
 
+### Customizing Displayed Author / Email
+
+The status log formats each commit's author via Jujutsu's
+`format_short_signature(author)` template alias. To customize how authors or
+email addresses are displayed (for example, showing only the local part of the
+email address), override `format_short_signature` in your Jujutsu configuration
+(`~/.config/jj/config.toml`):
+
+```toml
+[template-aliases]
+'format_short_signature(signature)' = '''
+coalesce(try(signature.email().local(), ""), email_placeholder)
+'''
+```
+
 ## Commands
 
 | Command                    | Description                                                                                                                |

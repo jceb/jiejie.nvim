@@ -2350,4 +2350,17 @@ describe("jiejie bug fixes", function()
     jujutsu.cli = orig_cli
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it("log.template outputs format_short_signature(author) visibly and conceals real author.email() for parsing", function()
+    local log = require("jiejie.log")
+    local parsers = require("jiejie.parsers")
+    assert.is_true(log.template:find("format_short_signature(author)", 1, true) ~= nil)
+    assert.is_true(log.template:find('≁" ++ author.email()', 1, true) ~= nil)
+
+    local parsed = parsers.parse_change(
+      "│ ○  tw\t†‡msg⌠⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ Jane Doe≁jane@example.com∶∷commitid123∼∾1∿",
+      1
+    )
+    eq("jane@example.com", parsed.email)
+  end)
 end)

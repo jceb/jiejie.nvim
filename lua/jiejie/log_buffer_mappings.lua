@@ -954,9 +954,10 @@ M.fns = {
           return true
         elseif lopts.with_action == 2 ^ 6 then
           local email = vim.trim(largs.src_change.email)
+          local email_escaped = vim.fn.escape(email, '"')
           view = {
             id = email,
-            revset = current_view.revset .. ' & (author_email("' .. email .. '") | committer_email("' .. email .. '"))',
+            revset = current_view.revset .. ' & (author_email("' .. email_escaped .. '") | committer_email("' .. email_escaped .. '"))',
             description = email,
           }
           log_view.add_dynamic_view(view)
