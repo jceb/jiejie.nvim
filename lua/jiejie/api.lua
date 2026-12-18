@@ -7,6 +7,16 @@ local timer = require("jiejie.timer")
 local system = require("jiejie.system")
 local config = require("jiejie.config")
 
+--- Emit a notification if an `on_notify` callback is provided
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+--- @param msg string
+--- @param level? integer
+local function emit_notify(opts, msg, level)
+  if opts and opts.on_notify then
+    opts.on_notify(msg, level or vim.log.levels.INFO)
+  end
+end
+
 --- Start dummy editor in the background
 --- @param ctx Context context
 --- @param cmd string JJ command
@@ -42,7 +52,7 @@ local function start_dummy_editor(ctx, cmd, args, opts)
         log_dirty_check.do_dirty_check()
       elseif not lopts.on_exit then
         vim.schedule(function()
-          vim.notify("Modifying change failed, maybe it's immutable!", vim.log.levels.ERROR)
+          emit_notify(lopts, "Modifying change failed, maybe it's immutable!", vim.log.levels.ERROR)
         end)
       end
       if lopts.on_exit then
@@ -158,6 +168,7 @@ end
 --- @field err_notify? boolean Send notification if an error occurs
 --- @field err_continue? boolean Continue execution callback execution even if an error occurs
 --- @field on_exit? fun(out: vim.SystemCompleted) Callback function is executed in a scheduled context
+--- @field on_notify? fun(msg: string, level: integer) Notification callback
 
 --- Reload buffer or error
 --- @param ctx Context context
@@ -172,8 +183,9 @@ function M.reload_or_error(ctx, cmd, opts)
     local lopts = opts or {}
     if out.code ~= 0 and not lopts.err_continue then
       if lopts.err_notify or lopts.err_notify == nil then
+        local msg = "Command failed with non-zero exit code: " .. out.code .. "\n\tjj " .. cmd
         vim.schedule(function()
-          vim.notify("Command failed with non-zero exit code: " .. out.code .. "\n\tjj " .. cmd, vim.log.levels.ERROR)
+          emit_notify(lopts, msg, vim.log.levels.ERROR)
         end)
       end
       return
@@ -206,14 +218,14 @@ M.OPERATION_CHANGE_STATUS = {
 
 --- Notify if change is immutable and no force is applied
 --- @param change Change current change
---- @param opts? {force?: boolean} Options
+--- @param opts? {force?: boolean, on_notify?: fun(msg: string, level: integer)} Options
 --- - force Edit immutable change
 --- @return boolean
 local function notify_immutable(change, opts)
   assert(change, "Change not provided: change")
   local lopts = opts or {}
   if not change.current_working_copy and change.immutable and not lopts.force then
-    vim.notify("Change `" .. M.get_change_id(change, true) .. "` is immutable, use force to modify it!", vim.log.levels.ERROR)
+    emit_notify(lopts, "Change `" .. M.get_change_id(change, true) .. "` is immutable, use force to modify it!", vim.log.levels.ERROR)
     return true
   end
   return false
@@ -337,16 +349,17 @@ end
 --- List workspaces afresh via `jj workspace list`
 --- @param ctx Context Context
 --- @param callback fun(workspaces: Workspace[]) Callback receiving parsed workspaces
-function M.workspace_list(ctx, callback)
+function M.workspace_list(ctx, callback, opts)
   assert(ctx, "Context not provided: ctx")
   assert(callback, "Callback not provided: callback")
+  local lopts = opts or {}
   local template =
     'name ++ "†" ++ target.change_id().shortest() ++ "‡" ++ target.description().first_line() ++ "⌠" ++ target.working_copies().take(1).map(|item| item.root()) ++ "\n"'
   jujutsu.cli(ctx, "workspace", {
     args = { "list", "-T", template },
     on_exit = vim.schedule_wrap(function(out)
       if out.code ~= 0 then
-        vim.notify("Failed to list workspaces:\n" .. (out.stderr or ""), vim.log.levels.ERROR)
+        emit_notify(lopts, "Failed to list workspaces:\n" .. (out.stderr or ""), vim.log.levels.ERROR)
         return
       end
       local workspaces = {}
@@ -369,21 +382,23 @@ end
 --- @param ctx Context Context
 --- @param src_change Change Parent change for the new workspace
 --- @param destination string Destination directory path
-function M.workspace_add(ctx, src_change, destination)
+function M.workspace_add(ctx, src_change, destination, opts)
   assert(ctx, "Context not provided: ctx")
   assert(src_change, "Change not provided: src_change")
   assert(destination and destination ~= "", "Destination not provided")
+  local lopts = opts or {}
   local dest = vim.fn.fnamemodify(vim.trim(destination), ":p"):gsub("/$", "")
   local cmd = "workspace"
   local args = { "add", "-r", M.get_change_id(src_change), dest }
   M.cli(ctx, cmd, {
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_notify = lopts.on_notify,
       on_exit = function()
         local log_dirty_check = require("jiejie.log_dirty_check")
         log_dirty_check.dirty_mark_workspace(ctx.buf)
         log_dirty_check.do_dirty_check()
-        vim.notify("Workspace created at " .. dest, vim.log.levels.INFO)
+        emit_notify(lopts, "Workspace created at " .. dest, vim.log.levels.INFO)
       end,
     }),
   })
@@ -392,19 +407,22 @@ end
 --- Forget a workspace (keeps files on disk)
 --- @param ctx Context Context
 --- @param workspace Workspace Workspace to forget
-function M.workspace_forget(ctx, workspace)
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+function M.workspace_forget(ctx, workspace, opts)
   assert(ctx, "Context not provided: ctx")
   assert(workspace and workspace.name, "Workspace not provided")
+  local lopts = opts or {}
   local cmd = "workspace"
   local args = { "forget", workspace.name }
   M.cli(ctx, cmd, {
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_notify = lopts.on_notify,
       on_exit = function()
         local log_dirty_check = require("jiejie.log_dirty_check")
         log_dirty_check.dirty_mark_workspace(ctx.buf)
         log_dirty_check.do_dirty_check()
-        vim.notify("Workspace forgotten: " .. workspace.name, vim.log.levels.INFO)
+        emit_notify(lopts, "Workspace forgotten: " .. workspace.name, vim.log.levels.INFO)
       end,
     }),
   })
@@ -412,7 +430,7 @@ end
 
 --- Run function on buffer
 --- @param fn fun(bufnr: number) Function that's executed for every buffer that matches path
---- @param opts {directory: boolean} Options - if directory == true, interpret path as a directory and run function on all buffers that are inside this directory
+--- @param opts {directory: boolean, on_notify?: fun(msg: string, level: integer)} Options - if directory == true, interpret path as a directory and run function on all buffers that are inside this directory
 --- @param path string Path name
 local function run_on_buf(fn, opts, path)
   local lopts = opts or {}
@@ -426,7 +444,7 @@ local function run_on_buf(fn, opts, path)
       if not ok then
         result = ok
         vim.schedule(function()
-          vim.notify(err, vim.log.levels.ERROR)
+          emit_notify(lopts, err, vim.log.levels.ERROR)
         end)
       end
     end
@@ -437,11 +455,13 @@ end
 --- Remove a workspace (forgets it in jj and deletes its directory from disk)
 --- @param ctx Context Context
 --- @param workspace Workspace Workspace to remove
-function M.workspace_remove(ctx, workspace)
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+function M.workspace_remove(ctx, workspace, opts)
   assert(ctx, "Context not provided: ctx")
   assert(workspace and workspace.name, "Workspace not provided")
+  local lopts = opts or {}
   if not workspace.root or workspace.root == "" then
-    vim.notify("Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
+    emit_notify(lopts, "Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
     return
   end
   if vim.fn.confirm("Remove workspace '" .. workspace.name .. "' and delete '" .. workspace.root .. "'?", "&Yes\n&No", 2) ~= 1 then
@@ -451,9 +471,9 @@ function M.workspace_remove(ctx, workspace)
     if bufnr ~= -1 and vim.api.nvim_buf_is_loaded(bufnr) then
       vim.api.nvim_buf_delete(bufnr)
     end
-  end, { directory = true }, workspace.root)
+  end, { directory = true, on_notify = lopts.on_notify }, workspace.root)
   if not res then
-    vim.notify("Failed to unload open buffer(s) for '" .. workspace.root .. "'", vim.log.levels.ERROR)
+    emit_notify(lopts, "Failed to unload open buffer(s) for '" .. workspace.root .. "'", vim.log.levels.ERROR)
     return
   end
   local normalized_root = workspace.root:gsub("/$", "")
@@ -472,12 +492,13 @@ function M.workspace_remove(ctx, workspace)
   M.cli(ctx, cmd, {
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_notify = lopts.on_notify,
       on_exit = function()
         local log_dirty_check = require("jiejie.log_dirty_check")
         log_dirty_check.dirty_mark_workspace(ctx.buf)
         log_dirty_check.do_dirty_check()
         context.remove_context(normalized_root)
-        vim.notify("Workspace removed: " .. workspace.name, vim.log.levels.INFO)
+        emit_notify(lopts, "Workspace removed: " .. workspace.name, vim.log.levels.INFO)
       end,
     }),
   })
@@ -486,20 +507,23 @@ end
 --- Rename the current workspace
 --- @param ctx Context Context
 --- @param new_name string New workspace name
-function M.workspace_rename(ctx, new_name)
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+function M.workspace_rename(ctx, new_name, opts)
   assert(ctx, "Context not provided: ctx")
   assert(new_name and new_name ~= "", "New workspace name not provided")
+  local lopts = opts or {}
   local trimmed = vim.trim(new_name)
   local cmd = "workspace"
   local args = { "rename", trimmed }
   M.cli(ctx, cmd, {
     args = args,
     on_exit = M.reload_or_error(ctx, table.concat(vim.list_extend({ cmd }, args), " "), {
+      on_notify = lopts.on_notify,
       on_exit = function()
         local log_dirty_check = require("jiejie.log_dirty_check")
         log_dirty_check.dirty_mark_workspace(ctx.buf)
         log_dirty_check.do_dirty_check()
-        vim.notify("Workspace renamed: " .. trimmed, vim.log.levels.INFO)
+        emit_notify(lopts, "Workspace renamed: " .. trimmed, vim.log.levels.INFO)
       end,
     }),
   })
@@ -508,21 +532,23 @@ end
 --- Switch to another workspace's status log buffer
 --- @param ctx Context Current context
 --- @param workspace Workspace Target workspace
-function M.workspace_switch(ctx, workspace)
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+function M.workspace_switch(ctx, workspace, opts)
   assert(ctx, "Context not provided: ctx")
   assert(workspace, "Workspace not provided")
+  local lopts = opts or {}
   if not workspace.root or workspace.root == "" then
-    vim.notify("Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
+    emit_notify(lopts, "Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
     return
   end
   local normalized = vim.fn.fnamemodify(workspace.root, ":p"):gsub("/$", "")
   if vim.fn.isdirectory(normalized) ~= 1 then
-    vim.notify("Workspace directory does not exist: " .. normalized, vim.log.levels.ERROR)
+    emit_notify(lopts, "Workspace directory does not exist: " .. normalized, vim.log.levels.ERROR)
     return
   end
   local target_ctx = context.get_context(normalized)
   if not target_ctx then
-    vim.notify("Unable to open workspace: " .. normalized, vim.log.levels.ERROR)
+    emit_notify(lopts, "Unable to open workspace: " .. normalized, vim.log.levels.ERROR)
     return
   end
   M.show_log(target_ctx, { buffer_type = buffer.BUFFER_TYPE.LOG })
@@ -552,7 +578,10 @@ function M.bookmark_move(ctx, change, bookmark, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Bookmark " .. bookmark .. " moved to change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          emit_notify(lopts, "Bookmark " .. bookmark .. " moved to change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -583,7 +612,10 @@ function M.change_abandon(ctx, changes, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Change(s) `" .. table.concat(short_ids, ", ") .. "` abandoned", vim.log.levels.INFO)
+          emit_notify(lopts, "Change(s) `" .. table.concat(short_ids, ", ") .. "` abandoned", vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -632,12 +664,16 @@ function M.change_commit(ctx, opts)
   local cmd = "commit"
   local args = lopts.files or {}
   start_dummy_editor(ctx, cmd, args, {
+    on_notify = lopts.on_notify,
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Change commited", vim.log.levels.INFO)
+          emit_notify(lopts, "Change commited", vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -656,7 +692,7 @@ function M.change_split(ctx, src_change, opts)
   assert(src_change, "Change not provided: src_change")
   local lopts = opts or {}
   local args = vim.list_extend({ "-i", "-r", M.get_change_id(src_change) }, lopts.files or {})
-  if notify_immutable(src_change, { force = lopts.force }) then
+  if notify_immutable(src_change, lopts) then
     return
   end
   local dst = "it's parent"
@@ -676,7 +712,10 @@ function M.change_split(ctx, src_change, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Split change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+          emit_notify(lopts, "Split change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -697,7 +736,7 @@ function M.change_fix(ctx, changes, opts)
   local args = {}
   local short_ids = {}
   for _, ch in ipairs(change_list) do
-    if notify_immutable(ch, { force = lopts.force }) then
+    if notify_immutable(ch, lopts) then
       return
     end
     table.insert(args, "-s")
@@ -709,8 +748,9 @@ function M.change_fix(ctx, changes, opts)
   end
   M.cli(ctx, "fix", {
     args = jujutsu.ignore_immutable(args, { force = lopts.force }),
+    on_notify = lopts.on_notify,
     on_exit = function()
-      vim.notify("Fixed change(s) " .. table.concat(short_ids, ", ") .. (lopts.all_lines and " (all lines)" or ""), vim.log.levels.INFO)
+      emit_notify(lopts, "Fixed change(s) " .. table.concat(short_ids, ", ") .. (lopts.all_lines and " (all lines)" or ""), vim.log.levels.INFO)
       if lopts.on_exit then
         lopts.on_exit()
       end
@@ -731,7 +771,7 @@ function M.change_metaedit(ctx, changes, opts)
   local args = { "--update-author", "--update-author-timestamp" }
   local short_ids = {}
   for _, ch in ipairs(change_list) do
-    if notify_immutable(ch, { force = lopts.force }) then
+    if notify_immutable(ch, lopts) then
       return
     end
     table.insert(args, M.get_change_id(ch))
@@ -739,8 +779,9 @@ function M.change_metaedit(ctx, changes, opts)
   end
   M.cli(ctx, "metaedit", {
     args = jujutsu.ignore_immutable(args, { force = lopts.force }),
+    on_notify = lopts.on_notify,
     on_exit = function()
-      vim.notify("Updated metadata for change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
+      emit_notify(lopts, "Updated metadata for change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
       if lopts.on_exit then
         lopts.on_exit()
       end
@@ -759,7 +800,7 @@ function M.change_absorb(ctx, src_change, opts)
   assert(ctx, "Context not provided: ctx")
   assert(src_change, "Change not provided: src_change")
   local lopts = opts or {}
-  if notify_immutable(src_change, { force = lopts.force }) then
+  if notify_immutable(src_change, lopts) then
     return
   end
   local args = { "-f", M.get_change_id(src_change) }
@@ -776,12 +817,13 @@ function M.change_absorb(ctx, src_change, opts)
   end
   M.cli(ctx, "absorb", {
     args = jujutsu.ignore_immutable(args, { force = lopts.force }),
+    on_notify = lopts.on_notify,
     on_exit = function()
       local msg = "Absorbed change " .. M.get_change_id(src_change, true)
       if #dst_short_ids > 0 then
         msg = msg .. " into " .. table.concat(dst_short_ids, ", ")
       end
-      vim.notify(msg, vim.log.levels.INFO)
+      emit_notify(lopts, msg, vim.log.levels.INFO)
       if lopts.on_exit then
         lopts.on_exit()
       end
@@ -802,7 +844,7 @@ function M.change_squash(ctx, src_change, opts)
   assert(src_change, "Change not provided: src_change")
   local lopts = opts or {}
   local args = vim.list_extend({ lopts.dst_change and "-f" or "-r", M.get_change_id(src_change) }, lopts.files or {})
-  if notify_immutable(src_change, { force = lopts.force }) then
+  if notify_immutable(src_change, lopts) then
     return
   end
   if lopts.interactive then
@@ -822,7 +864,10 @@ function M.change_squash(ctx, src_change, opts)
         table.concat(vim.list_extend({ cmd }, args), " "),
         vim.tbl_extend("force", lopts, {
           on_exit = function()
-            vim.notify("Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+            emit_notify(lopts, "Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+            if lopts.on_exit then
+              lopts.on_exit()
+            end
           end,
         })
       ),
@@ -830,12 +875,16 @@ function M.change_squash(ctx, src_change, opts)
   else
     start_dummy_editor(ctx, cmd, args, {
       force = lopts.force,
+      on_notify = lopts.on_notify,
       on_exit = M.reload_or_error(
         ctx,
         table.concat(vim.list_extend({ cmd }, args), " "),
         vim.tbl_extend("force", lopts, {
           on_exit = function()
-            vim.notify("Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+            emit_notify(lopts, "Squashed change " .. M.get_change_id(src_change) .. " into " .. dst, vim.log.levels.INFO)
+            if lopts.on_exit then
+              lopts.on_exit()
+            end
           end,
         })
       ),
@@ -846,17 +895,17 @@ end
 --- Edit change
 --- @param ctx Context context
 --- @param change Change current change
---- @param opts? {force?: boolean} Options
+--- @param opts? {force?: boolean, on_notify?: fun(msg: string, level: integer)} Options
 --- - force Edit immutable change
 function M.change_edit(ctx, change, opts)
   assert(ctx, "Context not provided: ctx")
   assert(change, "Change not provided: change")
   local lopts = opts or {}
   if change.current_working_copy then
-    vim.notify("Already editing change `" .. M.get_change_id(change, true) .. "`", vim.log.levels.INFO)
+    emit_notify(lopts, "Already editing change `" .. M.get_change_id(change, true) .. "`", vim.log.levels.INFO)
     return
   end
-  if notify_immutable(change, { force = lopts.force }) then
+  if notify_immutable(change, lopts) then
     return
   end
   local cmd = "edit"
@@ -868,7 +917,10 @@ function M.change_edit(ctx, change, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Editing change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          emit_notify(lopts, "Editing change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -886,7 +938,7 @@ function M.change_describe(ctx, change, opts)
   assert(ctx, "Context not provided: ctx")
   assert(change, "Change not provided: change")
   local lopts = opts or {}
-  if notify_immutable(change, { force = lopts.force }) then
+  if notify_immutable(change, lopts) then
     return
   end
   -- get current description
@@ -926,7 +978,10 @@ function M.change_describe(ctx, change, opts)
             table.concat(vim.list_extend({ cmd }, desc_args), " "),
             vim.tbl_extend("force", lopts, {
               on_exit = function()
-                vim.notify("Described change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+                emit_notify(lopts, "Described change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+                if lopts.on_exit then
+                  lopts.on_exit()
+                end
               end,
             })
           ),
@@ -935,7 +990,7 @@ function M.change_describe(ctx, change, opts)
     end)
     return true
   end
-  start_dummy_editor(ctx, "describe", { M.get_change_id(change) }, { force = lopts.force })
+  start_dummy_editor(ctx, "describe", { M.get_change_id(change) }, { force = lopts.force, on_notify = lopts.on_notify })
   return true
 end
 
@@ -966,7 +1021,10 @@ function M.change_revert(ctx, changes, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Reverted change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
+          emit_notify(lopts, "Reverted change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -1134,7 +1192,10 @@ function M.file_restore(ctx, files, change, opts)
       table.concat(vim.list_extend({ cmd }, args), " "),
       vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Restored " .. table.concat(names, ", ") .. " to change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          emit_notify(lopts, "Restored " .. table.concat(names, ", ") .. " to change " .. M.get_change_id(change, true), vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -1144,9 +1205,11 @@ end
 --- Restore operation
 --- @param ctx Context context
 --- @param change OperationChange Change to restore repository to
-function M.operation_restore(ctx, change)
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+function M.operation_restore(ctx, change, opts)
   assert(ctx, "Context not provided: ctx")
   assert(change, "Change not provided: change")
+  local lopts = opts or {}
   local cmd = "operation"
   local args = { "restore", change.id }
   jujutsu.cli(ctx, cmd, {
@@ -1154,9 +1217,12 @@ function M.operation_restore(ctx, change)
     on_exit = M.reload_or_error(
       ctx,
       table.concat(vim.list_extend({ cmd }, args), " "),
-      vim.tbl_extend("force", {}, {
+      vim.tbl_extend("force", lopts, {
         on_exit = function()
-          vim.notify("Restored operation " .. change.id, vim.log.levels.INFO)
+          emit_notify(lopts, "Restored operation " .. change.id, vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
         end,
       })
     ),
@@ -1166,9 +1232,11 @@ end
 --- Open log window
 --- @param ctx Context context
 --- @param callback fun(ctx: Context?) Asynchronous callback
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
 --- @return boolean?
-function M.reload(ctx, callback)
+function M.reload(ctx, callback, opts)
   assert(ctx, "Context not provided: ctx")
+  local lopts = opts or {}
   if vim.api.nvim_get_current_buf() ~= ctx.buf then
     callback(nil)
     return
@@ -1183,7 +1251,7 @@ function M.reload(ctx, callback)
     if url and url.revision then
       require("jiejie.evolog").load(ctx, url.revision, callback)
     else
-      vim.notify("Error identifying change ID in filename " .. filename, vim.log.levels.ERROR)
+      emit_notify(lopts, "Error identifying change ID in filename " .. filename, vim.log.levels.ERROR)
       callback(nil)
     end
   end
@@ -1303,7 +1371,7 @@ function M.cli(ctx, cmd, opts)
       table.concat(vim.list_extend({ cmd }, lopts.args), " "),
       vim.tbl_extend("keep", lopts, {
         on_exit = vim.schedule_wrap(function()
-          vim.notify(output, vim.log.levels.INFO)
+          emit_notify(lopts, output, vim.log.levels.INFO)
         end),
       })
     ),
@@ -1313,7 +1381,7 @@ end
 --- Command executes any commands, returns exit code
 --- @param ctx Context context
 --- @param cmd string List of CLI arguments
---- @param opts? {on_exit?: fun(out: vim.SystemCompleted), args: string[]} Options
+--- @param opts? {on_exit?: fun(out: vim.SystemCompleted), on_notify?: fun(msg: string, level: integer), args: string[]} Options
 --- - on_exit Callback function is executed in a scheduled context
 --- - args string[] List of CLI arguments
 --- @return table?
@@ -1339,7 +1407,7 @@ function M.exec(ctx, cmd, opts)
       table.concat(vim.list_extend({ cmd }, lopts.args), " "),
       vim.tbl_extend("keep", lopts, {
         on_exit = vim.schedule_wrap(function()
-          vim.notify(output, vim.log.levels.INFO)
+          emit_notify(lopts, output, vim.log.levels.INFO)
         end),
       })
     ),

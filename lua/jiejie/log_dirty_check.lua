@@ -50,7 +50,7 @@ function M.dirty_check()
       M.dirty_clear(bufid)
     end
     if vim.startswith(vim.bo[bufid].filetype, "jiejie") then
-      api.reload(ctx, cleanup)
+      api.reload(ctx, cleanup, { on_notify = vim.notify })
     else
       error("Unkown file type, can't releoad: " .. vim.bo[bufid].filetype)
     end

@@ -141,7 +141,7 @@ function M.update_buffer_settings(ctx)
         end
       end
       vim.wo[winid][0].winbar = "[ws] " .. (workspace or "<unknown>") .. " " .. ctx.root
-    end)
+    end, { on_notify = vim.notify })
   end
 end
 

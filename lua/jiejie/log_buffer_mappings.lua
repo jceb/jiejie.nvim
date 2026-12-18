@@ -170,6 +170,7 @@ M.fns = {
         end
         api.cli(args.ctx, "rebase", {
           args = jujutsu.ignore_immutable(_args, { force = args.force }),
+          on_notify = vim.notify,
           on_exit = function()
             local dst_id = api.get_change_id(_dst_change, true)
             vim.notify(
@@ -322,7 +323,7 @@ M.fns = {
       end)
     elseif lopts.with_action == 2 ^ 5 then
       return helpers.search_change(function(args)
-        api.bookmark_move(args.ctx, args.src_change, "trunk()", { force = args.force, from = true })
+        api.bookmark_move(args.ctx, args.src_change, "trunk()", { force = args.force, from = true, on_notify = vim.notify })
         return true
       end)
     end
@@ -360,7 +361,7 @@ M.fns = {
           end,
         })
       elseif lopts.with_action == 2 ^ 1 then
-        api.bookmark_move(args.ctx, args.src_change, args.bookmark.name, { force = args.force })
+        api.bookmark_move(args.ctx, args.src_change, args.bookmark.name, { force = args.force, on_notify = vim.notify })
       elseif lopts.with_action == 2 ^ 0 then
         api.cli(args.ctx, "bookmark", {
           args = { "create", "-r", api.get_change_id(args.src_change), args.bookmark.name },
@@ -593,6 +594,7 @@ M.fns = {
           end
           api.cli(args.ctx, "duplicate", {
             args = jujutsu.ignore_immutable(cli_args, { force = args.force }),
+            on_notify = vim.notify,
             on_exit = function()
               vim.notify("Duplicated change(s) " .. table.concat(src_short_ids, ", ") .. " onto " .. api.get_change_id(dst_change, true), vim.log.levels.INFO)
             end,
@@ -877,6 +879,7 @@ M.fns = {
         vim.list_extend(cli_args, { "-d", api.get_change_id(dst_change) })
         api.cli(args.ctx, "rebase", {
           args = jujutsu.ignore_immutable(cli_args, { force = args.force }),
+          on_notify = vim.notify,
           on_exit = function()
             vim.notify("Rebased change(s) " .. table.concat(src_short_ids, ", ") .. " onto " .. api.get_change_id(dst_change, true), vim.log.levels.INFO)
           end,
@@ -897,7 +900,7 @@ M.fns = {
     api.reload(args.ctx, function()
       vim.notify("Log reloaded", vim.log.levels.INFO)
       api.set_cursor(_winid, pos)
-    end)
+    end, { on_notify = vim.notify })
     return true
   end,
 
@@ -1227,7 +1230,7 @@ M.nmaps = {
         helpers.search_file(
           helpers.search_change(function(args)
             if args.pos_change then
-              api.change_edit(args.ctx, args.pos_change, { force = args.force })
+              api.change_edit(args.ctx, args.pos_change, { force = args.force, on_notify = vim.notify })
             elseif args.file then
               log_diff.diff_close(args.ctx)
               api.object_edit(args.ctx, args.file.filename, args.src_change, { previous_win = true, hunk = args.hunk })
@@ -1474,6 +1477,7 @@ M.nmaps = {
           return helpers.with_target_change(function(targs)
             local dst_changes = targs.dst_changes or (targs.dst_change and { targs.dst_change }) or nil
             api.change_absorb(targs.ctx, vargs.single_change, {
+              on_notify = vim.notify,
               dst_changes = dst_changes,
               files = filenames,
               force = targs.force,
@@ -1482,6 +1486,7 @@ M.nmaps = {
           end, { err_notify = false, default_target = "mutable()" })(vargs)
         elseif vargs.changes and #vargs.changes > 0 then
           api.change_absorb(vargs.ctx, api.construct_dummy_change("@"), {
+            on_notify = vim.notify,
             dst_changes = vargs.changes,
             force = vargs.force,
           })
@@ -1494,6 +1499,7 @@ M.nmaps = {
         helpers.search_change(helpers.with_target_change(function(args)
           local dst_changes = args.dst_changes or (args.dst_change and { args.dst_change }) or nil
           api.change_absorb(args.ctx, args.src_change, {
+            on_notify = vim.notify,
             dst_changes = dst_changes,
             files = { args.file and args.file.filename or nil },
             force = args.force,
@@ -1519,6 +1525,7 @@ M.nmaps = {
           return f.filename
         end, vargs.files)
         api.change_absorb(vargs.ctx, vargs.single_change, {
+          on_notify = vim.notify,
           files = filenames,
           force = vargs.force,
         })
@@ -1527,6 +1534,7 @@ M.nmaps = {
       return helpers.search_file(
         helpers.search_change(function(args)
           api.change_absorb(args.ctx, args.src_change, {
+            on_notify = vim.notify,
             files = { args.file and args.file.filename or nil },
             force = args.force,
           })
@@ -1626,7 +1634,7 @@ M.nmaps = {
         local filenames = vim.tbl_map(function(f)
           return f.filename
         end, vargs.files)
-        api.change_commit(vargs.ctx, { files = filenames })
+        api.change_commit(vargs.ctx, { files = filenames, on_notify = vim.notify })
         return true
       end
       return helpers.search_file(
@@ -1635,7 +1643,7 @@ M.nmaps = {
             vim.notify("Commit not possible, curser is not on the currently edited change", vim.log.levels.ERROR)
             return false
           end
-          api.change_commit(args.ctx, { files = { args.file and args.file.filename or nil } })
+          api.change_commit(args.ctx, { files = { args.file and args.file.filename or nil }, on_notify = vim.notify })
           return true
         end),
         { err_continue = true }
@@ -1682,11 +1690,11 @@ M.nmaps = {
           vim.notify("No changes found in visual selection", vim.log.levels.WARN)
           return false
         end
-        api.change_metaedit(vargs.ctx, vargs.changes, { force = vargs.force })
+        api.change_metaedit(vargs.ctx, vargs.changes, { force = vargs.force, on_notify = vim.notify })
         return true
       end
       return helpers.search_change(function(args)
-        api.change_metaedit(args.ctx, args.src_change, { force = args.force })
+        api.change_metaedit(args.ctx, args.src_change, { force = args.force, on_notify = vim.notify })
         return true
       end)(vargs)
     end),
@@ -1697,7 +1705,7 @@ M.nmaps = {
   {
     key = "ce",
     fn = helpers.search_change(function(args)
-      api.change_describe(args.ctx, args.src_change, { force = args.force })
+      api.change_describe(args.ctx, args.src_change, { force = args.force, on_notify = vim.notify })
       return true
     end),
     with_force = true,
@@ -1706,7 +1714,7 @@ M.nmaps = {
   {
     key = "cd",
     fn = helpers.search_change(function(args)
-      api.change_describe(args.ctx, args.src_change, { firstline = true, force = args.force })
+      api.change_describe(args.ctx, args.src_change, { firstline = true, force = args.force, on_notify = vim.notify })
       return true
     end),
     with_force = true,
@@ -1767,6 +1775,7 @@ M.nmaps = {
         end, vargs.files)
         return helpers.with_target_change(function(targs)
           api.change_squash(targs.ctx, vargs.single_change, {
+            on_notify = vim.notify,
             dst_change = targs.dst_change,
             files = filenames,
             interactive = true,
@@ -1778,6 +1787,7 @@ M.nmaps = {
       return helpers.search_file(
         helpers.search_change(helpers.with_target_change(function(args)
           api.change_squash(args.ctx, args.src_change, {
+            on_notify = vim.notify,
             dst_change = args.dst_change,
             files = { args.file and args.file.filename or nil },
             interactive = true,
@@ -1807,6 +1817,7 @@ M.nmaps = {
         local ancestors = api.get_adjacent_changes(vargs.ctx, src_change)
         local action = function(_dst_change)
           api.change_squash(vargs.ctx, src_change, {
+            on_notify = vim.notify,
             files = filenames,
             dst_change = _dst_change,
             interactive = true,
@@ -1847,6 +1858,7 @@ M.nmaps = {
               ---@diagnostic disable-next-line: param-type-mismatch src_change is always set
               src_change,
               {
+                on_notify = vim.notify,
                 files = { args.file and args.file.filename or nil },
                 dst_change = _dst_change,
                 interactive = true,
@@ -1898,6 +1910,7 @@ M.nmaps = {
         end, vargs.files)
         return helpers.with_target_change(function(targs)
           api.change_split(targs.ctx, vargs.single_change, {
+            on_notify = vim.notify,
             dst_change = targs.dst_change,
             files = filenames,
             parallel = false,
@@ -1909,6 +1922,7 @@ M.nmaps = {
       return helpers.search_file(
         helpers.search_change(helpers.with_target_change(function(args)
           api.change_split(args.ctx, args.src_change, {
+            on_notify = vim.notify,
             dst_change = args.dst_change,
             files = { args.file and args.file.filename or nil },
             parallel = false,
@@ -1938,6 +1952,7 @@ M.nmaps = {
         local ancestors = api.get_adjacent_changes(vargs.ctx, src_change)
         local action = function(_dst_change)
           api.change_split(vargs.ctx, src_change, {
+            on_notify = vim.notify,
             files = filenames,
             dst_change = _dst_change,
             force = vargs.force,
@@ -1977,6 +1992,7 @@ M.nmaps = {
               ---@diagnostic disable-next-line: param-type-mismatch src_change is always set
               src_change,
               {
+                on_notify = vim.notify,
                 files = { args.file and args.file.filename or nil },
                 dst_change = _dst_change,
                 force = args.force,
@@ -2059,11 +2075,11 @@ M.nmaps = {
           vim.notify("No changes found in visual selection", vim.log.levels.WARN)
           return false
         end
-        api.change_revert(vargs.ctx, vargs.changes)
+        api.change_revert(vargs.ctx, vargs.changes, { on_notify = vim.notify })
         return true
       end
       return helpers.search_change(function(args)
-        api.change_revert(args.ctx, args.src_change)
+        api.change_revert(args.ctx, args.src_change, { on_notify = vim.notify })
         return true
       end)(vargs)
     end),
@@ -2083,6 +2099,7 @@ M.nmaps = {
         end, vargs.files)
         return helpers.with_target_change(function(targs)
           api.change_squash(targs.ctx, vargs.single_change, {
+            on_notify = vim.notify,
             dst_change = targs.dst_change,
             files = filenames,
             force = targs.force,
@@ -2093,6 +2110,7 @@ M.nmaps = {
       return helpers.search_file(
         helpers.search_change(helpers.with_target_change(function(args)
           api.change_squash(args.ctx, args.src_change, {
+            on_notify = vim.notify,
             dst_change = args.dst_change,
             files = { args.file and args.file.filename or nil },
             force = args.force,
@@ -2121,6 +2139,7 @@ M.nmaps = {
         local ancestors = api.get_adjacent_changes(vargs.ctx, src_change)
         local action = function(_dst_change)
           api.change_squash(vargs.ctx, src_change, {
+            on_notify = vim.notify,
             files = filenames,
             dst_change = _dst_change,
             force = vargs.force,
@@ -2160,6 +2179,7 @@ M.nmaps = {
               ---@diagnostic disable-next-line: param-type-mismatch src_change is always set
               src_change,
               {
+                on_notify = vim.notify,
                 files = { args.file and args.file.filename or nil },
                 dst_change = _dst_change,
                 force = args.force,
@@ -2238,7 +2258,7 @@ M.nmaps = {
     key = "u",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "undo")
+      api.cli(args.ctx, "undo", { on_notify = vim.notify })
       return true
     end,
     desc = "Undo operation",
@@ -2247,7 +2267,7 @@ M.nmaps = {
     key = "<C-r>",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "redo")
+      api.cli(args.ctx, "redo", { on_notify = vim.notify })
       return true
     end,
     desc = "Redo operation",
@@ -2265,7 +2285,7 @@ M.nmaps = {
               return false
             end
           end
-          api.change_abandon(vargs.ctx, vargs.changes, { force = vargs.force })
+          api.change_abandon(vargs.ctx, vargs.changes, { force = vargs.force, on_notify = vim.notify })
           return true
         elseif vargs.files and #vargs.files > 0 then
           if not vargs.single_change then
@@ -2274,7 +2294,7 @@ M.nmaps = {
           end
           local ancestors = api.get_adjacent_changes(vargs.ctx, vargs.single_change)
           local action = function(change)
-            api.file_restore(vargs.ctx, vargs.files, change, { force = vargs.force })
+            api.file_restore(vargs.ctx, vargs.files, change, { force = vargs.force, on_notify = vim.notify })
           end
           if #ancestors > 1 then
             vim.ui.select(ancestors, {
@@ -2302,11 +2322,11 @@ M.nmaps = {
         helpers.search_file(
           helpers.search_change(function(args)
             if args.pos_change then
-              api.change_abandon(args.ctx, args.pos_change, { force = args.force })
+              api.change_abandon(args.ctx, args.pos_change, { force = args.force, on_notify = vim.notify })
             elseif args.file then
               local ancestors = api.get_adjacent_changes(args.ctx, args.src_change)
               local action = function(change)
-                api.file_restore(args.ctx, args.file, change, { force = args.force })
+                api.file_restore(args.ctx, args.file, change, { force = args.force, on_notify = vim.notify })
               end
               if #ancestors > 1 then
                 vim.ui.select(ancestors, {
@@ -2558,7 +2578,7 @@ M.nmaps = {
           if not input or vim.trim(input) == "" then
             return
           end
-          api.workspace_add(args.ctx, args.src_change, input)
+          api.workspace_add(args.ctx, args.src_change, input, { on_notify = vim.notify })
         end)
       end)
       return true
@@ -2568,7 +2588,7 @@ M.nmaps = {
   {
     key = "gF",
     fn = helpers.with_workspace(function(args)
-      api.workspace_forget(args.ctx, args.workspace)
+      api.workspace_forget(args.ctx, args.workspace, { on_notify = vim.notify })
       return true
     end, { prompt = "Select workspace to forget: " }),
     desc = "Forget workspace",
@@ -2576,7 +2596,7 @@ M.nmaps = {
   {
     key = "gX",
     fn = helpers.with_workspace(function(args)
-      api.workspace_remove(args.ctx, args.workspace)
+      api.workspace_remove(args.ctx, args.workspace, { on_notify = vim.notify })
       return true
     end, { prompt = "Select workspace to remove: " }),
     desc = "Remove workspace",
@@ -2588,7 +2608,7 @@ M.nmaps = {
         if not new_name or vim.trim(new_name) == "" then
           return
         end
-        api.workspace_rename(args.ctx, new_name)
+        api.workspace_rename(args.ctx, new_name, { on_notify = vim.notify })
       end)
     end,
     desc = "Rename current workspace",
@@ -2596,7 +2616,7 @@ M.nmaps = {
   {
     key = { "gw", "gs" },
     fn = helpers.with_workspace(function(args)
-      api.workspace_switch(args.ctx, args.workspace)
+      api.workspace_switch(args.ctx, args.workspace, { on_notify = vim.notify })
       return true
     end, { prompt = "Switch to workspace: " }),
     desc = "Switch workspace",
@@ -2842,11 +2862,11 @@ M.nmaps = {
           vim.notify("No changes found in visual selection", vim.log.levels.WARN)
           return false
         end
-        api.change_fix(vargs.ctx, vargs.changes, { all_lines = true, force = vargs.force })
+        api.change_fix(vargs.ctx, vargs.changes, { all_lines = true, force = vargs.force, on_notify = vim.notify })
         return true
       end
       return helpers.search_change(function(args)
-        api.change_fix(args.ctx, args.src_change, { all_lines = true, force = args.force })
+        api.change_fix(args.ctx, args.src_change, { all_lines = true, force = args.force, on_notify = vim.notify })
         return true
       end)(vargs)
     end),
@@ -2862,11 +2882,11 @@ M.nmaps = {
           vim.notify("No changes found in visual selection", vim.log.levels.WARN)
           return false
         end
-        api.change_fix(vargs.ctx, vargs.changes, { force = vargs.force })
+        api.change_fix(vargs.ctx, vargs.changes, { force = vargs.force, on_notify = vim.notify })
         return true
       end
       return helpers.search_change(function(args)
-        api.change_fix(args.ctx, args.src_change, { force = args.force })
+        api.change_fix(args.ctx, args.src_change, { force = args.force, on_notify = vim.notify })
         return true
       end)(vargs)
     end),
@@ -2912,7 +2932,7 @@ M.nmaps = {
     key = "U",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "workspace", { args = { "update-stale" } })
+      api.cli(args.ctx, "workspace", { args = { "update-stale" }, on_notify = vim.notify })
       return true
     end,
     desc = "Update stale working copy",

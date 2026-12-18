@@ -48,7 +48,7 @@ M.nmaps = {
     key = "<CR>",
     fn = helpers.search_change(function(args)
       if args.pos_change then
-        api.change_edit(args.ctx, args.pos_change, { force = args.force })
+        api.change_edit(args.ctx, args.pos_change, { force = args.force, on_notify = vim.notify })
       elseif args.file then
         log_diff.diff_close(args.ctx)
         api.object_edit(args.ctx, args.file.filename, args.src_change, { previous_win = true, hunk = args.hunk })

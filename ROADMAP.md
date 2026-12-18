@@ -131,7 +131,7 @@
 - [ ] Feature: add support for handling PRs
 - [ ] Statusline: provide status line integration, e.g. file name, diff id,
       change id
-- [ ] Refactor: remove notification from api.lua into log_buffer_mappings
+- [x] Refactor: remove notification from api.lua into log_buffer_mappings
 - [ ] Commands: parallelize
 - [ ] Log: navigation should open folds
 - [ ] Commands: keep open diffs open when reloading the log

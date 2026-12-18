@@ -173,7 +173,7 @@ local commands = {
   --- @param opts? {force?: boolean, vertical?: boolean} Options
   default = function(ctx, cmd, args, opts)
     local lopts = opts or {}
-    api.cli(ctx, cmd, { args = jujutsu.ignore_immutable(args, { force = lopts.force }) })
+    api.cli(ctx, cmd, { args = jujutsu.ignore_immutable(args, { force = lopts.force }), on_notify = vim.notify })
   end,
 }
 
@@ -398,7 +398,7 @@ function M.Jupdate(args)
   end
   local ctx = context.get_context(file and file.root)
   assert(ctx, "Working directory does not belong to a Jujutsu repository. Directory: " .. vim.fn.getcwd())
-  api.cli(ctx, "workspace", { args = { "update-stale" } })
+  api.cli(ctx, "workspace", { args = { "update-stale" }, on_notify = vim.notify })
 end
 
 --- Configure commands

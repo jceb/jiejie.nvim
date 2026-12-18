@@ -155,7 +155,7 @@ function M.with_workspace(fn, opts)
           fn(vim.tbl_extend("force", largs, { [lopts.args_key or "workspace"] = ws }))
         end
       end)
-    end)
+    end, { on_notify = vim.notify })
   end
 end
 

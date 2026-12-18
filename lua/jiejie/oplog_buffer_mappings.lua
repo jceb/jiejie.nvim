@@ -24,7 +24,7 @@ M.nmaps = {
         vim.notify("Repository is at the current operation, no need to revert it", vim.log.levels.WARN)
         return false
       end
-      api.operation_restore(args.ctx, args.src_change)
+      api.operation_restore(args.ctx, args.src_change, { on_notify = vim.notify })
       return true
     end),
     desc = "Restore operation",
