@@ -36,7 +36,7 @@ end
 --- Define a `syntax match` rule.
 --- @param group string
 --- @param pattern string
---- @param opts? {contained?: boolean, containedin?: string|string[], conceal?: boolean, nextgroup?: string|string[], skipwhite?: boolean, skipnl?: boolean}
+--- @param opts? {contained?: boolean, containedin?: string|string[], contains?: string|string[], conceal?: boolean, nextgroup?: string|string[], skipwhite?: boolean, skipnl?: boolean}
 function M.match(group, pattern, opts)
   local lopts = opts or {}
   local parts = { "syntax", "match", group, quote_pattern(pattern) }
@@ -46,6 +46,10 @@ function M.match(group, pattern, opts)
   if lopts.containedin then
     local val = type(lopts.containedin) == "table" and table.concat(lopts.containedin, ",") or lopts.containedin
     table.insert(parts, "containedin=" .. val)
+  end
+  if lopts.contains then
+    local val = type(lopts.contains) == "table" and table.concat(lopts.contains, ",") or lopts.contains
+    table.insert(parts, "contains=" .. val)
   end
   if lopts.conceal then
     table.insert(parts, "conceal")
@@ -118,6 +122,49 @@ function M.define_header_section(mapping_pattern)
   M.match("jiejieHeaderValueEmphasized", "[^‡]\\+", { contained = true, nextgroup = "jiejieHeaderValueReset" })
   M.match("jiejieHeaderValueReset", "‡", { contained = true, conceal = true, nextgroup = "jiejieHeaderValue" })
 end
+
+--- Define Conventional Commits syntax rules (`type[(scope)][!]: subject` + `#123` issue refs).
+--- @param message_group string Group name for the message body after `: `
+--- @param forbidden_chars? string Characters not allowed inside scope (e.g. `"⌠"`)
+function M.define_conventional_commit(message_group, forbidden_chars)
+  local scope_neg = ")" .. (forbidden_chars or "")
+  local lookahead = [[\ze\%(([^]] .. scope_neg .. [[]\+)\)\?!\?: ]]
+  M.match("jiejieConventionalType", "[A-Za-z][A-Za-z0-9_-]*" .. lookahead, {
+    contained = true,
+    nextgroup = { "jiejieConventionalScopeOpen", "jiejieConventionalBreaking", "jiejieConventionalColon" },
+  })
+  M.match("jiejieConventionalScopeOpen", "(", {
+    contained = true,
+    nextgroup = "jiejieConventionalScope",
+  })
+  M.match("jiejieConventionalScope", "[^" .. scope_neg .. "]\\+", {
+    contained = true,
+    nextgroup = "jiejieConventionalScopeClose",
+  })
+  M.match("jiejieConventionalScopeClose", ")", {
+    contained = true,
+    nextgroup = { "jiejieConventionalBreaking", "jiejieConventionalColon" },
+  })
+  M.match("jiejieConventionalBreaking", "!", {
+    contained = true,
+    nextgroup = "jiejieConventionalColon",
+  })
+  M.match("jiejieConventionalColon", ": ", {
+    contained = true,
+    nextgroup = message_group,
+  })
+  M.match("jiejieIssueRef", [[#\d\+]], { contained = true })
+end
+
+M.CONVENTIONAL_LINKS = {
+  jiejieConventionalType = "Keyword",
+  jiejieConventionalScopeOpen = "Delimiter",
+  jiejieConventionalScope = "Type",
+  jiejieConventionalScopeClose = "Delimiter",
+  jiejieConventionalBreaking = "Error",
+  jiejieConventionalColon = "Delimiter",
+  jiejieIssueRef = "Number",
+}
 
 M.HEADER_LINKS = {
   jiejieHeader = "Identifier",

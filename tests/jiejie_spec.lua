@@ -2363,4 +2363,95 @@ describe("jiejie bug fixes", function()
     )
     eq("jane@example.com", parsed.email)
   end)
+
+  it("cM merges @ with multiple user-entered change IDs as parents", function()
+    local mappings = require("jiejie.log_buffer_mappings")
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+
+    local orig_input = vim.ui.input
+    local orig_cli = jujutsu.cli
+    local orig_change_new = api.change_new
+    local merged_changes = nil
+
+    vim.ui.input = function(_, cb)
+      cb("aaa bbb ccc")
+    end
+    jujutsu.cli = function(_, cmd, opts)
+      if cmd == "log" then
+        local rev = opts.args[5]
+        return {
+          code = 0,
+          stdout = "○  " .. rev .. "\t†‡msg⌠⌡∫∬∭∮∴" .. rev .. "fullid∵a@b≁a@b∶∷" .. rev .. "commit∼∾1∿\n",
+          stderr = "",
+        }
+      end
+      return { code = 0, stdout = "", stderr = "" }
+    end
+    api.change_new = function(_, opts)
+      merged_changes = opts.changes
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "@  aa\t†‡cur⌠⌡∫∬∭∮∴aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa∵a@b≁a@b∶∷commit1∼ current working copy∾1∿",
+    })
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+
+    mappings.fns.cm({ with_action = 2 ^ 1 })({ ctx = { root = "/tmp", buf = buf } })
+    assert.is_not_nil(merged_changes)
+    eq(4, #merged_changes)
+    eq("@", merged_changes[1].id)
+    eq("aaafullid", merged_changes[2].id)
+    eq("bbbfullid", merged_changes[3].id)
+    eq("cccfullid", merged_changes[4].id)
+
+    vim.ui.input = orig_input
+    jujutsu.cli = orig_cli
+    api.change_new = orig_change_new
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("syntax/jiejie.lua highlights conventional commits (type, scope, breaking, issue ref) and signatures", function()
+    vim.cmd("syntax on")
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    local lines = {
+      "○  tw\t†‡feat(api)!: drop old compat #42⌠ main⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid123∼∾1∿ 🔑",
+      "○  ab\t†‡fix!: crash on nil⌠⌡∫∬∭∮∴abqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid456∼∾1∿ ⚠️",
+      "○  cd\t†‡Plain commit message #7⌠⌡∫∬∭∮∴cdqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵ dev≁dev@example.com∶∷commitid789∼∾1∿ 🚫",
+    }
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].filetype = "jiejie"
+
+    local function syn_at(lnum, substr)
+      local s = lines[lnum]:find(substr, 1, true)
+      assert(s, "substr not found: " .. substr)
+      return vim.fn.synIDattr(vim.fn.synID(lnum, s, 1), "name")
+    end
+
+    eq("jiejieConventionalType", syn_at(1, "feat"))
+    eq("jiejieConventionalScopeOpen", syn_at(1, "("))
+    eq("jiejieConventionalScope", syn_at(1, "api"))
+    eq("jiejieConventionalScopeClose", syn_at(1, ")"))
+    eq("jiejieConventionalBreaking", syn_at(1, "!"))
+    eq("jiejieConventionalColon", syn_at(1, ": "))
+    eq("jiejieChangeMessage", syn_at(1, "drop"))
+    eq("jiejieIssueRef", syn_at(1, "#42"))
+    eq("jiejieBookmark", syn_at(1, "main"))
+    eq("jiejieAuthorEmail", syn_at(1, "dev"))
+    eq("jiejieSignatureGood", syn_at(1, "🔑"))
+
+    eq("jiejieConventionalType", syn_at(2, "fix"))
+    eq("jiejieConventionalBreaking", syn_at(2, "!"))
+    eq("jiejieChangeMessage", syn_at(2, "crash"))
+    eq("jiejieSignatureUnknown", syn_at(2, "⚠"))
+
+    eq("jiejieChangeMessage", syn_at(3, "Plain"))
+    eq("jiejieIssueRef", syn_at(3, "#7"))
+    eq("jiejieSignatureInvalid", syn_at(3, "🚫"))
+
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

@@ -45,27 +45,35 @@ syn.match("jiejieCommitId", "[a-z0-9]\\+", {
     "jiejieChangeEmpty",
     "jiejieChangeStatusConflict",
     "jiejieChangeMessageEmpty",
+    "jiejieConventionalType",
     "jiejieChangeMessage",
   },
   skipwhite = true,
 })
 syn.match("jiejieChangeHidden", "hidden", {
   contained = true,
-  nextgroup = { "jiejieChangeEmpty", "jiejieChangeStatusConflict", "jiejieChangeMessageEmpty", "jiejieChangeMessage" },
+  nextgroup = {
+    "jiejieChangeEmpty",
+    "jiejieChangeStatusConflict",
+    "jiejieChangeMessageEmpty",
+    "jiejieConventionalType",
+    "jiejieChangeMessage",
+  },
   skipwhite = true,
 })
 syn.match("jiejieChangeEmpty", "(empty)", {
   contained = true,
-  nextgroup = { "jiejieChangeStatusConflict", "jiejieChangeMessageEmpty", "jiejieChangeMessage" },
+  nextgroup = { "jiejieChangeStatusConflict", "jiejieChangeMessageEmpty", "jiejieConventionalType", "jiejieChangeMessage" },
   skipwhite = true,
 })
 syn.match("jiejieChangeStatusConflict", "(conflict)", {
   contained = true,
-  nextgroup = { "jiejieChangeMessageEmpty", "jiejieChangeMessage" },
+  nextgroup = { "jiejieChangeMessageEmpty", "jiejieConventionalType", "jiejieChangeMessage" },
   skipwhite = true,
 })
 syn.match("jiejieChangeMessageEmpty", "(no description set)", { contained = true })
-syn.match("jiejieChangeMessage", ".\\+", { contained = true })
+syn.match("jiejieChangeMessage", ".\\+", { contained = true, contains = { "jiejieIssueRef" } })
+syn.define_conventional_commit("jiejieChangeMessage")
 
 syn.region("jiejieFileSection", {
   start = "^[ ╭╮├┤╰─╯│┬┴┼~]*  \\+[MADRC] ",
@@ -129,6 +137,7 @@ syn.match("jiejieDiffNewFile", "+++ .*", { contained = true })
 
 syn.links(syn.HEADER_LINKS)
 syn.links(syn.FILE_LINKS)
+syn.links(syn.CONVENTIONAL_LINKS)
 syn.links({
   jiejieDiffOldFile = "diffOldFile",
   jiejieDiffNewFile = "diffNewFile",

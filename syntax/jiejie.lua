@@ -66,7 +66,7 @@ syn.match("jiejieEmptyChangeSeparator", "†", { contained = true, conceal = tru
 syn.match("jiejieMessageSeparator", "‡", {
   contained = true,
   conceal = true,
-  nextgroup = { "jiejieChangeMessageEmpty", "jiejieChangeMessage" },
+  nextgroup = { "jiejieChangeMessageEmpty", "jiejieConventionalType", "jiejieChangeMessage" },
   skipwhite = true,
 })
 syn.match("jiejieBookmarkSeparator", "⌠", { contained = true, conceal = true, nextgroup = "jiejieBookmark" })
@@ -97,7 +97,12 @@ syn.match("jiejieChangeIdShortDivergent", [=[[a-z]\+\%(\/[0-9]\+\)\???\t]=], {
   nextgroup = "jiejieEmptyChangeSeparator",
 })
 syn.match("jiejieChangeEmpty", [[\((empty) \)\?]], { contained = true, nextgroup = "jiejieMessageSeparator" })
-syn.match("jiejieChangeMessage", "[^⌠]*", { contained = true, nextgroup = "jiejieBookmarkSeparator" })
+syn.match("jiejieChangeMessage", "[^⌠]*", {
+  contained = true,
+  contains = { "jiejieIssueRef" },
+  nextgroup = "jiejieBookmarkSeparator",
+})
+syn.define_conventional_commit("jiejieChangeMessage", "⌠")
 syn.match("jiejieChangeMessageEmpty", "(no description set)", { contained = true, nextgroup = "jiejieBookmarkSeparator" })
 syn.match("jiejieBookmark", "[^⌡]*", { contained = true, nextgroup = "jiejieTagSeparator" })
 syn.match("jiejieTag", "[^∫]*", { contained = true, nextgroup = "jiejieGitHeadSeparator" })
@@ -123,11 +128,13 @@ syn.match("jiejieWorkingCopy", [[\( current working copy\)\?]], {
 })
 syn.match("jiejieParents", "[0-9]\\+", { contained = true, conceal = true, nextgroup = "jiejieSignatureSeparator" })
 syn.match("jiejieSignatureGood", " 🔑", { contained = true })
-syn.match("jiejieSignatureUnknown", " ⚠️\\?", { contained = true })
+syn.match("jiejieSignatureUnknown", " ⚠", { contained = true })
+syn.match("jiejieSignatureUnknown", " ⚠️", { contained = true })
 syn.match("jiejieSignatureInvalid", " 🚫", { contained = true })
 
 syn.links(syn.HEADER_LINKS)
 syn.links(syn.FILE_LINKS)
+syn.links(syn.CONVENTIONAL_LINKS)
 syn.links({
   jiejieChangeEmpty = "String",
   jiejieChangeMessage = "Normal",
