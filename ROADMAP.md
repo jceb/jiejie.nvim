@@ -2,7 +2,6 @@
 
 ## Priority 1
 
-- [ ] Commands: make `cM` accept multiple inputs (already implemented?)
 - [ ] Log: add `cT` mapping to create a merge commit with a tag
 
 ## Priority 2
