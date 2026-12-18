@@ -5,36 +5,42 @@ local parsers = require("jiejie.parsers")
 --- @field winid number Window number
 
 --- Set file as unexpanded
+--- @param buf number Buffer ID
 --- @param change_id string ChangeID
 --- @param filename string File name
-local function unset_expanded(change_id, filename)
-  vim.b.jiejie_diff_expansion = vim.tbl_filter(function(e)
+local function unset_expanded(buf, change_id, filename)
+  local target_buf = buf or 0
+  vim.b[target_buf].jiejie_diff_expansion = vim.tbl_filter(function(e)
     if e and e.change_id == change_id and e.filename == filename then
       return false
     end
     return true
-  end, vim.b.jiejie_diff_expansion)
+  end, vim.b[target_buf].jiejie_diff_expansion or {})
 end
 
 --- Set file as expanded
+--- @param buf number Buffer ID
 --- @param diff_expansion DiffExpansion
-local function set_expanded(diff_expansion)
-  unset_expanded(diff_expansion.change_id, diff_expansion.filename)
-  local diffs = vim.list_extend(vim.b.jiejie_diff_expansion, { diff_expansion })
-  vim.b.jiejie_diff_expansion = diffs
+local function set_expanded(buf, diff_expansion)
+  local target_buf = buf or 0
+  unset_expanded(target_buf, diff_expansion.change_id, diff_expansion.filename)
+  local diffs = vim.list_extend(vim.b[target_buf].jiejie_diff_expansion or {}, { diff_expansion })
+  vim.b[target_buf].jiejie_diff_expansion = diffs
 end
 
 --- Get DiffExpansion status
+--- @param buf number Buffer ID
 --- @param change_id string ChangeID
 --- @param filename string File name
 --- @return table?
-local function get_expanded(change_id, filename)
+local function get_expanded(buf, change_id, filename)
+  local target_buf = buf or 0
   local res = vim.tbl_filter(function(e)
     if e and e.change_id == change_id and e.filename == filename then
       return true
     end
     return false
-  end, vim.b.jiejie_diff_expansion)
+  end, vim.b[target_buf].jiejie_diff_expansion or {})
   if #res > 0 then
     return res[1]
   end
@@ -54,11 +60,8 @@ function M.diff_close(ctx, opts)
   if not buffer_helpers.is_valid(ctx.buf) then
     return
   end
-  local tabid = lopts.tabid and ("id_" .. lopts.tabid) or vim.t.jiejie_tabid
-  if not tabid then
-    return
-  end
-  --- @type table<number, DiffWindow[]>
+  local tabid = "id_" .. tostring(lopts.tabid or vim.api.nvim_get_current_tabpage())
+  --- @type table<string, DiffWindow[]>
   local windows = vim.b[ctx.buf].jiejie_diff_windows or {}
   for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     for idx, win in ipairs(windows[tabid] or {}) do
@@ -76,7 +79,6 @@ function M.diff_close(ctx, opts)
     end
   end
   windows[tabid] = nil
-  vim.t.jiejie_tabid = nil
   vim.b[ctx.buf].jiejie_diff_windows = windows
   return ctx
 end
@@ -94,11 +96,8 @@ function M.diff_mark(ctx, opts)
     return
   end
   local winid = lopts.winid or vim.api.nvim_get_current_win()
-  -- FIXME: tabnr isn't stable, it changes when the order of tabs is modified. This causes the diffed windows to not be found anymore
-  local tabnr = vim.api.nvim_get_current_tabpage()
-  local range = 999
-  local tabid = vim.t.jiejie_tabid or ("id_" .. math.random(tabnr * range, (tabnr + 1) * range))
-  --- @type table<number, DiffWindow[]>
+  local tabid = "id_" .. tostring(vim.api.nvim_get_current_tabpage())
+  --- @type table<string, DiffWindow[]>
   local windows = (vim.b[ctx.buf].jiejie_diff_windows or {})
   local tabwindows = windows[tabid] or {}
   if #(vim.tbl_filter(function(win)
@@ -110,56 +109,132 @@ function M.diff_mark(ctx, opts)
   table.insert(tabwindows, { winid = winid })
   windows[tabid] = tabwindows
   vim.b[ctx.buf].jiejie_diff_windows = windows
-  vim.t.jiejie_tabid = tabid
   return ctx
 end
 
 --- Test if diff is shown for this filename
 --- @param file ModifiedFile File name
 --- @param change Change Change data
+--- @param ctx? Context context
 --- @return boolean
-function M.diff_shown(file, change)
+function M.diff_shown(file, change, ctx)
   local api = require("jiejie.api")
-  local res = get_expanded(api.get_change_id(change), file.filename)
+  local res = get_expanded(ctx and ctx.buf or 0, api.get_change_id(change), file.filename)
   return res and true or false
+end
+
+--- Show diff for multiple `{ file, change }` entries concurrently and insert in reverse line order
+--- @param ctx Context context
+--- @param items { file: ModifiedFile, change: Change }[] Entries to show
+--- @param opts? { on_done?: fun(), on_notify?: fun(msg: string, level: integer) }
+function M.diff_show_many(ctx, items, opts)
+  local api = require("jiejie.api")
+  local lopts = opts or {}
+  local buf = ctx.buf or 0
+  local to_show = {}
+  for _, item in ipairs(items) do
+    if not get_expanded(buf, api.get_change_id(item.change), item.file.filename) then
+      table.insert(to_show, item)
+    end
+  end
+  if #to_show == 0 then
+    if lopts.on_done then
+      lopts.on_done()
+    end
+    return
+  end
+
+  local start_tick = vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_buf_get_changedtick(buf) or nil
+  vim.async.run(function()
+    local tasks = {}
+    for i, item in ipairs(to_show) do
+      tasks[i] = vim.async.run(function()
+        return vim.async.await(function(cb)
+          local done = false
+          local function finish(val)
+            if not done then
+              done = true
+              cb(val)
+            end
+          end
+          local handle = jujutsu.cli(ctx, "diff", {
+            args = { "--git", "-r", api.get_change_id(item.change), item.file.filename },
+            notify_on_failure = false,
+            error_on_failure = false,
+            on_exit = function(out)
+              finish(out)
+            end,
+          })
+          if type(handle) == "table" and handle.code ~= nil then
+            finish(handle)
+          elseif not handle then
+            finish(nil)
+          end
+        end)
+      end)
+    end
+
+    local results = {}
+    for i, task in ipairs(tasks) do
+      results[i] = vim.async.await(task)
+    end
+
+    vim.schedule(function()
+      if not vim.api.nvim_buf_is_valid(buf) then
+        return
+      end
+      if start_tick and vim.api.nvim_buf_get_changedtick(buf) ~= start_tick then
+        return
+      end
+      local buffer = require("jiejie.buffer")
+      local sorted = {}
+      for i, item in ipairs(to_show) do
+        table.insert(sorted, { file = item.file, change = item.change, res = results[i] })
+      end
+      table.sort(sorted, function(a, b)
+        return a.file.linenr > b.file.linenr
+      end)
+      local notify = lopts.on_notify or vim.notify
+      for _, entry in ipairs(sorted) do
+        local res = entry.res
+        local file = entry.file
+        local change = entry.change
+        if res then
+          if res.code ~= 0 then
+            notify("Diff failed for " .. file.filename, vim.log.levels.WARN)
+          else
+            local diff = vim.split(vim.trim(res.stdout or ""), "\n")
+            local offset = 0
+            for index, line in ipairs(diff) do
+              if vim.startswith(line, "Binary ") or parsers.parse_hunk(line, 23, 0) then
+                offset = index
+                break
+              end
+            end
+            if offset == 0 or not diff[offset] then
+              notify("Diff not available for file " .. file.filename, vim.log.levels.WARN)
+            else
+              local data = { unpack(diff, offset) }
+              buffer.buf_set_lines(ctx, data, file.linenr, file.linenr)
+              set_expanded(buf, { change_id = api.get_change_id(change), filename = file.filename, length = #data })
+            end
+          end
+        end
+      end
+      if lopts.on_done then
+        lopts.on_done()
+      end
+    end)
+  end)
 end
 
 --- Show diff for file
 --- @param ctx Context context
 --- @param file ModifiedFile File name
 --- @param change Change Change data
-function M.diff_show(ctx, file, change)
-  local api = require("jiejie.api")
-  local expanded = get_expanded(api.get_change_id(change), file.filename)
-  if expanded then
-    return
-  end
-  local cmd = "diff"
-  local args = { "--git", "-r", api.get_change_id(change), file.filename }
-  local res = jujutsu.cli(ctx, cmd, { args = args, notify_on_failure = false, error_on_failure = false })
-  if not res then
-    return
-  end
-  if res.code ~= 0 then
-    vim.notify("Diff failed for " .. file.filename, vim.log.levels.WARN)
-    return
-  end
-  local diff = vim.split(vim.trim(res.stdout), "\n")
-  local offset = 0
-  for index, line in ipairs(diff) do
-    if vim.startswith(line, "Binary ") or parsers.parse_hunk(line, 23, 0) then
-      offset = index
-      break
-    end
-  end
-  if offset == 0 or not diff[offset] then
-    vim.notify("Diff not available for file " .. file.filename, vim.log.levels.WARN)
-  else
-    local buffer = require("jiejie.buffer")
-    local data = { unpack(diff, offset) }
-    buffer.buf_set_lines(ctx, data, file.linenr, file.linenr)
-    set_expanded({ change_id = api.get_change_id(change), filename = file.filename, length = #data })
-  end
+--- @param opts? { on_done?: fun(), on_notify?: fun(msg: string, level: integer) }
+function M.diff_show(ctx, file, change, opts)
+  M.diff_show_many(ctx, { { file = file, change = change } }, opts)
 end
 
 --- Adjust the displayed number of revisions
@@ -168,13 +243,13 @@ end
 --- @param change Change Change data
 function M.diff_hide(ctx, file, change)
   local api = require("jiejie.api")
-  local expanded = get_expanded(api.get_change_id(change), file.filename)
+  local expanded = get_expanded(ctx.buf or 0, api.get_change_id(change), file.filename)
   if not expanded then
     return
   end
   local buffer = require("jiejie.buffer")
   buffer.buf_set_lines(ctx, {}, file.linenr, file.linenr + expanded.length)
-  unset_expanded(api.get_change_id(change), file.filename)
+  unset_expanded(ctx.buf or 0, api.get_change_id(change), file.filename)
   return true
 end
 

@@ -485,7 +485,6 @@ M.fns = {
     return helpers.search_change(function(args)
       if lopts.with_action == 2 ^ 3 then
         return helpers.with_target_change(function(_args)
-          vim.print()
           api.change_new(args.ctx, {
             force = _args.force,
             changes = _args.dst_changes and _args.dst_changes or _args.dst_change and { _args.dst_change },
@@ -1278,7 +1277,7 @@ M.nmaps = {
               local _winid = vim.api.nvim_get_current_win()
               local linenr
               if args.cur_file and args.cur_change then
-                if not log_diff.diff_shown(args.cur_file, args.cur_change) then
+                if not log_diff.diff_shown(args.cur_file, args.cur_change, args.ctx) then
                   log_diff.diff_show(args.ctx, args.cur_file, args.cur_change)
                   linenr = args.cur_file.linenr + 1
                 elseif args.hunk and args.hunk.linenr > args.cur_file.linenr then
@@ -1374,17 +1373,13 @@ M.nmaps = {
     fn = helpers.with_visual_selection(function(vargs)
       if vargs.visual then
         if vargs.files and #vargs.files > 0 then
-          for idx = #vargs.files, 1, -1 do
-            local f = vargs.files[idx]
-            if f.change then
-              api.toggle_diff(vargs.ctx, f.change, { file = f })
-            end
+          local first_change = vargs.files[1].change
+          if first_change then
+            api.toggle_diff(vargs.ctx, first_change, { files = vargs.files, on_notify = vim.notify })
           end
           return true
         elseif vargs.changes and #vargs.changes > 0 then
-          for idx = #vargs.changes, 1, -1 do
-            api.toggle_diff(vargs.ctx, vargs.changes[idx], {})
-          end
+          api.toggle_diff(vargs.ctx, vargs.changes, { on_notify = vim.notify })
           return true
         end
         vim.notify("No changes or files found in visual selection", vim.log.levels.WARN)
@@ -1392,7 +1387,7 @@ M.nmaps = {
       end
       return helpers.search_file(
         helpers.search_change(function(args)
-          api.toggle_diff(args.ctx, args.src_change, { file = args.file })
+          api.toggle_diff(args.ctx, args.src_change, { file = args.file, on_notify = vim.notify })
           return true
         end),
         { err_continue = true }

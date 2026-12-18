@@ -292,49 +292,74 @@ end
 
 --- Adjust the displayed number of revisions
 --- @param ctx Context context
---- @param change Change Change data
---- @param opts? {file?: ModifiedFile} Options
+--- Toggle diff for a change (or list of changes/files)
+--- @param ctx Context context
+--- @param change Change|Change[] Change data
+--- @param opts? {file?: ModifiedFile, files?: ModifiedFile[], on_notify?: fun(msg: string, level: integer)} Options
 --- - file File name
+--- - files List of files (each with `.change`)
 function M.toggle_diff(ctx, change, opts)
   assert(ctx, "Context not provided: ctx")
   assert(change, "Change not provided: change")
   local lopts = opts or {}
-  local files = {}
-  if lopts.file then
-    table.insert(files, lopts.file)
+  local items = {}
+  if lopts.files then
+    for _, f in ipairs(lopts.files) do
+      if f.change then
+        table.insert(items, { file = f, change = f.change })
+      end
+    end
+  elseif lopts.file then
+    table.insert(items, { file = lopts.file, change = change })
   else
-    ---@diagnostic disable-next-line: param-type-mismatch
-    for idx, line in ipairs(vim.fn.getbufline(ctx.buf, change.linenr + 1, "$")) do
-      local f = parsers.parse_filename(line, change.linenr + idx)
-      if f then
-        table.insert(files, f)
-      end
-      local ch = parsers.parse_change(line, change.linenr + idx)
-      if ch then
-        break
+    local changes = change.id and { change } or change
+    for _, ch in ipairs(changes) do
+      ---@diagnostic disable-next-line: param-type-mismatch
+      for idx, line in ipairs(vim.fn.getbufline(ctx.buf, ch.linenr + 1, "$")) do
+        local f = parsers.parse_filename(line, ch.linenr + idx)
+        if f then
+          table.insert(items, { file = f, change = ch })
+        end
+        local next_ch = parsers.parse_change(line, ch.linenr + idx)
+        if next_ch then
+          break
+        end
       end
     end
   end
-  -- walk backwards through the list of files to hide / show them
-  local idx = #files
-  while idx > 0 do
-    local f = files[idx]
-    if log_diff.diff_shown(f, change) then
-      log_diff.diff_hide(ctx, f, change)
+  table.sort(items, function(a, b)
+    return a.file.linenr > b.file.linenr
+  end)
+
+  local to_show = {}
+  for _, item in ipairs(items) do
+    if log_diff.diff_shown(item.file, item.change, ctx) then
+      log_diff.diff_hide(ctx, item.file, item.change)
     else
-      log_diff.diff_show(ctx, f, change)
+      table.insert(to_show, item)
     end
-    idx = idx - 1
   end
-  local winid = vim.api.nvim_get_current_win()
-  local pos = vim.api.nvim_win_get_cursor(winid)
-  local bufid = vim.api.nvim_win_get_buf(winid)
-  if bufid == ctx.buf then
-    if lopts.file then
-      M.set_cursor(winid, { lopts.file.linenr, pos[2] })
-    else
-      M.set_cursor(winid, { change.linenr, pos[2] })
+
+  local target_linenr = lopts.file and lopts.file.linenr or (change.id and change.linenr) or (change[1] and change[1].linenr)
+  local function restore_cursor()
+    if not target_linenr then
+      return
     end
+    local winid = vim.api.nvim_get_current_win()
+    local pos = vim.api.nvim_win_get_cursor(winid)
+    local bufid = vim.api.nvim_win_get_buf(winid)
+    if bufid == ctx.buf then
+      M.set_cursor(winid, { target_linenr, pos[2] })
+    end
+  end
+
+  if #to_show > 0 then
+    log_diff.diff_show_many(ctx, to_show, {
+      on_notify = lopts.on_notify,
+      on_done = restore_cursor,
+    })
+  else
+    restore_cursor()
   end
   return true
 end
@@ -1056,7 +1081,7 @@ function M.object_edit(ctx, file, change, opts)
     root = ctx.root,
     revision = change.current_working_copy and "@" or M.get_change_id(change),
     path = file,
-    workspace = "default", -- TODO: workspace is not yet supported
+    workspace = ctx.workspace or "default",
     is_oprev = lopts.is_oprev,
   })
   local winid = vim.api.nvim_get_current_win()
@@ -1095,7 +1120,7 @@ function M.object_edit(ctx, file, change, opts)
   -- end
   -- args = vim.list_extend(args, { filename })
   -- edit_cmd({ args = args })
-  edit_cmd(filename)
+  edit_cmd(vim.fn.fnameescape(filename))
   winid_new = vim.api.nvim_get_current_win()
   if lopts.hunk then
     -- When hunk is set, the cursor needs to be positioned relatively on the exact line from the hunk
@@ -1449,7 +1474,8 @@ function M.load_history(ctx, src_change, opts)
     args = args,
     on_exit = vim.schedule_wrap(function(out)
       if out.code ~= 0 then
-        error("Error getting change history:\n" .. out.stderr)
+        emit_notify(lopts, "Error getting change history:\n" .. (out.stderr or ""), vim.log.levels.ERROR)
+        return
       end
       local data = vim.split(out.stdout, "\n")
       local change_list = {}
@@ -1459,7 +1485,7 @@ function M.load_history(ctx, src_change, opts)
           local filename = parsers.join_url({
             root = ctx.root,
             revision = change.id,
-            workspace = "default", -- TODO: workspace is not yet supported
+            workspace = ctx.workspace or "default",
             path = lopts.file and lopts.file.path,
             -- current_working_copy = change.current_working_copy, INFO: ensure that only proper jiejie objects are opened
           })

@@ -574,7 +574,7 @@ describe("jiejie join_url", function()
       is_evolog = false,
       is_oprev = false,
       scheme = "jiejie://",
-      revision = "revision\\/2",
+      revision = "revision/2",
       root = vim.fn.getcwd(),
       path = "x/y",
       workspace = "default",
@@ -582,7 +582,7 @@ describe("jiejie join_url", function()
     eq(expected, result)
   end)
 
-  it("When joining a URL, special characters shall be escaped in the resulting filename", function()
+  it("When joining a URL, special characters shall be URL-encoded in the resulting filename", function()
     local result = require("jiejie.parsers").join_url({
       is_log = false,
       is_oplog = false,
@@ -593,7 +593,7 @@ describe("jiejie join_url", function()
       path = "x/y",
       workspace = "default",
     })
-    local expected = "jiejie://./.jj/default/rev/revision\\%2F2/x/y"
+    local expected = "jiejie://./.jj/default/rev/revision%2F2/x/y"
     eq(expected, result)
   end)
 
@@ -640,7 +640,7 @@ describe("jiejie join_url", function()
       workspace = "default",
       current_working_copy = true,
     })
-    local expected = "jiejie://./.jj/default/oprev/revision\\%2F2/x/y"
+    local expected = "jiejie://./.jj/default/oprev/revision%2F2/x/y"
     eq(expected, result)
   end)
 
@@ -729,7 +729,7 @@ describe("jiejie parse_url", function()
       is_evolog = false,
       is_oprev = false,
       scheme = "jiejie://",
-      revision = "revision\\/2",
+      revision = "revision/2",
       root = vim.fn.getcwd(),
       path = "x/y",
       workspace = "default",
@@ -1777,6 +1777,63 @@ describe("jiejie bug fixes", function()
     find_map(evolog_maps.nmaps, "{")({ ctx = ctx })
     eq(3, vim.api.nvim_win_get_cursor(0)[1])
 
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("api.toggle_diff fetches all commit diffs concurrently and inserts in reverse order", function()
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+    local log_diff = require("jiejie.log_diff")
+    local orig_cli = jujutsu.cli
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "○  ab\t†‡test⌠⌡∫∬∭∮∴abcdefghijklmnopqrstuvwxyz012345∵test@localhost∶∷commit1∼∾1",
+      "│  M a.txt",
+      "│  M b.txt",
+    })
+    local ctx = { root = "/tmp", buf = buf }
+    log_diff.setup_buffer(ctx)
+
+    local cli_calls = 0
+    jujutsu.cli = function(_, cmd, opts)
+      cli_calls = cli_calls + 1
+      local filename = opts.args[4]
+      vim.defer_fn(function()
+        opts.on_exit({
+          code = 0,
+          stdout = string.format("diff --git a/%s b/%s\n@@ -1 +1 @@\n-old %s\n+new %s\n", filename, filename, filename, filename),
+          stderr = "",
+        })
+      end, filename == "a.txt" and 20 or 5)
+      return {}
+    end
+
+    local change = { id = "abcdefghijklmnopqrstuvwxyz012345", id_short = "ab", linenr = 1 }
+    api.toggle_diff(ctx, change)
+    vim.wait(100, function()
+      return vim.api.nvim_buf_line_count(buf) == 9
+    end)
+
+    eq(2, cli_calls)
+    eq({
+      "○  ab\t†‡test⌠⌡∫∬∭∮∴abcdefghijklmnopqrstuvwxyz012345∵test@localhost∶∷commit1∼∾1",
+      "│  M a.txt",
+      "@@ -1 +1 @@",
+      "-old a.txt",
+      "+new a.txt",
+      "│  M b.txt",
+      "@@ -1 +1 @@",
+      "-old b.txt",
+      "+new b.txt",
+    }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+
+    -- Toggling again hides both diffs
+    api.toggle_diff(ctx, change)
+    eq(3, vim.api.nvim_buf_line_count(buf))
+
+    jujutsu.cli = orig_cli
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 end)
