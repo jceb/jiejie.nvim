@@ -2278,4 +2278,76 @@ describe("jiejie bug fixes", function()
     context.get_context = orig_get_context
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it("toggle_diff inserts diffs right under each file after mixed hide and show", function()
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+    local log_diff = require("jiejie.log_diff")
+    local orig_cli = jujutsu.cli
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "○  ab\t†‡test⌠⌡∫∬∭∮∴abcdefghijklmnopqrstuvwxyz012345∵test@localhost∶∷commit1∼∾1",
+      "│  M a.txt",
+      "│  M b.txt",
+      "○  cd\t†‡other⌠⌡∫∬∭∮∴zyxwvutsrqponmlkjihgfedcba543210∵test@localhost∶∷commit2∼∾1",
+    })
+    local ctx = { root = "/tmp", buf = buf }
+    log_diff.setup_buffer(ctx)
+
+    jujutsu.cli = function(_, _, opts)
+      local filename = opts.args[4]
+      vim.defer_fn(function()
+        opts.on_exit({
+          code = 0,
+          stdout = string.format("diff --git a/%s b/%s\n@@ -1 +1 @@\n-old %s\n+new %s\n", filename, filename, filename, filename),
+          stderr = "",
+        })
+      end, 5)
+      return {}
+    end
+
+    local change = { id = "abcdefghijklmnopqrstuvwxyz012345", id_short = "ab", commit_id = "commit1", linenr = 1 }
+    -- 1. Open diff for a.txt only
+    api.toggle_diff(ctx, change, { file = { filename = "a.txt", modification = "M", linenr = 2 } })
+    vim.wait(100, function()
+      return vim.api.nvim_buf_line_count(buf) == 7
+    end)
+
+    -- 2. Toggle all diffs for the change (hides a.txt, opens b.txt)
+    api.toggle_diff(ctx, change)
+    vim.wait(100, function()
+      return log_diff.diff_shown({ filename = "b.txt" }, change, ctx)
+    end)
+
+    eq({
+      "○  ab\t†‡test⌠⌡∫∬∭∮∴abcdefghijklmnopqrstuvwxyz012345∵test@localhost∶∷commit1∼∾1",
+      "│  M a.txt",
+      "│  M b.txt",
+      "@@ -1 +1 @@",
+      "-old b.txt",
+      "+new b.txt",
+      "○  cd\t†‡other⌠⌡∫∬∭∮∴zyxwvutsrqponmlkjihgfedcba543210∵test@localhost∶∷commit2∼∾1",
+    }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+
+    -- 3. Toggle all diffs for the change a second time (hides b.txt, opens a.txt)
+    api.toggle_diff(ctx, change)
+    vim.wait(100, function()
+      return log_diff.diff_shown({ filename = "a.txt" }, change, ctx)
+    end)
+
+    eq({
+      "○  ab\t†‡test⌠⌡∫∬∭∮∴abcdefghijklmnopqrstuvwxyz012345∵test@localhost∶∷commit1∼∾1",
+      "│  M a.txt",
+      "@@ -1 +1 @@",
+      "-old a.txt",
+      "+new a.txt",
+      "│  M b.txt",
+      "○  cd\t†‡other⌠⌡∫∬∭∮∴zyxwvutsrqponmlkjihgfedcba543210∵test@localhost∶∷commit2∼∾1",
+    }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+
+    jujutsu.cli = orig_cli
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

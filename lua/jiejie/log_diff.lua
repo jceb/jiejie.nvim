@@ -306,19 +306,39 @@ function M.diff_show_many(ctx, items, opts)
         return
       end
       local buffer = require("jiejie.buffer")
+      -- Re-locate current line numbers in the buffer so prior hides/edits cannot shift insertion points
+      local current_linenr = {}
+      local cur_change = nil
+      for lnr, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+        local ch = parsers.parse_change(line, lnr)
+        if ch then
+          cur_change = ch
+        elseif cur_change then
+          local f = parsers.parse_filename(line, lnr)
+          if f then
+            local cid = api.get_change_id(cur_change)
+            current_linenr[cid] = current_linenr[cid] or {}
+            current_linenr[cid][f.filename] = lnr
+          end
+        end
+      end
+
       local sorted = {}
       for i, item in ipairs(to_show) do
-        table.insert(sorted, { file = item.file, change = item.change, res = results[i] })
+        local cid = api.get_change_id(item.change)
+        local lnr = (current_linenr[cid] and current_linenr[cid][item.file.filename]) or item.file.linenr
+        table.insert(sorted, { file = item.file, change = item.change, linenr = lnr, res = results[i] })
       end
       table.sort(sorted, function(a, b)
-        return a.file.linenr > b.file.linenr
+        return a.linenr > b.linenr
       end)
       local notify = lopts.on_notify or vim.notify
       for _, entry in ipairs(sorted) do
         local res = entry.res
         local file = entry.file
         local change = entry.change
-        if res then
+        local cid = api.get_change_id(change)
+        if res and not get_expanded(buf, cid, file.filename) then
           if res.code ~= 0 then
             notify("Diff failed for " .. file.filename, vim.log.levels.WARN)
           else
@@ -326,9 +346,9 @@ function M.diff_show_many(ctx, items, opts)
             if not data then
               notify("Diff not available for file " .. file.filename, vim.log.levels.WARN)
             else
-              buffer.buf_set_lines(ctx, data, file.linenr, file.linenr)
+              buffer.buf_set_lines(ctx, data, entry.linenr, entry.linenr)
               set_expanded(buf, {
-                change_id = api.get_change_id(change),
+                change_id = cid,
                 commit_id = change.commit_id,
                 filename = file.filename,
                 length = #data,
