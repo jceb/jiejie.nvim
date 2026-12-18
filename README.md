@@ -8,32 +8,39 @@ control system, heavily inspired by
 
 ## Features
 
-- **Fugitive-style workflow** — status log window with modified files, inline
-  diffs, split diffs, preview window, and quickfix/location-list history.
+- **Fugitive-style status log** — interactive log buffer with modified files,
+  persistent async inline diffs, split diffs with `diffget`/`diffput` helpers,
+  commit previews, quickfix/location-list history, and seamless navigation
+  between revision blobs, commits, parent revisions, and the log.
 - **Complete Jujutsu operations** — edit, describe, commit, squash, interactive
-  split/squash in a terminal split, duplicate/cherry-pick, merge, revert,
-  abandon/restore, rebase, bookmarks, tags, git fetch/push, and undo/redo.
+  terminal split/squash, duplicate/cherry-pick, merge, revert, abandon/restore,
+  rebase, absorb, metaedit, fix, sign/unsign, bookmarks, tags, git fetch/push,
+  and undo/redo.
+- **Built-in conflict resolution** — populate the quickfix/location list with
+  conflicts, jump between conflict markers, and resolve them in a 3-way Neovim
+  merge view (or fall back to `jj resolve` in a terminal split).
+- **File annotations (blame)** — inspect per-line commit history in a
+  scrollbound blame split synchronized with your file.
 - **Visual mode & register workflows** — select multiple commits or files in
-  visual mode to yank IDs/filenames, duplicate, rebase, shift, merge, revert,
-  abandon/restore, commit/squash/split, toggle diffs, filter views, or pre-fill
-  `:`/`:!` commands. Yanked IDs in a named register can be passed directly to
-  duplicate/cherry-pick mappings (e.g. `"ayc` then `"app`).
-- **Multi-workspace support** — add, switch, rename, forget, and remove
-  workspaces (`ga`, `gw`, `gR`, `gF`, `gX`), view workspace names (`default@`,
-  etc.) in the log, update stale working copies (`U`), and work across multiple
-  workspaces in one session with per-workspace command locking (`'busy'`
-  indicator) and repository-scoped auto-reloading.
-- **Flexible log views** — switch between built-in revset views, create dynamic
-  filters (by author, description, file, bookmark, tag, or revset), or define
-  custom views in config.
-- **Operation log & evolution log** — browse `:J oplog` to restore past
-  operations and `:J evolog` to inspect change evolution.
-- **Session restore** — `jiejie://` log, oplog, evolog, and revision buffers
-  restore automatically across `:mksession` and `:restart`.
-- **CLI wrapper** — run any `jj` command directly via `:J`, `:Jj`, or `:JJ`.
-- **Hub ingeration** — browse files (`:Jbrowse`) and open or checkout pull
-  requests (`:Jpr`, `:Jpr checkout`) on any hub like GitHub, GitLab, Forgejo,
-  Gitea, Source Hut, or Azure DevOps.
+  visual mode to batch-operate on them, or yank change/commit IDs into
+  registers to pass directly into duplicate/cherry-pick actions.
+- **Multi-workspace & non-blocking concurrency** — add, switch, rename, forget,
+  remove, and update workspaces in one session with per-workspace command
+  locking, `'busy'` indicators, background command cancellation, and
+  repository-scoped auto-reloading.
+- **Flexible log views & rich highlighting** — toggle built-in revset views,
+  create dynamic filters (by author, description, file, bookmark, tag, or
+  revset), or define custom views; includes Conventional Commits highlighting,
+  cryptographic signature indicators, and customizable author formatting.
+- **Operation & evolution logs** — browse the operation log to restore past
+  states and the evolution log to inspect change history, with unified
+  navigation across all log buffers.
+- **Configurable & session-aware** — remap or disable any keybinding per buffer
+  or globally, restore `jiejie://` buffers automatically across `:mksession`
+  and `:restart`, and run any `jj` command directly via `:J` / `:Jj`.
+- **Forge integration** — open files or commits in your browser and create or
+  check out pull/merge requests across GitHub, GitLab, Forgejo, Gitea,
+  SourceHut, and Azure DevOps.
 
 ## Requirements
 
