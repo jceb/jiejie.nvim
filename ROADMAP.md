@@ -2,9 +2,9 @@
 
 ## Priority 1
 
-- [ ] Show conflicts in file names, see
-      <https://github.com/jj-vcs/jj/issues/1111>
 - [ ] Commands: make `cM` accept multiple inputs (already implemented?)
+- [ ] Log: add `cT` mapping to create a merge commit with a tag
+- [ ] Log: display signature status
 
 ## Priority 2
 
@@ -31,11 +31,9 @@
       (`:cd` / `:lcd`)
 - [ ] Commands: completion for `:Jj` command
 - [ ] Commands: verbose mode for displaying executed `jj` commands
-- [ ] Log: add `cT` mapping to create a merge commit with a tag
 - [ ] Log: display conflict status of files (`log --types`, currently
-      incompatible with `--summary`)
-- [ ] Log: display signature status
-- [ ] Statusline: provide statusline integration (file name, diff id, change id)
+      incompatible with `--summary`), see
+      <https://github.com/jj-vcs/jj/issues/1111>
 
 ### Navigation, UX & Mappings
 
@@ -76,6 +74,7 @@
 <details>
 <summary>Features, Commands & Configuration</summary>
 
+- [x] Statusline: provide winbar integration (file name, diff id, change id)
 - [x] Basic feature: Display log in window
 - [x] Basic feature: Make `J` / `Jj` a simple wrapper for `jj` CLI
 - [x] Basic feature: Display file changes as diff inside the log window

@@ -133,6 +133,37 @@ function M.dirty_mark_all_content(root)
   end)
 end
 
+--- Reload all affected visible log buffers belonging to the same repository,
+--- and mark any hidden ones dirty so they reload on BufEnter.
+--- @param root? string Workspace root path
+function M.reload_affected(root)
+  vim.schedule(function()
+    local target_repo = root and context.get_repo_id(root) or nil
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if helpers.is_valid(buf) and vim.b[buf].jiejie_root and vim.startswith(vim.bo[buf].filetype, "jiejie") then
+        if not target_repo or context.get_repo_id(vim.b[buf].jiejie_root) == target_repo then
+          set_dirty(buf, M.DIRTY_CONTENT)
+          local wins = vim.fn.win_findbuf(buf)
+          if #wins > 0 then
+            local buf_ctx = context.get_context(vim.b[buf].jiejie_root)
+            if buf_ctx and not context.is_busy_locked(buf_ctx.root) then
+              local winid = wins[1]
+              local curpos_current = vim.api.nvim_win_get_cursor(winid)
+              local reload_ctx = vim.tbl_extend("force", buf_ctx, { buf = buf })
+              api.reload(reload_ctx, function(_ctx)
+                if _ctx and vim.api.nvim_win_is_valid(winid) and vim.api.nvim_win_get_buf(winid) == buf then
+                  api.set_cursor(winid, curpos_current)
+                end
+                M.dirty_clear(buf)
+              end, { allow_background = true, on_notify = vim.notify })
+            end
+          end
+        end
+      end
+    end
+  end)
+end
+
 --- Mark cursor position as dirty to trigger a reload
 --- @param ctx Context context
 function M.dirty_mark_cursor(ctx)

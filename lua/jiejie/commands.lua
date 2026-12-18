@@ -397,9 +397,15 @@ function M.Jupdate(args)
   elseif #args.fargs == 1 then
     file = getFile(args.fargs[1])
   end
-  local ctx = context.get_context(file and file.root)
+  local ctx = file and context.get_context(file.root) or get_current_context()
   assert(ctx, "Working directory does not belong to a Jujutsu repository. Directory: " .. vim.fn.getcwd())
-  api.cli(ctx, "workspace", { args = { "update-stale" }, on_notify = vim.notify })
+  api.cli(ctx, "workspace", {
+    args = { "update-stale" },
+    on_notify = vim.notify,
+    on_exit = function()
+      require("jiejie.log_dirty_check").reload_affected(ctx.root)
+    end,
+  })
 end
 
 --- Configure commands

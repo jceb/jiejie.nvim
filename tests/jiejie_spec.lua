@@ -2131,4 +2131,82 @@ describe("jiejie bug fixes", function()
     jujutsu.cli = orig_cli
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it("Jupdate reloads affected visible log buffers and marks hidden ones dirty", function()
+    local commands = require("jiejie.commands")
+    local context = require("jiejie.context")
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+    local dirty = require("jiejie.log_dirty_check")
+
+    local orig_api_cli = api.cli
+    local orig_reload = api.reload
+    local orig_get_root = jujutsu.get_root
+
+    local root_a = vim.fn.tempname()
+    local root_b = vim.fn.tempname()
+    vim.fn.mkdir(root_a, "p")
+    vim.fn.mkdir(root_b, "p")
+    jujutsu.get_root = function()
+      return root_a
+    end
+
+    local reloaded_bufs = {}
+    api.reload = function(ctx, cb)
+      table.insert(reloaded_bufs, ctx.buf)
+      if cb then
+        cb(ctx)
+      end
+      return true
+    end
+    api.cli = function(_, cmd, opts)
+      eq("workspace", cmd)
+      eq({ "update-stale" }, opts.args)
+      if opts.on_exit then
+        opts.on_exit({ code = 0, stdout = "", stderr = "" })
+      end
+      return {}
+    end
+
+    vim.cmd("tabnew")
+    local log_visible = vim.api.nvim_get_current_buf()
+    vim.bo[log_visible].filetype = "jiejie"
+    vim.b[log_visible].jiejie_root = root_a
+
+    local log_hidden = vim.api.nvim_create_buf(false, true)
+    vim.bo[log_hidden].filetype = "jiejie_oplog"
+    vim.b[log_hidden].jiejie_root = root_a
+
+    local log_other = vim.api.nvim_create_buf(false, true)
+    vim.bo[log_other].filetype = "jiejie"
+    vim.b[log_other].jiejie_root = root_b
+
+    -- Focus a separate regular file window in the same tab
+    vim.cmd("vsplit")
+    local src_buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_win_set_buf(0, src_buf)
+
+    commands.Jupdate({ fargs = {}, range = 0, count = 0 })
+    vim.wait(100, function()
+      return #reloaded_bufs >= 1
+    end)
+
+    eq({ log_visible }, reloaded_bufs)
+    eq(true, dirty.dirty_check_content(log_hidden))
+    eq(false, dirty.dirty_check_content(log_other))
+
+    api.cli = orig_api_cli
+    api.reload = orig_reload
+    jujutsu.get_root = orig_get_root
+    vim.cmd("tabclose!")
+    for _, b in ipairs({ log_visible, log_hidden, log_other, src_buf }) do
+      if vim.api.nvim_buf_is_valid(b) then
+        vim.api.nvim_buf_delete(b, { force = true })
+      end
+    end
+    context.remove_context(root_a)
+    context.remove_context(root_b)
+    vim.fn.delete(root_a, "rf")
+    vim.fn.delete(root_b, "rf")
+  end)
 end)

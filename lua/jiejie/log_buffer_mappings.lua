@@ -2948,7 +2948,13 @@ M.nmaps = {
     key = "U",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
-      api.cli(args.ctx, "workspace", { args = { "update-stale" }, on_notify = vim.notify })
+      api.cli(args.ctx, "workspace", {
+        args = { "update-stale" },
+        on_notify = vim.notify,
+        on_exit = function()
+          require("jiejie.log_dirty_check").reload_affected(args.ctx.root)
+        end,
+      })
       return true
     end,
     desc = "Update stale working copy",

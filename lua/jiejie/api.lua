@@ -1274,21 +1274,26 @@ end
 --- Open log window
 --- @param ctx Context context
 --- @param callback fun(ctx: Context?) Asynchronous callback
---- @param opts? {on_notify?: fun(msg: string, level: integer)}
+--- @param opts? {on_notify?: fun(msg: string, level: integer), allow_background?: boolean}
 --- @return boolean?
 function M.reload(ctx, callback, opts)
   assert(ctx, "Context not provided: ctx")
   local lopts = opts or {}
-  if vim.api.nvim_get_current_buf() ~= ctx.buf then
+  if not lopts.allow_background and vim.api.nvim_get_current_buf() ~= ctx.buf then
     callback(nil)
     return
   end
-  if vim.o.filetype == "jiejie" then
+  if not ctx.buf or not vim.api.nvim_buf_is_valid(ctx.buf) then
+    callback(nil)
+    return
+  end
+  local ft = vim.bo[ctx.buf].filetype
+  if ft == "jiejie" then
     require("jiejie.log").load(ctx, callback)
-  elseif vim.o.filetype == "jiejie_oplog" then
+  elseif ft == "jiejie_oplog" then
     require("jiejie.oplog").load(ctx, callback)
-  elseif vim.o.filetype == "jiejie_evolog" then
-    local filename = vim.fn.expand("%")
+  elseif ft == "jiejie_evolog" then
+    local filename = vim.api.nvim_buf_get_name(ctx.buf)
     local url = parsers.parse_url(filename)
     if url and url.revision then
       require("jiejie.evolog").load(ctx, url.revision, callback)
