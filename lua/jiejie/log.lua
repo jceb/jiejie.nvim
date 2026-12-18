@@ -20,7 +20,8 @@ M.template =
 --- @param callback fun(ctx: Context) Asynchronous callback
 M.load = function(ctx, callback)
   local log_diff = require("jiejie.log_diff")
-  log_diff.setup_buffer(ctx) -- clear diffs as a workaround until reloading of diffs is implemented
+  local api = require("jiejie.api")
+  local prev_open = log_diff.get_expanded_map(ctx.buf)
   local cmd = "log"
   local current_log_view = log_view.get_log_view_current(ctx.buf)
   assert(current_log_view, "Current log view is undefined")
@@ -57,14 +58,25 @@ M.load = function(ctx, callback)
   local function cli_async(subcmd, subargs)
     return vim.async.run(function()
       return vim.async.await(function(cb)
+        local done = false
+        local function finish(val)
+          if not done then
+            done = true
+            cb(val)
+          end
+        end
         local handle = jujutsu.cli(ctx, subcmd, {
           args = subargs,
-          on_exit = function(out)
-            cb(out)
-          end,
+          error_on_failure = false,
+          notify_on_failure = false,
+          on_exit = vim.schedule_wrap(function(out)
+            finish(out)
+          end),
         })
-        if not handle then
-          cb(nil)
+        if type(handle) == "table" and handle.code ~= nil then
+          finish(handle)
+        elseif not handle then
+          finish(nil)
         end
       end)
     end)
@@ -73,6 +85,75 @@ M.load = function(ctx, callback)
     local log_task = cli_async(cmd, args)
     local op_task = cli_async("operation", { "log", "-n", "1", "--no-graph", "-T", 'id.short(4) ++ " " ++ user ++ " " ++ description' })
     local out = vim.async.await(log_task)
+
+    local rendered_data
+    local new_expansions = {}
+    if out and out.code == 0 then
+      local raw_data = vim.split(out.stdout, "\n")
+      if next(prev_open) ~= nil then
+        local pending = {}
+        local current_change = nil
+        for i, line in ipairs(raw_data) do
+          local ch = parsers.parse_change(line, i)
+          if ch then
+            current_change = ch
+          elseif current_change then
+            local f = parsers.parse_filename(line, i)
+            if f then
+              local cid = api.get_change_id(current_change)
+              local cached = prev_open[cid] and prev_open[cid][f.filename]
+              if cached then
+                if cached.commit_id and current_change.commit_id and cached.commit_id == current_change.commit_id and cached.lines then
+                  pending[i] = {
+                    change_id = cid,
+                    commit_id = current_change.commit_id,
+                    filename = f.filename,
+                    lines = cached.lines,
+                  }
+                else
+                  pending[i] = {
+                    change_id = cid,
+                    commit_id = current_change.commit_id,
+                    filename = f.filename,
+                    task = cli_async("diff", { "--git", "-r", cid, f.filename }),
+                  }
+                end
+              end
+            end
+          end
+        end
+
+        for _, item in pairs(pending) do
+          if item.task then
+            local diff_res = vim.async.await(item.task)
+            if diff_res and diff_res.code == 0 then
+              item.lines = log_diff.extract_diff_lines(diff_res.stdout)
+            end
+          end
+        end
+
+        rendered_data = {}
+        for i, line in ipairs(raw_data) do
+          table.insert(rendered_data, line)
+          local item = pending[i]
+          if item and item.lines and #item.lines > 0 then
+            for _, dline in ipairs(item.lines) do
+              table.insert(rendered_data, dline)
+            end
+            table.insert(new_expansions, {
+              change_id = item.change_id,
+              commit_id = item.commit_id,
+              filename = item.filename,
+              length = #item.lines,
+              lines = item.lines,
+            })
+          end
+        end
+      else
+        rendered_data = raw_data
+      end
+    end
+
     local res = vim.async.await(op_task)
     vim.schedule(function()
       if not out then
@@ -88,7 +169,6 @@ M.load = function(ctx, callback)
         end
         return
       end
-      local data = vim.split(out.stdout, "\n")
       local dynamic_view_key = "[count]ss "
       local headers = {
         buffer.create_header("Help", "g?"),
@@ -101,7 +181,8 @@ M.load = function(ctx, callback)
       if res and res.code == 0 then
         headers = vim.list_extend(headers, { buffer.create_header("Last operation", "so " .. vim.trim(res.stdout)) })
       end
-      ctx.curpos = buffer.render(ctx, data, headers)
+      ctx.curpos = buffer.render(ctx, rendered_data, headers)
+      log_diff.set_expanded_list(ctx.buf, new_expansions)
       if callback then
         callback(ctx)
       end

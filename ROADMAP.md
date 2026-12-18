@@ -44,7 +44,6 @@
 
 - [ ] Log: improve cursor positioning by computing an expected new position, e.g. via `search()`
 - [ ] Log: navigation should open folds
-- [ ] Log: keep open diffs open when reloading the log
 - [ ] Mapping: `.` — make mappings repeatable
 - [ ] Navigation: implement hunk navigation (`[c`, `]c`)
 - [ ] Navigation: implement end-of-section navigation (`[]`, `][`)
@@ -74,7 +73,7 @@
 
 - [x] Basic feature: Display log in window
 - [x] Basic feature: Make `J` / `Jj` a simple wrapper for `jj` CLI
-- [x] Basic feature: Display file changes as diff inside the log window (including parallel async `=` loading via `vim.async`)
+- [x] Basic feature: Display file changes as diff inside the log window (parallel async `=` loading via `vim.async` and preserving open diffs across log reloads with `commit_id` caching)
 - [x] Commands: `describe`, `edit`, `squash`, `commit`, `new`, `abandon`, `restore`, `revert`, `rebase`, `duplicate`, `bookmark`, `tag`, `advance`, `absorb`, `metaedit`, `fix`, `evolog`, `oplog`, `diff`, `Jedit`, `Jblame` / `gb`, `:JcLog` / `:JlLog`, `:Jbrowse`, `:Jpr` / `:Jpr checkout`
 - [x] Commands: convenience diff-mode `diffget`/`diffput` mappings (`d1o`..`d4o`, `d1p`..`d4p`)
 - [x] Commands: new with multiple ancestors (`ci`, `ca`), merge (`cm`), `cN`, interactive terminal `split` & granular `squash`, visual mode support, force (`!`) prefix, `yy`/`yc`/`yC`, `K` preview, `o`/`O` splits, workspace management, git push/pull with multiple origins

@@ -2011,4 +2011,102 @@ describe("jiejie bug fixes", function()
     vim.api.nvim_buf_delete(buf, { force = true })
     vim.fn.delete(root, "rf")
   end)
+
+  it("log.load preserves open diffs across reload with commit_id caching", function()
+    local log = require("jiejie.log")
+    local log_diff = require("jiejie.log_diff")
+    local log_view = require("jiejie.log_view")
+    local jujutsu = require("jiejie.jujutsu")
+    local orig_cli = jujutsu.cli
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    local ctx = { root = "/tmp", buf = buf }
+    log_view.setup_buffer(ctx)
+
+    -- Seed two open diffs: c1/a.txt (unchanged commit_id) and c2/b.txt (modified commit_id), plus a removed file
+    log_diff.set_expanded_list(buf, {
+      {
+        change_id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        commit_id = "commitav1",
+        filename = "a.txt",
+        length = 2,
+        lines = { "@@ -1 +1 @@", "+cached a" },
+      },
+      {
+        change_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        commit_id = "commitbv1",
+        filename = "b.txt",
+        length = 2,
+        lines = { "@@ -1 +1 @@", "+stale b" },
+      },
+      {
+        change_id = "cccccccccccccccccccccccccccccccc",
+        commit_id = "commitcv1",
+        filename = "gone.txt",
+        length = 2,
+        lines = { "@@ -1 +1 @@", "+gone" },
+      },
+    })
+
+    local diff_calls = {}
+    jujutsu.cli = function(_, cmd, opts)
+      if cmd == "log" then
+        vim.defer_fn(function()
+          opts.on_exit({
+            code = 0,
+            stdout = table.concat({
+              "○  aa\t†‡first⌠⌡∫∬∭∮∴aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa∵test@localhost∶∷commitav1∼∾1",
+              "│  M a.txt",
+              "@  bb\t†‡second⌠⌡∫∬∭∮∴bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb∵test@localhost∶∷commitbv2∼ current working copy∾1",
+              "│  M b.txt",
+            }, "\n"),
+            stderr = "",
+          })
+        end, 5)
+        return {}
+      elseif cmd == "operation" then
+        vim.defer_fn(function()
+          opts.on_exit({ code = 0, stdout = "abcd user describe\n", stderr = "" })
+        end, 5)
+        return {}
+      elseif cmd == "diff" then
+        table.insert(diff_calls, opts.args[4])
+        vim.defer_fn(function()
+          opts.on_exit({
+            code = 0,
+            stdout = "diff --git a/b.txt b/b.txt\n@@ -1 +1 @@\n+fresh b\n",
+            stderr = "",
+          })
+        end, 5)
+        return {}
+      end
+      return { code = 0, stdout = "", stderr = "" }
+    end
+
+    local done = false
+    log.load(ctx, function()
+      done = true
+    end)
+    vim.wait(200, function()
+      return done
+    end)
+    eq(true, done)
+
+    -- Only b.txt should have spawned jj diff; a.txt was served from commit_id cache
+    eq({ "b.txt" }, diff_calls)
+
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    local joined = table.concat(lines, "\n")
+    assert.is_true(joined:find("+cached a", 1, true) ~= nil)
+    assert.is_true(joined:find("+fresh b", 1, true) ~= nil)
+    assert.is_true(joined:find("+stale b", 1, true) == nil)
+    assert.is_true(joined:find("+gone", 1, true) == nil)
+
+    -- Expanded state should contain only a.txt and b.txt
+    eq(2, #vim.b[buf].jiejie_diff_expansion)
+
+    jujutsu.cli = orig_cli
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

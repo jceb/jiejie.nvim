@@ -195,6 +195,53 @@ function M.diff_shown(file, change, ctx)
   return res and true or false
 end
 
+--- Extract hunk/binary diff lines from `jj diff --git` stdout
+--- @param stdout? string
+--- @return string[]?
+function M.extract_diff_lines(stdout)
+  local diff = vim.split(vim.trim(stdout or ""), "\n")
+  local offset = 0
+  for index, line in ipairs(diff) do
+    if vim.startswith(line, "Binary ") or parsers.parse_hunk(line, 23, 0) then
+      offset = index
+      break
+    end
+  end
+  if offset == 0 or not diff[offset] then
+    return nil
+  end
+  return { unpack(diff, offset) }
+end
+
+--- Snapshot currently expanded diffs for a buffer keyed by `change_id -> filename -> DiffExpansion`
+--- @param buf? number Buffer ID
+--- @return table<string, table<string, DiffExpansion>>
+function M.get_expanded_map(buf)
+  local target_buf = buf or 0
+  if target_buf ~= 0 and not vim.api.nvim_buf_is_valid(target_buf) then
+    return {}
+  end
+  local map = {}
+  for _, entry in ipairs(vim.b[target_buf].jiejie_diff_expansion or {}) do
+    if entry and entry.change_id and entry.filename then
+      map[entry.change_id] = map[entry.change_id] or {}
+      map[entry.change_id][entry.filename] = entry
+    end
+  end
+  return map
+end
+
+--- Replace the expanded diff list for a buffer
+--- @param buf? number Buffer ID
+--- @param list DiffExpansion[]
+function M.set_expanded_list(buf, list)
+  local target_buf = buf or 0
+  if target_buf ~= 0 and not vim.api.nvim_buf_is_valid(target_buf) then
+    return
+  end
+  vim.b[target_buf].jiejie_diff_expansion = list or {}
+end
+
 --- Show diff for multiple `{ file, change }` entries concurrently and insert in reverse line order
 --- @param ctx Context context
 --- @param items { file: ModifiedFile, change: Change }[] Entries to show
@@ -275,20 +322,18 @@ function M.diff_show_many(ctx, items, opts)
           if res.code ~= 0 then
             notify("Diff failed for " .. file.filename, vim.log.levels.WARN)
           else
-            local diff = vim.split(vim.trim(res.stdout or ""), "\n")
-            local offset = 0
-            for index, line in ipairs(diff) do
-              if vim.startswith(line, "Binary ") or parsers.parse_hunk(line, 23, 0) then
-                offset = index
-                break
-              end
-            end
-            if offset == 0 or not diff[offset] then
+            local data = M.extract_diff_lines(res.stdout)
+            if not data then
               notify("Diff not available for file " .. file.filename, vim.log.levels.WARN)
             else
-              local data = { unpack(diff, offset) }
               buffer.buf_set_lines(ctx, data, file.linenr, file.linenr)
-              set_expanded(buf, { change_id = api.get_change_id(change), filename = file.filename, length = #data })
+              set_expanded(buf, {
+                change_id = api.get_change_id(change),
+                commit_id = change.commit_id,
+                filename = file.filename,
+                length = #data,
+                lines = data,
+              })
             end
           end
         end
@@ -331,10 +376,15 @@ end
 function M.setup_buffer(ctx)
   --- @class DiffExpansion
   --- @field change_id string ChangeID
+  --- @field commit_id? string CommitID at time of diff fetch
   --- @field filename string File name
   --- @field length number Number of lines in diff
+  --- @field lines? string[] Cached diff lines
   --- @type table<DiffExpansion>
-  vim.b[ctx.buf or 0].jiejie_diff_expansion = {}
+  local buf = ctx.buf or 0
+  if vim.b[buf].jiejie_diff_expansion == nil then
+    vim.b[buf].jiejie_diff_expansion = {}
+  end
   return ctx
 end
 
