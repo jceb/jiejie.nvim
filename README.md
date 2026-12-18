@@ -71,7 +71,7 @@ Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
 | `dynamic_views`   | `LogView[]`           | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                               |
 | `log_revisions`   | `integer`               | `10`    | Number of revisions shown by default in the log                                                         |
 | `browse`          | `BrowseConfiguration`   | `{}`    | Custom forge hostnames (`hubs`), default `remote`, `pr_remote`, and `pr_branch` for `:Jbrowse` / `:Jpr` |
-| `mappings`        | `MappingsConfiguration` | `{}`    | Remap or disable (`false`) keybindings per buffer (`log`, `oplog`, `evolog`, `annotate`) or globally    |
+| `mappings`        | `MappingsConfiguration` | `{}`    | Remap or disable (`false`) keybindings per buffer (`log`, `oplog`, `evolog`, `annotate`, `object`) or globally |
 
 <details>
 <summary>Example configuration (lazy.nvim &amp; vim.pack)</summary>
@@ -377,6 +377,17 @@ In the status log buffer, visual selections (`v` / `V`) work on:
 | `<C-c>`           | Stop running background `jj` command    | Stop running background `jj` command    |
 | `q`               | Close oplog window                      | Close evolog window                     |
 | `g?`              | Show help                               | Show help                               |
+
+### Revision & Commit Buffers (`jiejie://`)
+
+| Key         | Revision Blob (`:Jedit`)             | Commit View (`K`)                     |
+| ----------- | ------------------------------------ | ------------------------------------- |
+| `C`         | Open commit view for this revision   | Open status log                       |
+| `[count]~`  | Open parent revision of this file    | Open parent commit                    |
+| `-`         | Open status log (or oplog)           | Open status log (or oplog)            |
+| `<CR>`      | —                                    | Open file under cursor (at hunk line) |
+| `[m` / `]m` | —                                    | Prev / next file (`diff --git`)       |
+| `[c` / `]c` | —                                    | Prev / next diff hunk                 |
 
 ## Limitations
 

@@ -387,6 +387,7 @@ function M.setup(id)
         -- dectect file type
         vim.cmd.windo({ range = { winnr }, args = { "filetype", "detect" } })
         vim.cmd.windo({ range = { winnr }, args = { "doau", "BufReadPost" } })
+        require("jiejie.object_mappings").setup_buffer(buf, url)
         local bdir = vim.fs.joinpath(url.root, url.path and vim.fs.dirname(url.path) or "")
         if vim.fn.isdirectory(bdir) then
           vim.cmd.windo({ range = { winnr }, args = { "bcd", vim.fn.fnameescape(bdir) } })

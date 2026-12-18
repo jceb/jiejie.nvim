@@ -19,6 +19,7 @@
 --- @field oplog? table<string, MappingOverride> Key remappings or disables (`false`) for the operation log buffer
 --- @field evolog? table<string, MappingOverride> Key remappings or disables (`false`) for the evolution log buffer
 --- @field annotate? table<string, MappingOverride> Key remappings or disables (`false`) for the annotate buffer
+--- @field object? table<string, MappingOverride> Key remappings or disables (`false`) for jiejie:// revision blob and commit buffers
 
 --- @class Configuration
 --- @field excluded_revset? string Excluded revset expression that is applied to the log view and bookmark / tag selection, see https://docs.jj-vcs.dev/latest/revsets/
@@ -52,6 +53,7 @@ local DEFAULT_CONFIG = {
     oplog = {},
     evolog = {},
     annotate = {},
+    object = {},
   },
 }
 
@@ -74,7 +76,7 @@ M.get = function()
 end
 
 --- Resolve effective key(s) for a mapping after applying `mappings` config overrides.
---- @param kind "log" | "oplog" | "evolog" | "annotate"
+--- @param kind "log" | "oplog" | "evolog" | "annotate" | "object"
 --- @param default_keys string | string[]
 --- @return string[] effective_keys, string[] plug_keys
 M.resolve_mapping_keys = function(kind, default_keys)
@@ -85,7 +87,7 @@ M.resolve_mapping_keys = function(kind, default_keys)
   local plugs = {}
   for _, key in ipairs(raw) do
     local override = kind_cfg[key]
-    if override == nil and mappings_cfg[key] ~= nil and key ~= "log" and key ~= "oplog" and key ~= "evolog" and key ~= "annotate" then
+    if override == nil and mappings_cfg[key] ~= nil and key ~= "log" and key ~= "oplog" and key ~= "evolog" and key ~= "annotate" and key ~= "object" then
       override = mappings_cfg[key]
     end
     if override == false then

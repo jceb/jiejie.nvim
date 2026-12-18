@@ -2728,4 +2728,118 @@ describe("jiejie bug fixes", function()
       end
     end
   end)
+
+  it("object_mappings navigates blob -> commit -> parent -> file/hunk -> status log", function()
+    local object_mappings = require("jiejie.object_mappings")
+    local api = require("jiejie.api")
+
+    local orig_obj_edit = api.object_edit
+    local orig_adj = api.get_adjacent_changes
+    local orig_show_log = api.show_log
+    local edits = {}
+    local shown_logs = {}
+
+    api.object_edit = function(_, file, change, opts)
+      table.insert(edits, { file = file, change_id = change.id, opts = opts })
+    end
+    api.get_adjacent_changes = function()
+      return { { id = "parent1_id", id_short = "p1" } }
+    end
+    api.show_log = function(_, opts)
+      table.insert(shown_logs, opts)
+    end
+
+    -- 1. Blob buffer: C -> commit, ~ -> parent blob, - -> status log
+    local blob_buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(blob_buf)
+    local blob_url = { root = "/tmp", workspace = "default", revision = "rev123", path = "lua/app.lua" }
+    object_mappings.setup_buffer(blob_buf, blob_url)
+
+    local function call_map(buf, lhs)
+      for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+        if m.lhs == lhs then
+          vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(lhs, true, false, true), "x", false)
+          return true
+        end
+      end
+      return false
+    end
+
+    assert.is_true(call_map(blob_buf, "C"))
+    eq(nil, edits[1].file)
+    eq("rev123", edits[1].change_id)
+
+    assert.is_true(call_map(blob_buf, "~"))
+    eq("lua/app.lua", edits[2].file)
+    eq("parent1_id", edits[2].change_id)
+
+    assert.is_true(call_map(blob_buf, "-"))
+    eq(1, #shown_logs)
+
+    -- 2. Commit buffer: <CR> on summary line & inside diff hunk opens file at revision (+ hunk)
+    local commit_buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(commit_buf)
+    vim.api.nvim_buf_set_lines(commit_buf, 0, -1, false, {
+      "Commit ID: commit123",
+      "M lua/app.lua",
+      "diff --git a/lua/app.lua b/lua/app.lua",
+      "@@ -10,2 +20,3 @@",
+      " ctx",
+      "+added",
+    })
+    local commit_url = { root = "/tmp", workspace = "default", revision = "rev123" }
+    object_mappings.setup_buffer(commit_buf, commit_url)
+
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    assert.is_true(call_map(commit_buf, "<CR>"))
+    eq("lua/app.lua", edits[3].file)
+    eq("rev123", edits[3].change_id)
+    eq(nil, edits[3].opts.hunk)
+
+    vim.api.nvim_win_set_cursor(0, { 6, 0 })
+    assert.is_true(call_map(commit_buf, "<CR>"))
+    eq("lua/app.lua", edits[4].file)
+    eq(20, edits[4].opts.hunk.end_line)
+    eq(1, edits[4].opts.hunk.cursor_offset)
+
+    -- ]c / [c and ]m / [m inside commit buffer
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    assert.is_true(call_map(commit_buf, "]m"))
+    eq(3, vim.api.nvim_win_get_cursor(0)[1])
+    assert.is_true(call_map(commit_buf, "]c"))
+    eq(4, vim.api.nvim_win_get_cursor(0)[1])
+    assert.is_true(call_map(commit_buf, "[c"))
+    eq(4, vim.api.nvim_win_get_cursor(0)[1]) -- stays when no prev hunk
+
+    -- C in commit buffer reuses existing status log window via context.get_context(url.root)
+    api.show_log = orig_show_log
+    local context = require("jiejie.context")
+    vim.cmd("tabnew")
+    local log_buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[log_buf].filetype = "jiejie"
+    local log_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(log_win, log_buf)
+    local repo_ctx = context.get_context("/tmp")
+    repo_ctx.bufs = { log = log_buf }
+    context.set_context(repo_ctx)
+
+    vim.cmd("rightbelow vsplit")
+    local c_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(c_win, commit_buf)
+    assert.is_true(call_map(commit_buf, "C"))
+    eq(log_win, vim.api.nvim_get_current_win())
+    eq(2, #vim.api.nvim_tabpage_list_wins(0))
+
+    vim.cmd("tabclose!")
+    context.remove_context("/tmp")
+    if vim.api.nvim_buf_is_valid(log_buf) then
+      vim.api.nvim_buf_delete(log_buf, { force = true })
+    end
+
+    api.object_edit = orig_obj_edit
+    api.get_adjacent_changes = orig_adj
+    api.show_log = orig_show_log
+    vim.api.nvim_buf_delete(blob_buf, { force = true })
+    vim.api.nvim_buf_delete(commit_buf, { force = true })
+  end)
 end)

@@ -95,7 +95,7 @@
       and `:Jpedit` counterparts to `:Jedit`
 - [ ] **Buffer-aware file ops (`:JMove`, `:JRename`, `:JDelete`)**: rename or
       delete tracked files while updating/closing open Neovim buffers in place
-- [ ] **Blob-to-commit & parent navigation**: in `jiejie://` revision buffers,
+- [x] **Blob-to-commit & parent navigation**: in `jiejie://` revision buffers,
       jump to the commit (`C`), parent revision (`~`), or status log (`-`)
 - [ ] **Hunk-level actions in inline diffs**: visually select or place cursor on
       an inline diff hunk in the log buffer to squash, restore, or split just

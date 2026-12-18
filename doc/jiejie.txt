@@ -904,6 +904,33 @@ gq                      Close the preview window.
                                                            *jiejie_annotate_g?*
 g?                      Show help for |jiejie-annotate-maps|.
 
+                                                            *jiejie-object-maps*
+Revision blob & commit maps ~
+
+Available in `jiejie://` revision blob (`:Jedit`) and commit (`K`) buffers:
+
+                                                               *jiejie_object_C*
+C                       In a revision blob buffer, open its commit view. In a
+                        commit view buffer, open the status log.
+
+                                                               *jiejie_object_~*
+[count]~                Open the [count]-th parent revision of the current
+                        file or commit.
+
+                                                               *jiejie_object_-*
+-                       Open the status log (or operation log for `oprev`).
+
+                                                            *jiejie_object_<CR>*
+<CR>                    In a commit view buffer, open the file under the
+                        cursor at this revision (jumping to the hunk line if
+                        inside a diff hunk).
+
+                                              *jiejie_object_[m* *jiejie_object_]m*
+[m / ]m                 In a commit view buffer, jump to previous / next file.
+
+                                              *jiejie_object_[c* *jiejie_object_]c*
+[c / ]c                 In a commit view buffer, jump to previous / next hunk.
+
 SPECIFYING OBJECTS                               *jiejie-object* *jiejie-revision*
 
 Jiejie objects are either work space files or Jujutsu revisions as defined in
