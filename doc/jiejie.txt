@@ -185,6 +185,19 @@ COMMANDS                                                       *jiejie-commands*
                           change on top of it (with <bang>, edit it directly).
                         Also available as `:J pr ...`.
 
+                                                             *:Jsign* *:Jsign!*
+:Jsign[!] [rev...]      Cryptographically sign the given revision(s) (`jj sign
+                        -r <rev>`). Defaults to the change under the cursor
+                        when invoked from a status log buffer, or `@`
+                        otherwise. With <bang>, ignore immutability settings.
+
+                                                         *:Junsign* *:Junsign!*
+:Junsign[!] [rev...]    Drop cryptographic signatures from the given
+                        revision(s) (`jj unsign -r <rev>`). Defaults to the
+                        change under the cursor when invoked from a status log
+                        buffer, or `@` otherwise. With <bang>, ignore
+                        immutability settings.
+
                                                                       *:Jupdate*
 :Jupdate                Update the stale workspace in the current file's
                         directory.

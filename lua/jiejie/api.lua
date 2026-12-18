@@ -832,6 +832,77 @@ function M.change_metaedit(ctx, changes, opts)
   })
 end
 
+--- Cryptographically sign change(s) (`jj sign`)
+--- @param ctx Context context
+--- @param changes Change|Change[] Change or list of changes
+--- @param opts? {force?: boolean, key?: string, on_exit?: fun(), on_notify?: fun(msg: string, level: integer)} Options
+--- - force Ignore immutability settings
+--- - key Optional signing key (`--key`)
+function M.change_sign(ctx, changes, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(changes, "Change not provided: changes")
+  local lopts = opts or {}
+  local change_list = changes.id and { changes } or changes
+  local args = {}
+  local short_ids = {}
+  for _, ch in ipairs(change_list) do
+    if notify_immutable(ch, lopts) then
+      return
+    end
+    table.insert(args, "-r")
+    table.insert(args, M.get_change_id(ch))
+    table.insert(short_ids, M.get_change_id(ch, true))
+  end
+  if lopts.key and lopts.key ~= "" then
+    table.insert(args, "--key")
+    table.insert(args, lopts.key)
+  end
+  M.cli(ctx, "sign", {
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
+    on_notify = lopts.on_notify,
+    on_exit = function()
+      require("jiejie.log_dirty_check").reload_affected(ctx.root)
+      emit_notify(lopts, "Signed change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
+      if lopts.on_exit then
+        lopts.on_exit()
+      end
+    end,
+  })
+end
+
+--- Drop cryptographic signatures from change(s) (`jj unsign`)
+--- @param ctx Context context
+--- @param changes Change|Change[] Change or list of changes
+--- @param opts? {force?: boolean, on_exit?: fun(), on_notify?: fun(msg: string, level: integer)} Options
+--- - force Ignore immutability settings
+function M.change_unsign(ctx, changes, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(changes, "Change not provided: changes")
+  local lopts = opts or {}
+  local change_list = changes.id and { changes } or changes
+  local args = {}
+  local short_ids = {}
+  for _, ch in ipairs(change_list) do
+    if notify_immutable(ch, lopts) then
+      return
+    end
+    table.insert(args, "-r")
+    table.insert(args, M.get_change_id(ch))
+    table.insert(short_ids, M.get_change_id(ch, true))
+  end
+  M.cli(ctx, "unsign", {
+    args = jujutsu.ignore_immutable(args, { force = lopts.force }),
+    on_notify = lopts.on_notify,
+    on_exit = function()
+      require("jiejie.log_dirty_check").reload_affected(ctx.root)
+      emit_notify(lopts, "Unsigned change(s) " .. table.concat(short_ids, ", "), vim.log.levels.INFO)
+      if lopts.on_exit then
+        lopts.on_exit()
+      end
+    end,
+  })
+end
+
 --- Absorb changes into ancestor commits
 --- @param ctx Context context
 --- @param src_change Change Source change

@@ -389,6 +389,43 @@ function M.Jpr(args)
   commands.pr(ctx, "pr", args.fargs, { force = args.bang })
 end
 
+--- Resolve target change(s) for :Jsign / :Junsign from fargs, cursor in log buffer, or "@"
+--- @param fargs string[]
+--- @return Change[]
+local function resolve_sign_changes(fargs)
+  if fargs and #fargs > 0 then
+    return vim.tbl_map(function(rev)
+      return api.construct_dummy_change(rev)
+    end, fargs)
+  end
+  if vim.bo.filetype == "jiejie" then
+    local buf = vim.api.nvim_get_current_buf()
+    local lnum = vim.api.nvim_win_get_cursor(0)[1]
+    while lnum > 0 do
+      local ch = parsers.parse_change(vim.fn.getbufoneline(buf, lnum), lnum)
+      if ch then
+        return { ch }
+      end
+      lnum = lnum - 1
+    end
+  end
+  return { api.construct_dummy_change("@") }
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jsign(args)
+  local ctx = get_current_context()
+  local changes = resolve_sign_changes(args.fargs)
+  api.change_sign(ctx, changes, { force = args.bang, on_notify = vim.notify })
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Junsign(args)
+  local ctx = get_current_context()
+  local changes = resolve_sign_changes(args.fargs)
+  api.change_unsign(ctx, changes, { force = args.bang, on_notify = vim.notify })
+end
+
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
 function M.Jupdate(args)
   local file = nil
@@ -442,6 +479,8 @@ function M.setup()
   vim.api.nvim_create_user_command("Jblame", M.Jblame, { desc = "Show file annotations (jj file annotate) in a scrollbound split", nargs = "?" })
   vim.api.nvim_create_user_command("Jbrowse", M.Jbrowse, { desc = "Open current file or revision in browser (! to copy URL)", nargs = "?", range = true, bang = true })
   vim.api.nvim_create_user_command("Jpr", M.Jpr, { desc = "Open a new PR in browser or checkout a PR by ID", nargs = "*", bang = true })
+  vim.api.nvim_create_user_command("Jsign", M.Jsign, { desc = "Cryptographically sign revision(s) (defaults to @ or change under cursor)", nargs = "*", bang = true })
+  vim.api.nvim_create_user_command("Junsign", M.Junsign, { desc = "Drop cryptographic signature from revision(s) (defaults to @ or change under cursor)", nargs = "*", bang = true })
   vim.api.nvim_create_user_command("Jupdate", M.Jupdate, { desc = "Update a stale workspace", count = 0 })
   local id = vim.api.nvim_create_augroup("Jiejie", {})
   require("jiejie.log").setup(id)

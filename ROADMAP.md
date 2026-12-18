@@ -15,7 +15,7 @@
 
 ### Commands & Features
 
-- [ ] Commands: `sign`, `unsign`, and sign-off commit
+- [ ] Commands: sign-off commit
 - [ ] Commands: `Jj toggle` to toggle the visibility of the log status window
 - [ ] Commands: `resolve`
 - [ ] Commands: `prev` and `next` (`<p`, `>n`; `>>` and `<<` already provide
@@ -82,7 +82,8 @@
 - [x] Commands: `describe`, `edit`, `squash`, `commit`, `new`, `abandon`,
       `restore`, `revert`, `rebase`, `duplicate`, `bookmark`, `tag`, `advance`,
       `absorb`, `metaedit`, `fix`, `evolog`, `oplog`, `diff`, `Jedit`, `Jblame`
-      / `gb`, `:JcLog` / `:JlLog`, `:Jbrowse`, `:Jpr` / `:Jpr checkout`
+      / `gb`, `:JcLog` / `:JlLog`, `:Jbrowse`, `:Jpr` / `:Jpr checkout`,
+      `:Jsign` / `:Junsign`
 - [x] Commands: convenience diff-mode `diffget`/`diffput` mappings
       (`d1o`..`d4o`, `d1p`..`d4p`)
 - [x] Commands: new with multiple ancestors (`ci`, `ca`), merge (`cm`), `cN`,

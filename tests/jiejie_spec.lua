@@ -2220,4 +2220,62 @@ describe("jiejie bug fixes", function()
     eq(nil, parsers.parse_change(base .. "∿", 1).signature)
     eq(nil, parsers.parse_change(base, 1).signature)
   end)
+
+  it("Jsign and Junsign sign/unsign revisions and respect bang / immutability", function()
+    local commands = require("jiejie.commands")
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+    local context = require("jiejie.context")
+
+    local orig_api_cli = api.cli
+    local orig_get_root = jujutsu.get_root
+    local orig_get_context = context.get_context
+    local calls = {}
+
+    jujutsu.get_root = function()
+      return "/tmp/repo"
+    end
+    context.get_context = function(root)
+      return { root = root or "/tmp/repo" }
+    end
+    api.cli = function(_, cmd, opts)
+      table.insert(calls, { cmd = cmd, args = opts.args })
+      return {}
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+
+    commands.Jsign({ fargs = {}, bang = false })
+    eq("sign", calls[1].cmd)
+    eq({ "-r", "@" }, calls[1].args)
+
+    commands.Jsign({ fargs = { "rev1", "rev2" }, bang = true })
+    eq("sign", calls[2].cmd)
+    eq({ "-r", "rev1", "-r", "rev2", "--ignore-immutable" }, calls[2].args)
+
+    commands.Junsign({ fargs = {}, bang = false })
+    eq("unsign", calls[3].cmd)
+    eq({ "-r", "@" }, calls[3].args)
+
+    commands.Junsign({ fargs = { "rev1" }, bang = true })
+    eq("unsign", calls[4].cmd)
+    eq({ "-r", "rev1", "--ignore-immutable" }, calls[4].args)
+
+    -- Immutable change without force is aborted and notifies
+    local notified = {}
+    api.change_sign({ root = "/tmp/repo" }, { id = "abc", id_short = "ab", immutable = true, current_working_copy = false }, {
+      force = false,
+      on_notify = function(msg)
+        table.insert(notified, msg)
+      end,
+    })
+    eq(4, #calls)
+    eq(1, #notified)
+
+    api.cli = orig_api_cli
+    jujutsu.get_root = orig_get_root
+    context.get_context = orig_get_context
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
 end)

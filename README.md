@@ -168,6 +168,8 @@ vim.g.jiejie_config = {
 | `:Jblame [rev]`            | Show `jj file annotate` in a scrollbound left split (also `:J blame` / `:J annotate`)                                      |
 | `:[range]Jbrowse[!] [obj]` | Open file, object, or commit in browser (`!` copies URL; supports GitHub, GitLab, Gitea, Forgejo, Azure DevOps, SourceHut) |
 | `:Jpr[!] [subcmd] [...]`   | Open new PR in browser (`!` copies URL) or checkout existing PR by ID (`:Jpr checkout <id> [remote]`, `!` uses `jj edit`)  |
+| `:Jsign[!] [rev...]`       | Cryptographically sign revision(s) (`!` adds `--ignore-immutable`; defaults to `@` or change under cursor in log)          |
+| `:Junsign[!] [rev...]`     | Drop cryptographic signature from revision(s) (`!` adds `--ignore-immutable`; defaults to `@` or change under cursor)      |
 | `:Jupdate`                 | Update stale workspace                                                                                                     |
 
 ## Keybindings
