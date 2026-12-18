@@ -69,8 +69,9 @@ Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
 | `excluded_revset` | `string`              | `""`    | [Revset](https://docs.jj-vcs.dev/latest/revsets/) excluded from log views and bookmark/tag pickers      |
 | `default_view`    | `integer`             | `1`     | Index of the default log view                                                                           |
 | `dynamic_views`   | `LogView[]`           | `{}`    | Custom views (`{ revset = "...", description = "...", paths = { ... } }`)                               |
-| `log_revisions`   | `integer`             | `10`    | Number of revisions shown by default in the log                                                         |
-| `browse`          | `BrowseConfiguration` | `{}`    | Custom forge hostnames (`hubs`), default `remote`, `pr_remote`, and `pr_branch` for `:Jbrowse` / `:Jpr` |
+| `log_revisions`   | `integer`               | `10`    | Number of revisions shown by default in the log                                                         |
+| `browse`          | `BrowseConfiguration`   | `{}`    | Custom forge hostnames (`hubs`), default `remote`, `pr_remote`, and `pr_branch` for `:Jbrowse` / `:Jpr` |
+| `mappings`        | `MappingsConfiguration` | `{}`    | Remap or disable (`false`) keybindings per buffer (`log`, `oplog`, `evolog`, `annotate`) or globally    |
 
 <details>
 <summary>Example configuration (lazy.nvim &amp; vim.pack)</summary>
@@ -97,6 +98,18 @@ Configure via `opts` in `lazy.nvim`, `require("jiejie").setup(opts)`, or
       },
     },
     log_revisions = 10,
+    mappings = {
+      -- Global override across log/oplog/evolog/annotate buffers
+      ["q"] = "Q",
+      -- Per-buffer overrides (`string`, `string[]`, or `false` to disable)
+      log = {
+        ["<C-a>"] = { "<C-a>", "+" },
+        ["!!"] = false,
+      },
+      oplog = {},
+      evolog = {},
+      annotate = {},
+    },
   },
 }
 ```
@@ -121,6 +134,18 @@ vim.g.jiejie_config = {
     },
   },
   log_revisions = 10,
+  mappings = {
+    -- Global override across log/oplog/evolog/annotate buffers
+    ["q"] = "Q",
+    -- Per-buffer overrides (`string`, `string[]`, or `false` to disable)
+    log = {
+      ["<C-a>"] = { "<C-a>", "+" },
+      ["!!"] = false,
+    },
+    oplog = {},
+    evolog = {},
+    annotate = {},
+  },
 }
 ```
 

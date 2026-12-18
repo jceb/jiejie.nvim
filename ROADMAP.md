@@ -84,6 +84,7 @@
       <https://github.com/NicolasGB/jj.nvim#browse-current-file-on-remote>
 - [x] Navigation: unify navigation across log types: oplog, evolog and status
       log
+- [x] Configuration: make mappings configurable
 
 ## Priority 1
 
@@ -143,7 +144,6 @@
 - [ ] Commands: :Jgrep for loading the commit history into the quickfix list
 - [ ] Commands: :Jcd / Jlcd change directory relative to the repository :cd /
       :lcd
-- [ ] Configuration: make mappings configurable
 
 ## Code Review & Improvements
 

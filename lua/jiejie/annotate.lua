@@ -1,5 +1,6 @@
 local api = require("jiejie.api")
 local buffer = require("jiejie.buffer")
+local config = require("jiejie.config")
 local jujutsu = require("jiejie.jujutsu")
 local parsers = require("jiejie.parsers")
 
@@ -236,9 +237,12 @@ local function setup_mappings(ctx, blame_buf, blame_win, src_win, file_path, rev
 
   local used_keys = { n = {}, x = {} }
   for _, m in ipairs(maps) do
-    used_keys.n[m.key] = true
-    if #m.key > 1 and not vim.startswith(m.key, "<") then
-      used_keys.n[m.key:sub(1, 1)] = true
+    local effective = config.resolve_mapping_keys("annotate", m.key)
+    for _, key in ipairs(effective) do
+      used_keys.n[key] = true
+      if #key > 1 and not vim.startswith(key, "<") then
+        used_keys.n[key:sub(1, 1)] = true
+      end
     end
   end
   for _, mode in ipairs({ "n", "x" }) do
@@ -250,9 +254,12 @@ local function setup_mappings(ctx, blame_buf, blame_win, src_win, file_path, rev
   end
 
   for _, m in ipairs(maps) do
-    local plug = "<Plug>(jiejie-annotate-" .. m.key .. ")"
-    vim.keymap.set("n", m.key, plug, { desc = m.desc, nowait = true, buffer = blame_buf })
-    vim.keymap.set("n", plug, m.fn, { desc = m.desc, buffer = blame_buf })
+    local effective, plugs = config.resolve_mapping_keys("annotate", m.key)
+    for i, key in ipairs(effective) do
+      local plug = "<Plug>(jiejie-annotate-" .. plugs[i] .. ")"
+      vim.keymap.set("n", key, plug, { desc = m.desc, nowait = true, buffer = blame_buf })
+      vim.keymap.set("n", plug, m.fn, { desc = m.desc, buffer = blame_buf })
+    end
   end
 end
 

@@ -1836,4 +1836,45 @@ describe("jiejie bug fixes", function()
     jujutsu.cli = orig_cli
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it("config.resolve_mapping_keys supports remapping, multiple keys, disabling, and per-buffer precedence", function()
+    local config = require("jiejie.config")
+    local orig_mappings = vim.deepcopy(config.get().mappings)
+
+    config.update({
+      mappings = {
+        ["q"] = "Q",
+        ["R"] = false,
+        log = {
+          ["q"] = { "q", "Q" },
+          ["<C-a>"] = "+",
+        },
+        oplog = {
+          ["R"] = "r",
+        },
+      },
+    })
+
+    local eff, plugs = config.resolve_mapping_keys("log", "q")
+    eq({ "q", "Q" }, eff)
+    eq({ "q", "q" }, plugs)
+
+    eff, plugs = config.resolve_mapping_keys("log", "<C-a>")
+    eq({ "+" }, eff)
+    eq({ "<C-a>" }, plugs)
+
+    eff, plugs = config.resolve_mapping_keys("log", "R")
+    eq({}, eff)
+    eq({}, plugs)
+
+    eff, plugs = config.resolve_mapping_keys("oplog", "q")
+    eq({ "Q" }, eff)
+    eq({ "q" }, plugs)
+
+    eff, plugs = config.resolve_mapping_keys("oplog", "R")
+    eq({ "r" }, eff)
+    eq({ "R" }, plugs)
+
+    config.update({ mappings = orig_mappings })
+  end)
 end)
