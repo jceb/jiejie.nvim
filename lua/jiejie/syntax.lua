@@ -127,9 +127,9 @@ M.HEADER_LINKS = {
 }
 
 M.FILE_LINKS = {
-  jiejieFileModified = "Type",
-  jiejieFileDeleted = "Type",
-  jiejieFileAdded = "Type",
+  jiejieFileModified = "Changed",
+  jiejieFileDeleted = "Removed",
+  jiejieFileAdded = "Added",
   jiejieFileRenamed = "Type",
   jiejieFileCopied = "Type",
 }
