@@ -2214,9 +2214,9 @@ describe("jiejie bug fixes", function()
     local parsers = require("jiejie.parsers")
     local base = "│ ○  tw\t†(empty) ‡signed commit⌠⌡∫∬∭∮∴twqqkoqtxpxvypunpwqvyyrxnyxyzqtw∵test@localhost∶∷commitid123∼∾1"
 
-    eq("good", parsers.parse_change(base .. "∿ [✓]", 1).signature)
-    eq("unknown", parsers.parse_change(base .. "∿ [?]", 1).signature)
-    eq("invalid", parsers.parse_change(base .. "∿ [✗]", 1).signature)
+    eq("good", parsers.parse_change(base .. "∿ 🔑", 1).signature)
+    eq("unknown", parsers.parse_change(base .. "∿ ⚠️", 1).signature)
+    eq("invalid", parsers.parse_change(base .. "∿ 🚫", 1).signature)
     eq(nil, parsers.parse_change(base .. "∿", 1).signature)
     eq(nil, parsers.parse_change(base, 1).signature)
   end)

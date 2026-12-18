@@ -117,9 +117,9 @@ syn.match("jiejieWorkingCopy", [[\( current working copy\)\?]], {
   nextgroup = "jiejieParentsSeparator",
 })
 syn.match("jiejieParents", "[0-9]\\+", { contained = true, conceal = true, nextgroup = "jiejieSignatureSeparator" })
-syn.match("jiejieSignatureGood", " \\[✓\\]", { contained = true })
-syn.match("jiejieSignatureUnknown", " \\[?\\]", { contained = true })
-syn.match("jiejieSignatureInvalid", " \\[✗\\]", { contained = true })
+syn.match("jiejieSignatureGood", " 🔑", { contained = true })
+syn.match("jiejieSignatureUnknown", " ⚠️\\?", { contained = true })
+syn.match("jiejieSignatureInvalid", " 🚫", { contained = true })
 
 syn.links(syn.HEADER_LINKS)
 syn.links(syn.FILE_LINKS)
