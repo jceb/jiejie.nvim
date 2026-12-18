@@ -8,6 +8,9 @@ local HAS_BUSY_OPT = vim.fn.exists("+busy") == 1
 --- @type table<string, string>
 local BUSY_LOCK = {}
 local BUSY_INDICATOR = {}
+--- Cached workspace contexts (key: root path)
+--- @type table<string, Context>
+local CONTEXTS = {}
 
 local function set_buf_busy(buf, busy)
   if not HAS_BUSY_OPT then
@@ -156,23 +159,23 @@ function M.get_context(root)
   if not root_local then
     return
   end
-  if root_local and vim.g.jiejie_contexts[root_local] then
-    return vim.g.jiejie_contexts[root_local]
+  if CONTEXTS[root_local] then
+    return CONTEXTS[root_local]
   end
-  vim.g.jiejie_contexts = vim.tbl_extend("force", vim.g.jiejie_contexts, { [root_local] = {
+  CONTEXTS[root_local] = {
     root = root_local,
     buf = nil,
     curpos = nil,
-  } })
-  return vim.g.jiejie_contexts[root_local]
+  }
+  return CONTEXTS[root_local]
 end
 
 --- Get an existing repository context, or create a empty one one
 --- @param ctx Context Context do update
 --- @return Context
 function M.set_context(ctx)
-  vim.g.jiejie_contexts = vim.tbl_extend("force", vim.g.jiejie_contexts, { [ctx.root] = ctx })
-  return vim.g.jiejie_contexts[ctx.root]
+  CONTEXTS[ctx.root] = ctx
+  return CONTEXTS[ctx.root]
 end
 
 --- Remove a workspace context
@@ -182,10 +185,8 @@ function M.remove_context(root)
     return
   end
   local normalized = root:gsub("/$", "")
-  local contexts = vim.g.jiejie_contexts or {}
-  contexts[root] = nil
-  contexts[normalized] = nil
-  vim.g.jiejie_contexts = contexts
+  CONTEXTS[root] = nil
+  CONTEXTS[normalized] = nil
   BUSY_LOCK[root] = nil
   BUSY_LOCK[normalized] = nil
   BUSY_INDICATOR[root] = nil
@@ -212,7 +213,7 @@ end
 
 --- Configure context
 function M.setup()
-  vim.g.jiejie_contexts = {}
+  CONTEXTS = {}
   BUSY_LOCK = {}
   BUSY_INDICATOR = {}
 end

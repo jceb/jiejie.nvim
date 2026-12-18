@@ -54,9 +54,33 @@ M.load = function(ctx, callback)
     "(" .. current_log_view.revset .. " | @)" .. (excluded_revset ~= "" and (" ~ (" .. excluded_revset .. ")") or ""),
   }
   args = vim.list_extend(args, current_log_view.paths or {})
-  return jujutsu.cli(ctx, cmd, {
-    args = args,
-    on_exit = vim.schedule_wrap(function(out)
+  local function cli_async(subcmd, subargs)
+    return vim.async.run(function()
+      return vim.async.await(function(cb)
+        local handle = jujutsu.cli(ctx, subcmd, {
+          args = subargs,
+          on_exit = function(out)
+            cb(out)
+          end,
+        })
+        if not handle then
+          cb(nil)
+        end
+      end)
+    end)
+  end
+  return vim.async.run(function()
+    local log_task = cli_async(cmd, args)
+    local op_task = cli_async("operation", { "log", "-n", "1", "--no-graph", "-T", 'id.short(4) ++ " " ++ user ++ " " ++ description' })
+    local out = vim.async.await(log_task)
+    local res = vim.async.await(op_task)
+    vim.schedule(function()
+      if not out then
+        if callback then
+          callback(nil)
+        end
+        return
+      end
       if out.code ~= 0 then
         error("Error getting log:\n" .. out.stderr)
       end
@@ -70,10 +94,6 @@ M.load = function(ctx, callback)
       if header_log_view_dynamic ~= "" then
         table.insert(headers, buffer.create_header("Dynamic View", dynamic_view_key .. header_log_view_dynamic))
       end
-      local cmd_op = "operation"
-      local res = jujutsu.cli(ctx, cmd_op, {
-        args = { "log", "-n", "1", "--no-graph", "-T", 'id.short(4) ++ " " ++ user ++ " " ++ description' },
-      })
       if res and res.code == 0 then
         headers = vim.list_extend(headers, { buffer.create_header("Last operation", "so " .. vim.trim(res.stdout)) })
       end
@@ -81,8 +101,8 @@ M.load = function(ctx, callback)
       if callback then
         callback(ctx)
       end
-    end),
-  })
+    end)
+  end)
 end
 
 --- Load/reload object contents

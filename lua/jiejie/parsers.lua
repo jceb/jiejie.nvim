@@ -1,5 +1,3 @@
-local jujutsu = require("jiejie.jujutsu")
-
 --- Parser functions
 local M = {}
 
@@ -202,8 +200,11 @@ function M.parse_url(url)
   if #match == 0 then
     return nil
   end
-  local root = jujutsu.get_root(match[3])
-  local repo_stats = root and vim.uv.fs_stat(root)
+  local root = vim.fs.abspath(match[3]):gsub("/$", "")
+  if root == "" then
+    root = "/"
+  end
+  local repo_stats = vim.uv.fs_stat(root)
   if not repo_stats or repo_stats.type ~= "directory" then
     error("Error: path does not point to a directory: " .. root)
   end

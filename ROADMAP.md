@@ -178,10 +178,10 @@
 
 ### Performance & Async
 
-- [ ] `lua/jiejie/parsers.lua`: Avoid spawning a synchronous `jj workspace root` subprocess on every `M.parse_url` call
-- [ ] `lua/jiejie/log.lua`: Fetch the last operation asynchronously in `M.load` instead of running a synchronous `jj operation log` inside `on_exit`
-- [ ] `lua/jiejie/browse.lua`: Batch or parallelize sequential synchronous `jj` CLI calls in `open`, `open_pr`, and `checkout_pr`
-- [ ] `lua/jiejie/context.lua`: Store contexts in a module-local Lua table instead of copying `vim.g.jiejie_contexts` via `vim.tbl_extend` on every `get_context`/`set_context`
+- [x] `lua/jiejie/parsers.lua`: Avoid spawning a synchronous `jj workspace root` subprocess on every `M.parse_url` call
+- [x] `lua/jiejie/log.lua`: Fetch the last operation asynchronously in `M.load` instead of running a synchronous `jj operation log` inside `on_exit`
+- [x] `lua/jiejie/browse.lua`: Batch or parallelize sequential synchronous `jj` CLI calls in `open`, `open_pr`, and `checkout_pr`
+- [x] `lua/jiejie/context.lua`: Store contexts in a module-local Lua table instead of copying `vim.g.jiejie_contexts` via `vim.tbl_extend` on every `get_context`/`set_context`
 
 ### Architecture, Refactoring & Error Handling
 

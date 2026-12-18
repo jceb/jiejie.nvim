@@ -324,16 +324,37 @@ function M.get_pr_ref(hub, pr_id)
   error("Unsupported hub type for PR checkout: " .. tostring(hub))
 end
 
---- List all git remotes in the repository
---- @param ctx Context
---- @return { name: string, url: string }[]
-function M.list_remotes(ctx)
-  local out = jujutsu.cli(ctx, "git", {
-    args = { "remote", "list" },
-    error_on_failure = true,
-  })
+local function cli_async(ctx, cmd, opts)
+  return vim.async.run(function()
+    return vim.async.await(function(cb)
+      local done = false
+      local function finish(val)
+        if not done then
+          done = true
+          cb(val)
+        end
+      end
+      local lopts = vim.tbl_extend("force", opts or {}, {
+        on_exit = function(out)
+          finish(out)
+        end,
+      })
+      local res = jujutsu.cli(ctx, cmd, lopts)
+      if type(res) == "table" and res.code ~= nil then
+        finish(res)
+      elseif not res then
+        finish(nil)
+      end
+    end)
+  end)
+end
+
+local function parse_remotes(out)
+  if not out or out.code ~= 0 then
+    error("Failed to list git remotes: " .. (out and out.stderr or ""))
+  end
   local remotes = {}
-  for _, line in ipairs(vim.split(out and out.stdout or "", "\n", { trimempty = true })) do
+  for _, line in ipairs(vim.split(out.stdout or "", "\n", { trimempty = true })) do
     local name, url = line:match("^(%S+)%s+(%S+)$")
     if name and url then
       table.insert(remotes, { name = name, url = url })
@@ -343,13 +364,7 @@ function M.list_remotes(ctx)
   return remotes
 end
 
---- Select the best git remote for the repository
---- @param ctx Context
---- @param preferred_name? string
---- @return { name: string, url: string }
-function M.get_remote(ctx, preferred_name)
-  local remotes = M.list_remotes(ctx)
-
+local function select_remote(remotes, preferred_name)
   local target_name = preferred_name or (config.get().browse and config.get().browse.remote)
   if target_name and target_name ~= "" then
     for _, r in ipairs(remotes) do
@@ -360,7 +375,8 @@ function M.get_remote(ctx, preferred_name)
     error("Remote not found: " .. target_name)
   end
 
-  table.sort(remotes, function(a, b)
+  local sorted = vim.list_extend({}, remotes)
+  table.sort(sorted, function(a, b)
     if a.name == "origin" then
       return true
     elseif b.name == "origin" then
@@ -368,7 +384,26 @@ function M.get_remote(ctx, preferred_name)
     end
     return a.name < b.name
   end)
-  return remotes[1]
+  return sorted[1]
+end
+
+--- List all git remotes in the repository
+--- @param ctx Context
+--- @return { name: string, url: string }[]
+function M.list_remotes(ctx)
+  local out = jujutsu.cli(ctx, "git", {
+    args = { "remote", "list" },
+    error_on_failure = true,
+  })
+  return parse_remotes(out)
+end
+
+--- Select the best git remote for the repository
+--- @param ctx Context
+--- @param preferred_name? string
+--- @return { name: string, url: string }
+function M.get_remote(ctx, preferred_name)
+  return select_remote(M.list_remotes(ctx), preferred_name)
 end
 
 --- Resolve a jj revision to a branch/bookmark or commit ID
@@ -586,9 +621,94 @@ end
 function M.open(ctx, opts)
   local lopts = opts or {}
   local target = resolve_target(ctx, lopts)
-  local remote = M.get_remote(ctx, lopts.remote)
   local has_path = target.path ~= nil and target.path ~= "" and target.path ~= "."
-  local resolved = M.resolve_ref(ctx, remote.name, target.revision, has_path)
+  local revision = target.revision
+
+  local remote, resolved = vim.async.run(function()
+    local remotes_task = cli_async(ctx, "git", {
+      args = { "remote", "list" },
+      error_on_failure = true,
+    })
+
+    local is_wc = not revision or revision == "" or revision == "@"
+    local is_full_sha = not is_wc and revision:match("^[0-9a-f]+$") and #revision == 40
+    local ref_task
+    if is_wc then
+      ref_task = cli_async(ctx, "log", {
+        args = {
+          "--no-graph",
+          "-r",
+          "heads(::@ & bookmarks())",
+          "-T",
+          'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.remote() ++ "\\t" ++ b.name()).join("\\n") ++ "\\n"',
+        },
+        error_on_failure = false,
+      })
+    elseif not is_full_sha then
+      ref_task = cli_async(ctx, "log", {
+        args = {
+          "--no-graph",
+          "-r",
+          revision,
+          "-T",
+          'commit_id ++ "\\t" ++ remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.name()).join(",") ++ "\\n"',
+        },
+        error_on_failure = true,
+      })
+    end
+
+    local remotes = parse_remotes(vim.async.await(remotes_task))
+    local sel_remote = select_remote(remotes, lopts.remote)
+
+    local res
+    if is_wc then
+      local out = vim.async.await(ref_task)
+      local fallback_bm
+      if out and out.code == 0 and out.stdout then
+        for _, line in ipairs(vim.split(out.stdout, "\n", { trimempty = true })) do
+          local r, bm = line:match("^([^\t]+)\t(.+)$")
+          if r == sel_remote.name then
+            res = { ref = bm, ref_type = "branch", commit_view = false }
+            break
+          elseif bm and not fallback_bm then
+            fallback_bm = bm
+          end
+        end
+      end
+      if not res and fallback_bm then
+        res = { ref = fallback_bm, ref_type = "branch", commit_view = false }
+      end
+      if not res then
+        local cid_out = vim.async.await(cli_async(ctx, "log", {
+          args = { "--no-graph", "-r", "@", "-T", "commit_id" },
+          error_on_failure = true,
+        }))
+        local commit_id = vim.trim(cid_out and cid_out.stdout or "")
+        assert(commit_id ~= "", "Unable to determine commit ID for @")
+        res = { ref = commit_id, ref_type = "commit", commit_view = false }
+      end
+    elseif is_full_sha then
+      res = { ref = revision, ref_type = "commit", commit_view = not has_path }
+    else
+      local out = vim.async.await(ref_task)
+      local first_line = vim.split(out and out.stdout or "", "\n", { trimempty = true })[1] or ""
+      local commit_id, bms = first_line:match("^([^\t]+)\t?(.*)$")
+      assert(commit_id and commit_id ~= "", "Unable to resolve revision: " .. revision)
+      if bms and bms ~= "" then
+        for _, bm in ipairs(vim.split(bms, ",", { plain = true, trimempty = true })) do
+          if bm == revision then
+            res = { ref = bm, ref_type = "branch", commit_view = false }
+            break
+          end
+        end
+      end
+      if not res then
+        res = { ref = commit_id, ref_type = "commit", commit_view = not has_path }
+      end
+    end
+
+    return sel_remote, res
+  end):wait()
 
   local url = M.build_url({
     remote_url = remote.url,
@@ -626,71 +746,6 @@ local function find_remote(remotes, name)
   return nil
 end
 
---- Resolve the remote bookmark name (and its remote) for a revision
---- @param ctx Context
---- @param preferred_remote string
---- @param revision? string
---- @return { bookmark: string, remote?: string }
-local function resolve_pr_bookmark(ctx, preferred_remote, revision)
-  local revset = (not revision or revision == "" or revision == "@") and "heads(::@ & bookmarks())" or revision
-  local out = jujutsu.cli(ctx, "log", {
-    args = {
-      "--no-graph",
-      "-r",
-      revset,
-      "-T",
-      'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.remote() ++ "\\t" ++ b.name()).join("\\n") ++ "\\n"',
-    },
-    error_on_failure = false,
-  })
-  local fallback
-  if out and out.code == 0 and out.stdout then
-    for _, line in ipairs(vim.split(out.stdout, "\n", { trimempty = true })) do
-      local r, bm = line:match("^([^\t]+)\t(.+)$")
-      if r and bm then
-        if revision and revision ~= "" and revision ~= "@" and bm == revision then
-          return { bookmark = bm, remote = r }
-        elseif r == preferred_remote then
-          return { bookmark = bm, remote = r }
-        elseif not fallback then
-          fallback = { bookmark = bm, remote = r }
-        end
-      end
-    end
-  end
-  if fallback then
-    return fallback
-  end
-  error("No pushed remote bookmark found for revision: " .. (revision or "@") .. ". Push a bookmark first.")
-end
-
---- Detect the default target branch from trunk() or fall back to "main"
---- @param ctx Context
---- @return string
-local function resolve_target_branch(ctx)
-  local configured = config.get().browse and config.get().browse.pr_branch
-  if configured and configured ~= "" then
-    return configured
-  end
-  local out = jujutsu.cli(ctx, "log", {
-    args = {
-      "--no-graph",
-      "-r",
-      "trunk()",
-      "-T",
-      'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.name()).join("\\n") ++ "\\n"',
-    },
-    error_on_failure = false,
-  })
-  if out and out.code == 0 and out.stdout then
-    local first = vim.split(out.stdout, "\n", { trimempty = true })[1]
-    if first and first ~= "" then
-      return first
-    end
-  end
-  return "main"
-end
-
 --- Open or copy the forge URL to create a new Pull Request / Merge Request
 --- @param ctx Context
 --- @param opts? { revision?: string, remote?: string, upstream_remote?: string, target_branch?: string, copy?: boolean }
@@ -703,23 +758,95 @@ function M.open_pr(ctx, opts)
     revision = target.revision
   end
 
-  local remotes = M.list_remotes(ctx)
-  local source_remote = M.get_remote(ctx, lopts.remote)
-  local bm_info = resolve_pr_bookmark(ctx, source_remote.name, revision)
-  if not lopts.remote and bm_info.remote then
-    source_remote = find_remote(remotes, bm_info.remote) or source_remote
-  end
+  local configured_branch = (lopts.target_branch and lopts.target_branch ~= "") and lopts.target_branch
+    or (config.get().browse and config.get().browse.pr_branch)
 
-  local pr_remote_name = lopts.upstream_remote or (config.get().browse and config.get().browse.pr_remote)
-  local upstream_remote
-  if pr_remote_name and pr_remote_name ~= "" then
-    upstream_remote = find_remote(remotes, pr_remote_name)
-    assert(upstream_remote, "Upstream remote not found: " .. pr_remote_name)
-  else
-    upstream_remote = find_remote(remotes, "upstream") or source_remote
-  end
+  local source_remote, upstream_remote, bm_info, target_branch = vim.async.run(function()
+    local remotes_task = cli_async(ctx, "git", {
+      args = { "remote", "list" },
+      error_on_failure = true,
+    })
 
-  local target_branch = (lopts.target_branch and lopts.target_branch ~= "") and lopts.target_branch or resolve_target_branch(ctx)
+    local revset = (not revision or revision == "" or revision == "@") and "heads(::@ & bookmarks())" or revision
+    local bm_task = cli_async(ctx, "log", {
+      args = {
+        "--no-graph",
+        "-r",
+        revset,
+        "-T",
+        'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.remote() ++ "\\t" ++ b.name()).join("\\n") ++ "\\n"',
+      },
+      error_on_failure = false,
+    })
+
+    local branch_task
+    if not configured_branch or configured_branch == "" then
+      branch_task = cli_async(ctx, "log", {
+        args = {
+          "--no-graph",
+          "-r",
+          "trunk()",
+          "-T",
+          'remote_bookmarks.filter(|b| b.remote() != "git").map(|b| b.name()).join("\\n") ++ "\\n"',
+        },
+        error_on_failure = false,
+      })
+    end
+
+    local remotes = parse_remotes(vim.async.await(remotes_task))
+    local src_remote = select_remote(remotes, lopts.remote)
+
+    local bm_out = vim.async.await(bm_task)
+    local resolved_bm
+    local fallback
+    if bm_out and bm_out.code == 0 and bm_out.stdout then
+      for _, line in ipairs(vim.split(bm_out.stdout, "\n", { trimempty = true })) do
+        local r, bm = line:match("^([^\t]+)\t(.+)$")
+        if r and bm then
+          if revision and revision ~= "" and revision ~= "@" and bm == revision then
+            resolved_bm = { bookmark = bm, remote = r }
+            break
+          elseif r == src_remote.name then
+            resolved_bm = { bookmark = bm, remote = r }
+            break
+          elseif not fallback then
+            fallback = { bookmark = bm, remote = r }
+          end
+        end
+      end
+    end
+    resolved_bm = resolved_bm or fallback
+    if not resolved_bm then
+      error("No pushed remote bookmark found for revision: " .. (revision or "@") .. ". Push a bookmark first.")
+    end
+
+    if not lopts.remote and resolved_bm.remote then
+      src_remote = find_remote(remotes, resolved_bm.remote) or src_remote
+    end
+
+    local pr_remote_name = lopts.upstream_remote or (config.get().browse and config.get().browse.pr_remote)
+    local up_remote
+    if pr_remote_name and pr_remote_name ~= "" then
+      up_remote = find_remote(remotes, pr_remote_name)
+      assert(up_remote, "Upstream remote not found: " .. pr_remote_name)
+    else
+      up_remote = find_remote(remotes, "upstream") or src_remote
+    end
+
+    local branch = configured_branch
+    if not branch or branch == "" then
+      local branch_out = vim.async.await(branch_task)
+      if branch_out and branch_out.code == 0 and branch_out.stdout then
+        local first = vim.split(branch_out.stdout, "\n", { trimempty = true })[1]
+        if first and first ~= "" then
+          branch = first
+        end
+      end
+      branch = branch or "main"
+    end
+
+    return src_remote, up_remote, resolved_bm, branch
+  end):wait()
 
   local url = M.build_pr_url({
     remote_url = source_remote.url,
@@ -749,59 +876,106 @@ function M.checkout_pr(ctx, pr_id, opts)
   local id = tostring(pr_id):gsub("^#", "")
   assert(id:match("^%d+$"), "Invalid PR ID: " .. tostring(pr_id))
 
-  local remotes = M.list_remotes(ctx)
-  local remote
-  local preferred = lopts.remote or (config.get().browse and config.get().browse.pr_remote)
-  if preferred and preferred ~= "" then
-    remote = find_remote(remotes, preferred)
-    assert(remote, "Remote not found: " .. preferred)
-  else
-    remote = find_remote(remotes, "upstream") or M.get_remote(ctx)
-  end
-
-  local parsed = M.parse_remote_url(remote.url)
-  local hub = M.detect_hub(parsed.host, lopts.hubs)
-  local pr_ref = M.get_pr_ref(hub, id)
-  local local_branch = "pr/" .. id
-
-  local git_dir_out = jujutsu.cli(ctx, "git", { args = { "root" }, error_on_failure = false })
-  local git_dir = git_dir_out and git_dir_out.code == 0 and vim.trim(git_dir_out.stdout or "") or nil
-  local git_args = {}
-  if git_dir and git_dir ~= "" then
-    vim.list_extend(git_args, { "--git-dir", git_dir })
-  end
-  vim.list_extend(git_args, { "fetch", remote.name, "+" .. pr_ref .. ":refs/heads/" .. local_branch })
-
   local api = require("jiejie.api")
-  system.exec(ctx, "git", {
-    args = git_args,
-    set_busy_lock = true,
-    on_exit = vim.schedule_wrap(function(fetch_out)
-      if not fetch_out or fetch_out.code ~= 0 then
-        vim.notify("Failed to fetch PR #" .. id .. " from " .. remote.name .. ": " .. (fetch_out and fetch_out.stderr or ""), vim.log.levels.ERROR)
-        return
+  vim.async.run(function()
+    local remotes_task = cli_async(ctx, "git", {
+      args = { "remote", "list" },
+      error_on_failure = true,
+    })
+    local git_root_task = cli_async(ctx, "git", {
+      args = { "root" },
+      error_on_failure = false,
+    })
+
+    local remotes = parse_remotes(vim.async.await(remotes_task))
+    local remote
+    local preferred = lopts.remote or (config.get().browse and config.get().browse.pr_remote)
+    if preferred and preferred ~= "" then
+      remote = find_remote(remotes, preferred)
+      assert(remote, "Remote not found: " .. preferred)
+    else
+      remote = find_remote(remotes, "upstream") or select_remote(remotes)
+    end
+
+    local parsed = M.parse_remote_url(remote.url)
+    local hub = M.detect_hub(parsed.host, lopts.hubs)
+    local pr_ref = M.get_pr_ref(hub, id)
+    local local_branch = "pr/" .. id
+
+    local git_dir_out = vim.async.await(git_root_task)
+    local git_dir = git_dir_out and git_dir_out.code == 0 and vim.trim(git_dir_out.stdout or "") or nil
+    local git_args = {}
+    if git_dir and git_dir ~= "" then
+      vim.list_extend(git_args, { "--git-dir", git_dir })
+    end
+    vim.list_extend(git_args, { "fetch", remote.name, "+" .. pr_ref .. ":refs/heads/" .. local_branch })
+
+    local fetch_out = vim.async.await(function(cb)
+      local done = false
+      local function finish(val)
+        if not done then
+          done = true
+          cb(val)
+        end
       end
-      jujutsu.cli(ctx, "git", {
-        args = { "import" },
-        on_exit = vim.schedule_wrap(function(import_out)
-          if not import_out or import_out.code ~= 0 then
-            vim.notify("Failed to import git refs for PR #" .. id .. ": " .. (import_out and import_out.stderr or ""), vim.log.levels.ERROR)
-            return
-          end
-          local action = lopts.edit and "edit" or "new"
-          api.cli(ctx, action, {
-            args = { local_branch },
-            on_exit = vim.schedule_wrap(function()
-              vim.notify("Checked out PR #" .. id .. " (" .. local_branch .. ")", vim.log.levels.INFO)
-              if lopts.on_exit then
-                lopts.on_exit()
-              end
-            end),
-          })
-        end),
+      local res = system.exec(ctx, "git", {
+        args = git_args,
+        set_busy_lock = true,
+        on_exit = function(out)
+          finish(out)
+        end,
       })
-    end),
-  })
+      if type(res) == "table" and res.code ~= nil then
+        finish(res)
+      elseif not res then
+        finish(nil)
+      end
+    end)
+
+    if not fetch_out or fetch_out.code ~= 0 then
+      vim.schedule(function()
+        vim.notify("Failed to fetch PR #" .. id .. " from " .. remote.name .. ": " .. (fetch_out and fetch_out.stderr or ""), vim.log.levels.ERROR)
+      end)
+      return
+    end
+
+    local import_out = vim.async.await(cli_async(ctx, "git", { args = { "import" } }))
+    if not import_out or import_out.code ~= 0 then
+      vim.schedule(function()
+        vim.notify("Failed to import git refs for PR #" .. id .. ": " .. (import_out and import_out.stderr or ""), vim.log.levels.ERROR)
+      end)
+      return
+    end
+
+    local action = lopts.edit and "edit" or "new"
+    vim.async.await(function(cb)
+      local done = false
+      local function finish(val)
+        if not done then
+          done = true
+          cb(val)
+        end
+      end
+      local res = api.cli(ctx, action, {
+        args = { local_branch },
+        on_exit = function(out)
+          finish(out)
+        end,
+      })
+      if type(res) == "table" and res.code ~= nil then
+        finish(res)
+      elseif not res then
+        finish(nil)
+      end
+    end)
+
+    vim.schedule(function()
+      vim.notify("Checked out PR #" .. id .. " (" .. local_branch .. ")", vim.log.levels.INFO)
+      if lopts.on_exit then
+        lopts.on_exit()
+      end
+    end)
+  end)
 end
 
 return M
