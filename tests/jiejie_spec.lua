@@ -2563,7 +2563,20 @@ describe("jiejie bug fixes", function()
     end
 
     local listed = nil
+    local last_resolve_args = nil
+    jujutsu.cli = function(_, cmd, opts)
+      if cmd == "resolve" then
+        last_resolve_args = opts.args
+        vim.schedule(function()
+          opts.on_exit({ code = 0, stdout = "conflict.txt    2-sided conflict\nother.txt    2-sided conflict\n", stderr = "" })
+        end)
+        return {}
+      end
+      return { code = 0, stdout = "", stderr = "" }
+    end
+
     conflicts.list_conflicts({ root = root }, {
+      file = "conflict.txt",
       jump = false,
       on_done = function(entries)
         listed = entries
@@ -2572,6 +2585,7 @@ describe("jiejie bug fixes", function()
     vim.wait(100, function()
       return listed ~= nil
     end)
+    eq({ "--list", "conflict.txt" }, last_resolve_args)
     eq(1, #listed)
     local qf = vim.fn.getqflist()
     eq(2, #qf)
@@ -2579,9 +2593,31 @@ describe("jiejie bug fixes", function()
     eq("[1/2] 2-sided conflict", qf[1].text)
     eq(5, qf[2].lnum)
     eq("[2/2] 2-sided conflict", qf[2].text)
-    vim.cmd("cclose")
+    -- With jump = false (:Jconflicts! / !dR), quickfix window should not be opened
+    eq(0, vim.fn.getqflist({ winid = 0 }).winid)
 
-    -- 4. 3-way merge view opens ours | merge | theirs in diff mode and focuses center on conflict
+    -- Verify :Jconflicts! via commands.Jconflicts also only prepopulates quickfix without opening it
+    local commands = require("jiejie.commands")
+    local context = require("jiejie.context")
+    local orig_get_root = jujutsu.get_root
+    local orig_get_context = context.get_context
+    jujutsu.get_root = function()
+      return root
+    end
+    context.get_context = function()
+      return { root = root }
+    end
+    vim.fn.setqflist({}, "r", { items = {} })
+    commands.Jconflicts({ fargs = {}, bang = true, name = "Jconflicts" })
+    vim.wait(100, function()
+      return #vim.fn.getqflist() > 0
+    end)
+    eq(3, #vim.fn.getqflist())
+    eq(0, vim.fn.getqflist({ winid = 0 }).winid)
+    jujutsu.get_root = orig_get_root
+    context.get_context = orig_get_context
+
+    -- 4. 3-way merge view opens ours | merge | theirs in a non-log window (keeping log window intact)
     local orig_adj = api.get_adjacent_changes
     local orig_obj_edit = api.object_edit
     api.get_adjacent_changes = function()
@@ -2608,17 +2644,44 @@ describe("jiejie bug fixes", function()
       end
     end
 
+    vim.cmd("tabnew")
+    local log_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(log_win, buf)
+    vim.bo[buf].filetype = "jiejie"
+    vim.cmd("rightbelow split")
+    local normal_buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_win_set_buf(0, normal_buf)
+    vim.api.nvim_set_current_win(log_win)
+
     conflicts.resolve({ root = root, buf = buf }, "conflict.txt", {
       change = { id = "@", id_short = "@", current_working_copy = true },
     })
-    local tab_wins = vim.api.nvim_tabpage_list_wins(0)
-    eq(3, #tab_wins)
-    -- Center window should be focused and on line 2 (first conflict marker)
-    eq(tab_wins[2], vim.api.nvim_get_current_win())
-    eq(2, vim.api.nvim_win_get_cursor(tab_wins[2])[1])
-    for _, w in ipairs(tab_wins) do
-      eq(true, vim.wo[w].diff)
+    -- Log window must still show the log buffer and not be in diff mode
+    eq(buf, vim.api.nvim_win_get_buf(log_win))
+    eq(false, vim.wo[log_win].diff)
+    local diff_wins = {}
+    for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.wo[w].diff then
+        table.insert(diff_wins, w)
+      end
     end
+    eq(3, #diff_wins)
+    -- Center merge window should be focused and on line 2 (first conflict marker)
+    eq(diff_wins[2], vim.api.nvim_get_current_win())
+    eq(2, vim.api.nvim_win_get_cursor(diff_wins[2])[1])
+
+    -- dq should be mapped on the merge window and close the other diff panes, keeping the focused merge window
+    local has_dq = false
+    for _, m in ipairs(vim.api.nvim_buf_get_keymap(vim.api.nvim_get_current_buf(), "n")) do
+      if m.lhs == "dq" then
+        has_dq = true
+        m.callback()
+        break
+      end
+    end
+    eq(true, has_dq)
+    eq(2, #vim.api.nvim_tabpage_list_wins(0)) -- log_win + center merge window
+    eq(false, vim.wo[vim.api.nvim_get_current_win()].diff)
 
     vim.cmd("diffoff!")
     vim.cmd("tabclose!")
@@ -2626,6 +2689,43 @@ describe("jiejie bug fixes", function()
     api.get_adjacent_changes = orig_adj
     api.object_edit = orig_obj_edit
     vim.api.nvim_buf_delete(buf, { force = true })
+    if vim.api.nvim_buf_is_valid(normal_buf) then
+      vim.api.nvim_buf_delete(normal_buf, { force = true })
+    end
     vim.fn.delete(root, "rf")
+  end)
+
+  it("api.focus_non_log_win skips other jiejie log windows when two logs are open", function()
+    local api = require("jiejie.api")
+    vim.cmd("tabnew")
+    local log1_buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[log1_buf].filetype = "jiejie"
+    local log1_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(log1_win, log1_buf)
+
+    vim.cmd("vsplit")
+    local log2_buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[log2_buf].filetype = "jiejie_oplog"
+    local log2_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(log2_win, log2_buf)
+
+    -- Navigating from log1 -> log2 and calling focus_non_log_win must NOT pick log1_win
+    vim.api.nvim_set_current_win(log1_win)
+    vim.api.nvim_set_current_win(log2_win)
+    local target_win = api.focus_non_log_win()
+    assert.is_true(target_win ~= log1_win and target_win ~= log2_win)
+
+    -- If a normal window exists, focus_non_log_win picks it even when previous window is log1_win
+    vim.api.nvim_set_current_win(log1_win)
+    vim.api.nvim_set_current_win(log2_win)
+    local reused = api.focus_non_log_win()
+    eq(target_win, reused)
+
+    vim.cmd("tabclose!")
+    for _, b in ipairs({ log1_buf, log2_buf }) do
+      if vim.api.nvim_buf_is_valid(b) then
+        vim.api.nvim_buf_delete(b, { force = true })
+      end
+    end
   end)
 end)

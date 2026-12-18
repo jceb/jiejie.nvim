@@ -1523,12 +1523,18 @@ M.nmaps = {
   },
   {
     key = "dR",
-    fn = helpers.search_change(function(args)
-      require("jiejie.conflicts").list_conflicts(args.ctx, {
-        revision = args.src_change and api.get_change_id(args.src_change) or nil,
-      })
-      return true
-    end, { err_continue = true }),
+    fn = helpers.search_file(
+      helpers.search_change(function(args)
+        require("jiejie.conflicts").list_conflicts(args.ctx, {
+          revision = args.src_change and api.get_change_id(args.src_change) or nil,
+          file = args.file and args.file.filename or nil,
+          jump = not args.force,
+        })
+        return true
+      end, { err_continue = true }),
+      { err_continue = true }
+    ),
+    with_force = true,
     desc = "List conflicts in quickfix",
   },
 

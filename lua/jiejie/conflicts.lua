@@ -131,13 +131,16 @@ end
 
 --- Populate quickfix (or location list) with conflicted files from `jj resolve --list`
 --- @param ctx Context
---- @param opts? {revision?: string, jump?: boolean, location_list?: boolean, on_done?: fun(entries: table[])}
+--- @param opts? {revision?: string, file?: string, jump?: boolean, location_list?: boolean, on_done?: fun(entries: table[])}
 function M.list_conflicts(ctx, opts)
   assert(ctx, "Context not provided: ctx")
   local lopts = opts or {}
   local args = { "--list" }
   if lopts.revision and lopts.revision ~= "" then
     vim.list_extend(args, { "-r", lopts.revision })
+  end
+  if lopts.file and lopts.file ~= "" then
+    table.insert(args, lopts.file)
   end
   jujutsu.cli(ctx, "resolve", {
     args = args,
@@ -160,6 +163,11 @@ function M.list_conflicts(ctx, opts)
         return
       end
       local entries = M.parse_resolve_list(out.stdout)
+      if lopts.file and lopts.file ~= "" then
+        entries = vim.tbl_filter(function(e)
+          return e.path == lopts.file
+        end, entries)
+      end
       if #entries == 0 then
         vim.notify("No conflicts found", vim.log.levels.INFO)
         if lopts.on_done then
@@ -183,15 +191,21 @@ function M.list_conflicts(ctx, opts)
       end
       if lopts.location_list then
         vim.fn.setloclist(0, {}, "r", { title = "Jiejie Conflicts", items = qf_items })
-        vim.cmd.lopen()
         if lopts.jump ~= false then
+          api.focus_non_log_win()
+          vim.cmd.lopen()
           vim.cmd.lfirst()
+        else
+          vim.notify("Loaded " .. #qf_items .. " conflict(s) into location list", vim.log.levels.INFO)
         end
       else
         vim.fn.setqflist({}, "r", { title = "Jiejie Conflicts", items = qf_items })
-        vim.cmd.copen()
         if lopts.jump ~= false then
+          api.focus_non_log_win()
+          vim.cmd.copen()
           vim.cmd.cfirst()
+        else
+          vim.notify("Loaded " .. #qf_items .. " conflict(s) into quickfix list", vim.log.levels.INFO)
         end
       end
       if lopts.on_done then
@@ -229,11 +243,12 @@ function M.resolve(ctx, file_path, opts)
     return
   end
 
-  if not lopts.in_current_tab then
-    vim.cmd.tabnew()
-  else
-    vim.cmd.diffoff({ bang = true })
-    log_diff.diff_close(ctx)
+  vim.cmd.diffoff({ bang = true })
+  log_diff.diff_close(ctx)
+
+  local cur_ft = vim.bo[vim.api.nvim_get_current_buf()].filetype
+  if cur_ft == "jiejie" or cur_ft == "jiejie_oplog" or cur_ft == "jiejie_evolog" or cur_ft == "jiejie_annotate" or cur_ft == "qf" then
+    api.focus_non_log_win()
   end
 
   local enable_diff = function(winid, label)
@@ -243,7 +258,7 @@ function M.resolve(ctx, file_path, opts)
     local winnr = vim.api.nvim_win_get_number(winid)
     vim.cmd.windo({ range = { winnr }, args = { "diffthis" } })
     local buf = vim.api.nvim_win_get_buf(winid)
-    log_diff.setup_diff_mappings(buf)
+    log_diff.setup_diff_mappings(buf, ctx)
     log_diff.diff_mark(ctx, { winid = winid })
     if label then
       vim.wo[winid].winbar = label

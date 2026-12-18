@@ -1146,6 +1146,53 @@ function M.change_revert(ctx, changes, opts)
   return true
 end
 
+local NON_TARGET_FILETYPES = {
+  jiejie = true,
+  jiejie_oplog = true,
+  jiejie_evolog = true,
+  jiejie_annotate = true,
+  qf = true,
+}
+
+local function is_target_edit_win(winid)
+  if not winid or not vim.api.nvim_win_is_valid(winid) then
+    return false
+  end
+  if vim.wo[winid].previewwindow then
+    return false
+  end
+  local cfg = vim.api.nvim_win_get_config(winid)
+  if cfg and cfg.relative and cfg.relative ~= "" then
+    return false
+  end
+  local buf = vim.api.nvim_win_get_buf(winid)
+  if NON_TARGET_FILETYPES[vim.bo[buf].filetype] then
+    return false
+  end
+  return true
+end
+
+--- Focus the next best non-log, non-preview window in the current tabpage,
+--- or create a new split window if none exists.
+--- @return number winid Focused target window ID
+function M.focus_non_log_win()
+  local origin_win = vim.api.nvim_get_current_win()
+  vim.cmd.wincmd("p")
+  local prev_win = vim.api.nvim_get_current_win()
+  if prev_win ~= origin_win and is_target_edit_win(prev_win) then
+    return prev_win
+  end
+  for _, candidate in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if candidate ~= origin_win and is_target_edit_win(candidate) then
+      vim.api.nvim_tabpage_set_win(0, candidate)
+      return candidate
+    end
+  end
+  vim.api.nvim_tabpage_set_win(0, origin_win)
+  vim.cmd.new()
+  return vim.api.nvim_get_current_win()
+end
+
 --- Edit file or jiejie object
 --- @param ctx Context context
 --- @param file? string File name
@@ -1167,32 +1214,10 @@ function M.object_edit(ctx, file, change, opts)
     workspace = ctx.workspace or "default",
     is_oprev = lopts.is_oprev,
   })
-  local winid = vim.api.nvim_get_current_win()
   local bufid = vim.api.nvim_get_current_buf()
   local winid_new
   if lopts.previous_win and bufid == ctx.buf then
-    -- try to navigate to the last accessed window. If it is the preview window, try to find the first other window. If
-    -- it it does'nt exist, cause a new window to be created
-    vim.cmd.wincmd("p")
-    winid_new = vim.api.nvim_get_current_win()
-    if vim.wo[winid_new].previewwindow then
-      local winids = vim.api.nvim_tabpage_list_wins(0)
-      local found
-      for _, _winid in ipairs(winids) do
-        if _winid ~= winid_new and _winid ~= winid then
-          vim.api.nvim_tabpage_set_win(0, _winid)
-          winid_new = _winid
-          found = true
-          break
-        end
-      end
-      if not found then
-        winid_new = winid
-      end
-    end
-    if winid_new == winid then
-      vim.cmd.new()
-    end
+    winid_new = M.focus_non_log_win()
   end
   -- It would be great if +cmd could be passed to the edit command to make vim position the cursor. However, it seems
   -- like this isn't implemented by vim.cmd
@@ -1431,7 +1456,7 @@ function M.diff_split(ctx, files, opts)
     end
     local winnr = vim.api.nvim_win_get_number(winid)
     vim.cmd.windo({ range = { winnr }, args = { "diffthis" } })
-    log_diff.setup_diff_mappings(vim.api.nvim_win_get_buf(winid))
+    log_diff.setup_diff_mappings(vim.api.nvim_win_get_buf(winid), ctx)
     log_diff.diff_mark(ctx, { winid = winid })
   end
   if not lopts.open_first_file then

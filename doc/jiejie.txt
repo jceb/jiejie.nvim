@@ -201,7 +201,8 @@ COMMANDS                                                       *jiejie-commands*
                                                    *:Jconflicts* *:Jlconflicts*
 :Jconflicts[!] [rev]    List conflicted files for [rev] (defaults to `@`) into
 :Jlconflicts[!] [rev]   the quickfix list (or location list for `:Jlconflicts`).
-                        With <bang>, do not jump to the first conflict.
+                        With <bang>, only populate the quickfix/location list
+                        without opening it or jumping to the first conflict.
 
                                                       *:Jresolve* *:Jresolve!*
 :Jresolve[!] [file]     Open a 3-way merge view (`ours | working copy | theirs`)
@@ -331,9 +332,11 @@ dq                      Close all but the currently focused diff buffer, and
                         under the cursor. With <bang>, run `jj resolve` in a
                         terminal split.
 
-                                                                     *jiejie_dR*
-dR                      List conflicted files for the change under the cursor
-                        into the quickfix list (`:Jconflicts`).
+                                                        *jiejie_dR* *jiejie_!dR*
+[!]dR                   List conflicts for the file (or entire change) under
+                        the cursor into the quickfix list (`:Jconflicts`).
+                        With <bang>, populate the quickfix list without
+                        jumping to the first conflict.
 
                                                                       *jiejie-c*
 Commit maps ~

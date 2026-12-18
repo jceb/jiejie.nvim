@@ -77,9 +77,10 @@ function M.diff_transfer(action, index, range)
   return true
 end
 
---- Register convenience diffget/diffput mappings (`d1o`..`d4o`, `d1p`..`d4p`) on a buffer
+--- Register convenience diffget/diffput mappings (`d1o`..`d4o`, `d1p`..`d4p`) and `dq` on a buffer
 --- @param buf number Buffer ID
-function M.setup_diff_mappings(buf)
+--- @param ctx? Context Optional context for `dq`
+function M.setup_diff_mappings(buf, ctx)
   if not buf or not vim.api.nvim_buf_is_valid(buf) then
     return
   end
@@ -104,9 +105,12 @@ function M.setup_diff_mappings(buf)
       end, { buffer = buf, nowait = true, desc = spec.desc })
     end
   end
+  vim.keymap.set("n", "dq", function()
+    M.diff_close(ctx or {})
+  end, { buffer = buf, nowait = true, desc = "Close diff" })
 end
 
---- Remove convenience diffget/diffput mappings from a buffer
+--- Remove convenience diffget/diffput mappings and `dq` from a buffer
 --- @param buf number Buffer ID
 function M.cleanup_diff_mappings(buf)
   if not buf or not vim.api.nvim_buf_is_valid(buf) then
@@ -117,33 +121,60 @@ function M.cleanup_diff_mappings(buf)
       pcall(vim.keymap.del, { "n", "x" }, "d" .. idx .. suffix, { buffer = buf })
     end
   end
+  pcall(vim.keymap.del, "n", "dq", { buffer = buf })
 end
 
 --- Closes open windows and buffers associated with a diff
---- @param ctx Context context
+--- @param ctx? Context context
 --- @param opts? {tabid?: number} Options
 --- - tabid: Closes windows on this tab, if not provided, the current tab is used
 function M.diff_close(ctx, opts)
-  assert(ctx, "Context not provided: ctx")
   local lopts = opts or {}
   local buffer_helpers = require("jiejie.log_buffer_helpers")
-  if not buffer_helpers.is_valid(ctx.buf) then
-    return
+  local cur_win = vim.api.nvim_get_current_win()
+  if not ctx or not buffer_helpers.is_valid(ctx.buf) then
+    local diff_wins = {}
+    local cur_is_diff = false
+    for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.wo[winid].diff then
+        table.insert(diff_wins, winid)
+        if winid == cur_win then
+          cur_is_diff = true
+        end
+      end
+    end
+    local keep_win = cur_is_diff and cur_win or diff_wins[1]
+    for _, winid in ipairs(diff_wins) do
+      M.cleanup_diff_mappings(vim.api.nvim_win_get_buf(winid))
+      if winid ~= keep_win then
+        vim.api.nvim_win_close(winid, false)
+      end
+    end
+    if keep_win and vim.api.nvim_win_is_valid(keep_win) then
+      local winnr = vim.api.nvim_win_get_number(keep_win)
+      vim.cmd.windo({ range = { winnr }, args = { "diffoff" } })
+    end
+    return ctx
   end
   local tabid = "id_" .. tostring(lopts.tabid or vim.api.nvim_get_current_tabpage())
   --- @type table<string, DiffWindow[]>
   local windows = vim.b[ctx.buf].jiejie_diff_windows or {}
+  local tab_wins = windows[tabid] or {}
+  local keep_win = nil
+  for _, win in ipairs(tab_wins) do
+    if win.winid == cur_win then
+      keep_win = cur_win
+      break
+    end
+  end
+  keep_win = keep_win or (tab_wins[1] and tab_wins[1].winid)
   for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    for idx, win in ipairs(windows[tabid] or {}) do
-      if idx > 1 then
-        if win.winid == winid then
-          M.cleanup_diff_mappings(vim.api.nvim_win_get_buf(winid))
+    for _, win in ipairs(tab_wins) do
+      if win.winid == winid then
+        M.cleanup_diff_mappings(vim.api.nvim_win_get_buf(winid))
+        if winid ~= keep_win then
           vim.api.nvim_win_close(win.winid, false)
-        end
-      else
-        if win.winid == winid then
-          -- disable diff in the first window
-          M.cleanup_diff_mappings(vim.api.nvim_win_get_buf(winid))
+        else
           local winnr = vim.api.nvim_win_get_number(winid)
           vim.cmd.windo({ range = { winnr }, args = { "diffoff" } })
         end
