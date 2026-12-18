@@ -48,6 +48,7 @@ local NOT_BUSY_SUBCMDS = {
   { "operation", "diff" },
   { "operation", "log" },
   { "operation", "show" },
+  { "resolve", "--list" },
   { "root" },
   { "status" },
   { "tag", "list" },

@@ -2501,4 +2501,131 @@ describe("jiejie bug fixes", function()
 
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
+
+  it("conflicts parses resolve --list, navigates conflict markers with [x/]x, and opens 3-way merge view", function()
+    local conflicts = require("jiejie.conflicts")
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+
+    -- 1. parse_resolve_list
+    eq({
+      { path = "lua/a.lua", description = "2-sided conflict" },
+      { path = "src/b.lua", description = "2-sided conflict including 1 deletion" },
+    }, conflicts.parse_resolve_list("lua/a.lua    2-sided conflict\nsrc/b.lua    2-sided conflict including 1 deletion\n"))
+
+    -- 2. find_conflict_lines & jump_conflict ([x / ]x)
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "normal line",
+      "<<<<<<< Conflict 1 of 2",
+      "%%%%%%% Changes from base",
+      "+ours",
+      "+++++++ Contents of side #2",
+      "theirs",
+      ">>>>>>> Conflict 1 of 2 ends",
+      "middle",
+      "<<<<<<< Conflict 2 of 2",
+      "+++++++ side",
+      ">>>>>>> Conflict 2 of 2 ends",
+    })
+    eq({ 2, 9 }, conflicts.find_conflict_lines(buf))
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    eq(2, conflicts.jump_conflict(1))
+    eq(2, vim.api.nvim_win_get_cursor(0)[1])
+    eq(9, conflicts.jump_conflict(1))
+    eq(9, vim.api.nvim_win_get_cursor(0)[1])
+    eq(nil, conflicts.jump_conflict(1))
+    eq(2, conflicts.jump_conflict(-1))
+    eq(2, vim.api.nvim_win_get_cursor(0)[1])
+
+    -- 3. list_conflicts populates quickfix with all conflict marker lines in each file
+    local root = vim.fn.tempname()
+    vim.fn.mkdir(root, "p")
+    vim.fn.writefile({
+      "ok",
+      "<<<<<<< Conflict 1 of 2",
+      ">>>>>>> end 1",
+      "middle",
+      "<<<<<<< Conflict 2 of 2",
+      ">>>>>>> end 2",
+    }, root .. "/conflict.txt")
+
+    local orig_cli = jujutsu.cli
+    jujutsu.cli = function(_, cmd, opts)
+      if cmd == "resolve" then
+        vim.schedule(function()
+          opts.on_exit({ code = 0, stdout = "conflict.txt    2-sided conflict\n", stderr = "" })
+        end)
+        return {}
+      end
+      return { code = 0, stdout = "", stderr = "" }
+    end
+
+    local listed = nil
+    conflicts.list_conflicts({ root = root }, {
+      jump = false,
+      on_done = function(entries)
+        listed = entries
+      end,
+    })
+    vim.wait(100, function()
+      return listed ~= nil
+    end)
+    eq(1, #listed)
+    local qf = vim.fn.getqflist()
+    eq(2, #qf)
+    eq(2, qf[1].lnum)
+    eq("[1/2] 2-sided conflict", qf[1].text)
+    eq(5, qf[2].lnum)
+    eq("[2/2] 2-sided conflict", qf[2].text)
+    vim.cmd("cclose")
+
+    -- 4. 3-way merge view opens ours | merge | theirs in diff mode and focuses center on conflict
+    local orig_adj = api.get_adjacent_changes
+    local orig_obj_edit = api.object_edit
+    api.get_adjacent_changes = function()
+      return {
+        { id = "oursid", id_short = "ou" },
+        { id = "theirsid", id_short = "th" },
+      }
+    end
+    api.object_edit = function(ctx, file_path, change, opts)
+      local b = vim.api.nvim_create_buf(false, true)
+      if change.id == "@" then
+        vim.api.nvim_buf_set_lines(b, 0, -1, false, { "header", "<<<<<<< Conflict 1 of 1", ">>>>>>> end" })
+      else
+        vim.api.nvim_buf_set_lines(b, 0, -1, false, { "header", change.id })
+      end
+      if opts.edit_cmd == vim.cmd.e then
+        vim.api.nvim_win_set_buf(0, b)
+      else
+        vim.cmd("rightbelow vsplit")
+        vim.api.nvim_win_set_buf(0, b)
+      end
+      if opts.callback then
+        opts.callback(vim.api.nvim_get_current_win())
+      end
+    end
+
+    conflicts.resolve({ root = root, buf = buf }, "conflict.txt", {
+      change = { id = "@", id_short = "@", current_working_copy = true },
+    })
+    local tab_wins = vim.api.nvim_tabpage_list_wins(0)
+    eq(3, #tab_wins)
+    -- Center window should be focused and on line 2 (first conflict marker)
+    eq(tab_wins[2], vim.api.nvim_get_current_win())
+    eq(2, vim.api.nvim_win_get_cursor(tab_wins[2])[1])
+    for _, w in ipairs(tab_wins) do
+      eq(true, vim.wo[w].diff)
+    end
+
+    vim.cmd("diffoff!")
+    vim.cmd("tabclose!")
+    jujutsu.cli = orig_cli
+    api.get_adjacent_changes = orig_adj
+    api.object_edit = orig_obj_edit
+    vim.api.nvim_buf_delete(buf, { force = true })
+    vim.fn.delete(root, "rf")
+  end)
 end)

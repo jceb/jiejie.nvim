@@ -198,6 +198,18 @@ COMMANDS                                                       *jiejie-commands*
                         buffer, or `@` otherwise. With <bang>, ignore
                         immutability settings.
 
+                                                   *:Jconflicts* *:Jlconflicts*
+:Jconflicts[!] [rev]    List conflicted files for [rev] (defaults to `@`) into
+:Jlconflicts[!] [rev]   the quickfix list (or location list for `:Jlconflicts`).
+                        With <bang>, do not jump to the first conflict.
+
+                                                      *:Jresolve* *:Jresolve!*
+:Jresolve[!] [file]     Open a 3-way merge view (`ours | working copy | theirs`)
+                        for [file] (defaults to the current file) in a new tab
+                        with |d1o|/|d3o| diffget mappings and `[x`/`]x`
+                        conflict-marker navigation. With <bang>, run `jj
+                        resolve` interactively in a terminal split.
+
                                                                       *:Jupdate*
 :Jupdate                Update the stale workspace in the current file's
                         directory.
@@ -313,6 +325,15 @@ dh                      and change `@`. See |jiejie_dd|.
                                                                      *jiejie_dq*
 dq                      Close all but the currently focused diff buffer, and
                         invoke |:diffoff|!.
+
+                                                        *jiejie_dr* *jiejie_!dr*
+[!]dr                   Open a 3-way merge view (`:Jresolve`) for the file
+                        under the cursor. With <bang>, run `jj resolve` in a
+                        terminal split.
+
+                                                                     *jiejie_dR*
+dR                      List conflicted files for the change under the cursor
+                        into the quickfix list (`:Jconflicts`).
 
                                                                       *jiejie-c*
 Commit maps ~

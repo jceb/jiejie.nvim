@@ -1509,6 +1509,28 @@ M.nmaps = {
     end,
     desc = "Close diff",
   },
+  {
+    key = "dr",
+    fn = helpers.search_file(helpers.search_change(function(args)
+      require("jiejie.conflicts").resolve(args.ctx, args.file.filename, {
+        change = args.src_change,
+        external = args.force,
+      })
+      return true
+    end)),
+    with_force = true,
+    desc = "Resolve conflict (3-way merge)",
+  },
+  {
+    key = "dR",
+    fn = helpers.search_change(function(args)
+      require("jiejie.conflicts").list_conflicts(args.ctx, {
+        revision = args.src_change and api.get_change_id(args.src_change) or nil,
+      })
+      return true
+    end, { err_continue = true }),
+    desc = "List conflicts in quickfix",
+  },
 
   -- Commit maps {{{1
   {

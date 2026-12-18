@@ -185,6 +185,8 @@ coalesce(try(signature.email().local(), ""), email_placeholder)
 | `:Jpr[!] [subcmd] [...]`   | Open new PR in browser (`!` copies URL) or checkout existing PR by ID (`:Jpr checkout <id> [remote]`, `!` uses `jj edit`)  |
 | `:Jsign[!] [rev...]`       | Cryptographically sign revision(s) (`!` adds `--ignore-immutable`; defaults to `@` or change under cursor in log)          |
 | `:Junsign[!] [rev...]`     | Drop cryptographic signature from revision(s) (`!` adds `--ignore-immutable`; defaults to `@` or change under cursor)      |
+| `:Jconflicts[!] [rev]`     | List conflicted files into quickfix (`:Jlconflicts` for location list; `!` does not jump)                                  |
+| `:Jresolve[!] [file]`      | Open 3-way merge view (`ours \| merge \| theirs`, with `d1o`/`d3o` & `[x`/`]x`; `!` runs `jj resolve` in terminal)        |
 | `:Jupdate`                 | Update stale workspace                                                                                                     |
 
 ## Keybindings
@@ -249,6 +251,8 @@ reference.
 | `dv` / `dV` | Vertical diff vs `@` / vs ancestors   |
 | `dh` / `dH` | Horizontal diff vs `@` / vs ancestors |
 | `dq`        | Close diff                            |
+| `[!]dr`     | Resolve conflict in 3-way merge view (`!`: terminal `jj resolve`) |
+| `dR`        | List conflicted files into quickfix   |
 | `d?`        | Diff help                             |
 
 ### Changes & Commits

@@ -3,6 +3,7 @@ local jujutsu = require("jiejie.jujutsu")
 local parsers = require("jiejie.parsers")
 local annotate = require("jiejie.annotate")
 local browse = require("jiejie.browse")
+local conflicts = require("jiejie.conflicts")
 local api = require("jiejie.api")
 local buffer = require("jiejie.buffer")
 local log_view = require("jiejie.log_view")
@@ -427,6 +428,30 @@ function M.Junsign(args)
 end
 
 --- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jconflicts(args)
+  local ctx = get_current_context()
+  local revision = #args.fargs > 0 and args.fargs[1] or nil
+  conflicts.list_conflicts(ctx, {
+    revision = revision,
+    jump = not args.bang,
+    location_list = args.name == "Jlconflicts",
+  })
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
+function M.Jresolve(args)
+  local file_arg = #args.fargs > 0 and args.fargs[1] or vim.fn.expand("%")
+  local file = getFile(file_arg)
+  local ctx = context.get_context(file.root)
+  assert(ctx, "Working directory does not belong to a Jujutsu repository. File: " .. file.filename)
+  local change = api.construct_dummy_change(file.change_id or "@")
+  conflicts.resolve(ctx, file.path, {
+    change = change,
+    external = args.bang,
+  })
+end
+
+--- @param args vim.api.keyset.create_user_command.command_args Command arguments
 function M.Jupdate(args)
   local file = nil
   if args.range == 1 and args.count == 0 then
@@ -481,6 +506,21 @@ function M.setup()
   vim.api.nvim_create_user_command("Jpr", M.Jpr, { desc = "Open a new PR in browser or checkout a PR by ID", nargs = "*", bang = true })
   vim.api.nvim_create_user_command("Jsign", M.Jsign, { desc = "Cryptographically sign revision(s) (defaults to @ or change under cursor)", nargs = "*", bang = true })
   vim.api.nvim_create_user_command("Junsign", M.Junsign, { desc = "Drop cryptographic signature from revision(s) (defaults to @ or change under cursor)", nargs = "*", bang = true })
+  vim.api.nvim_create_user_command(
+    "Jconflicts",
+    M.Jconflicts,
+    { desc = "List conflicted files into the quickfix list (! to not jump)", nargs = "?", bang = true }
+  )
+  vim.api.nvim_create_user_command(
+    "Jlconflicts",
+    M.Jconflicts,
+    { desc = "List conflicted files into the location list (! to not jump)", nargs = "?", bang = true }
+  )
+  vim.api.nvim_create_user_command(
+    "Jresolve",
+    M.Jresolve,
+    { desc = "Open 3-way merge view for a conflicted file (! to run jj resolve in terminal)", nargs = "?", bang = true, complete = "file" }
+  )
   vim.api.nvim_create_user_command("Jupdate", M.Jupdate, { desc = "Update a stale workspace", count = 0 })
   local id = vim.api.nvim_create_augroup("Jiejie", {})
   require("jiejie.log").setup(id)

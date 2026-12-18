@@ -16,7 +16,6 @@
 
 - [ ] Commands: sign-off commit
 - [ ] Commands: `Jj toggle` to toggle the visibility of the log status window
-- [ ] Commands: `resolve`
 - [ ] Commands: `prev` and `next` (`<p`, `>n`; `>>` and `<<` already provide
       similar functionality)
 - [ ] Commands: `sparse`
@@ -68,13 +67,18 @@
 
 ### From Jujutsu (`jj`)
 
-- [ ] **Conflict resolution workflow**: `:Jconflicts` to populate quickfix with
+- [x] **Conflict resolution workflow**: `:Jconflicts` to populate quickfix with
       conflicted files, `]x` / `[x` to jump between conflict markers, and a
-      built-in 3-way Neovim merge view (`jj resolve` integration)
+      built-in 3-way Neovim merge view (`jj resolve` integration),
+
+* `:Jconflicts` / `:Jlconflicts`, `:Jresolve` (3-way merge view with `d1o`/`d3o`
+  and `[x`/`]x` conflict navigation)
+
 - [ ] **Divergent change helper**: dedicated action on divergent changes (`??`)
       to interdiff the divergent commits side-by-side and abandon the unwanted
       copy
-- [ ] **Operation log inline diffs**: support `=` in `:J oplog` (`jj operation
+- [ ] **Operation log inline diffs**: support `=` in `:J oplog`
+      (`jj operation
       diff`) to expand operation changes inline
 - [ ] **`jj bisect` workflow**: start/mark `good`/`bad`/`skip`/`reset` directly
       from the log buffer
@@ -96,9 +100,9 @@
 - [ ] **Hunk-level actions in inline diffs**: visually select or place cursor on
       an inline diff hunk in the log buffer to squash, restore, or split just
       that hunk (without opening an interactive terminal)
-- [ ] **Statusline API**: expose `require("jiejie").statusline()` (current
-      short change ID, bookmark, conflict/empty/busy indicators) for `lualine`
-      and custom statuslines
+- [ ] **Statusline API**: expose `require("jiejie").statusline()` (current short
+      change ID, bookmark, conflict/empty/busy indicators) for `lualine` and
+      custom statuslines
 - [ ] **Smart `:J` / `:Jj` completion**: complete `jj` subcommands, bookmarks,
       tags, workspaces, and revset functions on the Neovim command line
 
@@ -133,8 +137,8 @@
       file/buffer changes, `!!` force-repeat, `<C-c>` to stop running background
       commands, cryptographic signature status (`🔑`/`⚠️`/`🚫`), customizable
       `format_short_signature(author)` with concealed real email
-- [x] Navigation: `(`, `)`, `{`, `}`, `[[`, `]]`, `[m`, `]m`, `[c`, `]c`
-      unified across status log, oplog, and evolog
+- [x] Navigation: `(`, `)`, `{`, `}`, `[[`, `]]`, `[m`, `]m`, `[c`, `]c` unified
+      across status log, oplog, and evolog
 - [x] Configuration: `default_view`, `dynamic_views`, `log_revisions`,
       `excluded_revset`, `browse`, `mappings` (per-buffer and global overrides,
       `<Plug>` bindings)
