@@ -235,15 +235,36 @@ function M.with_target_change(fn, opts)
       if not target or target == "" then
         fn(largs)
       else
-        -- TODO: verify existence of id before passing it on + generate a proper Change object
         local targets = vim.split(target, " ", { trimempty = true })
-        local _opts = { [lopts.args_key or "dst_change"] = { id = targets[1], id_short = targets[1] } }
-        if #targets > 1 then
-          local dst_changes = {}
-          for _, t in ipairs(targets) do
-            table.insert(dst_changes, { id = t, id_short = t })
+        local log_template = require("jiejie.log").template
+        local resolved_changes = {}
+        for _, t in ipairs(targets) do
+          local res = jujutsu.cli(largs.ctx, "log", {
+            args = { "--no-graph", "-T", log_template, "-r", t },
+            error_on_failure = false,
+          })
+          if not res or res.code ~= 0 then
+            if not lopts.err_continue then
+              if lopts.err_notify or lopts.err_notify == nil then
+                vim.notify("Target change not found: " .. t, vim.log.levels.ERROR)
+              end
+              return
+            end
+            table.insert(resolved_changes, { id = t, id_short = t })
+          else
+            local parsed
+            for _, line in ipairs(vim.split(res.stdout or "", "\n", { trimempty = true })) do
+              parsed = parsers.parse_change(line, 0)
+              if parsed then
+                break
+              end
+            end
+            table.insert(resolved_changes, parsed or { id = t, id_short = t })
           end
-          _opts["dst_changes"] = dst_changes
+        end
+        local _opts = { [lopts.args_key or "dst_change"] = resolved_changes[1] }
+        if #resolved_changes > 1 then
+          _opts["dst_changes"] = resolved_changes
         end
         fn(vim.tbl_extend("force", largs, _opts))
       end
@@ -448,6 +469,7 @@ end
 --- - search_downwards Search downwards, instead of upwards
 --- - linenr_from_file Line number the search should start from, if not provided, the cursor position is used
 --- - linenr_offset Offset that is added to line numer, e.g. 1 to start search in the next / previous line
+--- - parse_change Line parser function (defaults to `parsers.parse_change`)
 --- @return function
 function M.search_change(fn, opts)
   --- @param args? WithArgs Arguments
@@ -455,6 +477,7 @@ function M.search_change(fn, opts)
   return function(args)
     local largs = args or {}
     local lopts = opts or {}
+    local parse_line = lopts.parse_change or parsers.parse_change
     assert(largs.ctx, "Context not provided: ctx")
     local winid = vim.api.nvim_get_current_win()
     local bufid = vim.api.nvim_win_get_buf(winid)
@@ -468,14 +491,14 @@ function M.search_change(fn, opts)
     if lopts.search_downwards then
       ---@diagnostic disable-next-line: param-type-mismatch
       for idx, line in ipairs(vim.fn.getbufline(largs.ctx.buf, linenr, "$")) do
-        change = parsers.parse_change(line, linenr + idx - 1)
+        change = parse_line(line, linenr + idx - 1)
         if change then
           break
         end
       end
     else
       while linenr > 0 do
-        change = parsers.parse_change(vim.fn.getbufoneline(largs.ctx.buf, linenr), linenr)
+        change = parse_line(vim.fn.getbufoneline(largs.ctx.buf, linenr), linenr)
         if change then
           break
         end

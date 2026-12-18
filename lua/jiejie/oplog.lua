@@ -20,7 +20,11 @@ M.load = function(ctx, callback)
     args = args,
     on_exit = vim.schedule_wrap(function(res)
       if res.code ~= 0 then
-        error("Error getting oplog:\n" .. res.stderr)
+        vim.notify("Error getting oplog:\n" .. (res.stderr or ""), vim.log.levels.ERROR)
+        if callback then
+          callback(nil)
+        end
+        return
       end
       local data = vim.split(res.stdout, "\n")
       local headers = {

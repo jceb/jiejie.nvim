@@ -140,6 +140,10 @@ function M.update_buffer_settings(ctx)
           break
         end
       end
+      if workspace then
+        ctx.workspace = workspace
+        require("jiejie.context").set_context(ctx)
+      end
       vim.wo[winid][0].winbar = "[ws] " .. (workspace or "<unknown>") .. " " .. ctx.root
     end, { on_notify = vim.notify })
   end

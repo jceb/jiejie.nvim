@@ -82,7 +82,11 @@ M.load = function(ctx, callback)
         return
       end
       if out.code ~= 0 then
-        error("Error getting log:\n" .. out.stderr)
+        vim.notify("Error getting log:\n" .. (out.stderr or ""), vim.log.levels.ERROR)
+        if callback then
+          callback(nil)
+        end
+        return
       end
       local data = vim.split(out.stdout, "\n")
       local dynamic_view_key = "[count]ss "

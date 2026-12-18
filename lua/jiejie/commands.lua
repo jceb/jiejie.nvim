@@ -342,6 +342,7 @@ function M.Jlog(args)
     file = file,
     jump = not args.bang,
     location_list = args.name == "JlLog",
+    on_notify = vim.notify,
   })
 end
 

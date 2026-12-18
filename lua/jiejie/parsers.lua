@@ -392,7 +392,7 @@ function M.join_url(url)
   else
     jiejie_url = "jiejie://" .. url.root .. "/.jj/" .. url.workspace .. "/rev/" .. revision .. "/" .. (url.path or "")
   end
-  return vim.fn.fnameescape(jiejie_url)
+  return jiejie_url
 end
 
 return M

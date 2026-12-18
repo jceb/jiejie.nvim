@@ -104,14 +104,14 @@ function M.focus(ctx, opts)
     is_oplog = lopts.buffer_type == M.BUFFER_TYPE.OPLOG,
     is_evolog = lopts.buffer_type == M.BUFFER_TYPE.EVOLOG,
     revision = lopts.change and lopts.change.id,
-    workspace = "default", -- TODO: workspace is not yet supported
+    workspace = ctx.workspace or "default",
   })
   if ctx.buf == nil then
     -- If buffer doesn't exist, open a new one
     if lopts.vertical then
-      vim.cmd.vs(filename)
+      vim.cmd.vs(vim.fn.fnameescape(filename))
     else
-      vim.cmd.sp(filename)
+      vim.cmd.sp(vim.fn.fnameescape(filename))
     end
     return ctx
   end
@@ -124,15 +124,15 @@ function M.focus(ctx, opts)
     if vim.api.nvim_win_get_buf(winid) == ctx.buf then
       vim.api.nvim_tabpage_set_win(0, winid)
       if lopts.buffer_type == M.BUFFER_TYPE.EVOLOG and vim.fn.expand("%") ~= filename then
-        vim.cmd.e(filename)
+        vim.cmd.e(vim.fn.fnameescape(filename))
       end
       return ctx
     end
   end
   if lopts.vertical then
-    vim.cmd.vs(filename)
+    vim.cmd.vs(vim.fn.fnameescape(filename))
   else
-    vim.cmd.sp(filename)
+    vim.cmd.sp(vim.fn.fnameescape(filename))
   end
   local log_buffer = require("jiejie.log_buffer")
   if lopts.buffer_type == M.BUFFER_TYPE.OPLOG then

@@ -228,23 +228,23 @@
 
 - [x] `lua/jiejie/jujutsu.lua`: Rename `ignore_immtuable` typo to
       `ignore_immutable`
-- [ ] `lua/jiejie/api.lua` & `lua/jiejie/buffer.lua`: Pass actual workspace name
+- [x] `lua/jiejie/api.lua` & `lua/jiejie/buffer.lua`: Pass actual workspace name
       instead of hardcoded `"default"` to `parsers.join_url` (`TODO`)
-- [ ] `lua/jiejie/log_buffer_helpers.lua`: Verify existence of target change ID
+- [x] `lua/jiejie/log_buffer_helpers.lua`: Verify existence of target change ID
       before passing it on and generate a proper `Change` object (`TODO`)
-- [ ] `lua/jiejie/oplog_buffer_helpers.lua` &
+- [x] `lua/jiejie/oplog_buffer_helpers.lua` &
       `lua/jiejie/evolog_buffer_helpers.lua`: Deduplicate `search_change` with
       `log_buffer_helpers.lua` by parameterizing the line parser
 - [ ] `lua/jiejie/log_buffer_mappings.lua`: Split the ~3,000-line file into
       focused mapping modules (navigation, change ops, bookmarks/tags,
-      git/workspace) and remove stray `vim.print()` in `cn`
-- [ ] `lua/jiejie/parsers.lua`: Return unescaped URLs from `M.join_url` and
+      git/workspace) (stray `vim.print()` in `cn` removed)
+- [x] `lua/jiejie/parsers.lua`: Return unescaped URLs from `M.join_url` and
       apply `vim.fn.fnameescape` only at Vim command call sites (fixes `bufadd`
       with spaces)
-- [ ] `lua/jiejie/log.lua`, `oplog.lua`, `evolog.lua`, `api.lua`: Use
+- [x] `lua/jiejie/log.lua`, `oplog.lua`, `evolog.lua`, `api.lua`: Use
       `vim.notify(..., vim.log.levels.ERROR)` instead of `error(...)` inside
       async `vim.schedule_wrap` callbacks
-- [ ] `lua/jiejie/log_diff.lua`: Scope `jiejie_diff_expansion` to
+- [x] `lua/jiejie/log_diff.lua`: Scope `jiejie_diff_expansion` to
       `vim.b[ctx.buf]` instead of `vim.b`, and use
       `vim.api.nvim_get_current_tabpage()` directly instead of `math.random` for
       `tabid` (also resolves `FIXME` about `tabnr` instability)
