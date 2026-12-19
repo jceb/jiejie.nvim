@@ -917,9 +917,6 @@ C                       In a revision blob buffer, open its commit view. In a
 [count]~                Open the [count]-th parent revision of the current
                         file or commit.
 
-                                                               *jiejie_object_-*
--                       Open the status log (or operation log for `oprev`).
-
                                                             *jiejie_object_<CR>*
 <CR>                    In a commit view buffer, open the file under the
                         cursor at this revision (jumping to the hunk line if

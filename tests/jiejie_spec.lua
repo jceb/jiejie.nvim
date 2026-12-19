@@ -2773,9 +2773,6 @@ describe("jiejie bug fixes", function()
     eq("lua/app.lua", edits[2].file)
     eq("parent1_id", edits[2].change_id)
 
-    assert.is_true(call_map(blob_buf, "-"))
-    eq(1, #shown_logs)
-
     -- 2. Commit buffer: <CR> on summary line & inside diff hunk opens file at revision (+ hunk)
     local commit_buf = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_set_current_buf(commit_buf)

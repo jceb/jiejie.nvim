@@ -391,7 +391,6 @@ In the status log buffer, visual selections (`v` / `V`) work on:
 | ----------- | ------------------------------------ | ------------------------------------- |
 | `C`         | Open commit view for this revision   | Open status log                       |
 | `[count]~`  | Open parent revision of this file    | Open parent commit                    |
-| `-`         | Open status log (or oplog)           | Open status log (or oplog)            |
 | `<CR>`      | —                                    | Open file under cursor (at hunk line) |
 | `[m` / `]m` | —                                    | Prev / next file (`diff --git`)       |
 | `[c` / `]c` | —                                    | Prev / next diff hunk                 |

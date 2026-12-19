@@ -178,13 +178,6 @@ function M.setup_buffer(buf, url)
         M.open_parent(ctx, url)
       end,
     },
-    {
-      key = "-",
-      desc = "Open status log",
-      fn = function()
-        M.open_log(ctx, url)
-      end,
-    },
   }
   if url.path then
     table.insert(maps, {
