@@ -2905,4 +2905,84 @@ describe("jiejie bug fixes", function()
       end
     end
   end)
+
+  it("API methods return (nil, err) / (false, err) following Lua convention", function()
+    local system = require("jiejie.system")
+    local parsers = require("jiejie.parsers")
+    local api = require("jiejie.api")
+
+    -- system.exec returns (nil, err) on non-zero exit when error_on_failure ~= false
+    local res, sys_err = system.exec({ root = "/tmp" }, "false")
+    eq(nil, res)
+    assert.is_not_nil(sys_err)
+
+    -- parsers.parse_url returns (nil, err) for non-existent directory root
+    local url, url_err = parsers.parse_url("jiejie:///nonexistent_jiejie_dir_12345/.jj/default/log/index")
+    eq(nil, url)
+    assert.is_not_nil(url_err)
+
+    -- api.object_read returns (false, err) when buffer is not modifiable
+    local ro_buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[ro_buf].modifiable = false
+    local ok, read_err = api.object_read({ root = "/tmp" }, "file.txt", api.construct_dummy_change("@"), { buf = ro_buf })
+    eq(false, ok)
+    assert.is_not_nil(read_err)
+    vim.api.nvim_buf_delete(ro_buf, { force = true })
+  end)
+
+  it("api.remote_* manages git remotes (list, add, rename, set-url, remove)", function()
+    local api = require("jiejie.api")
+    local jujutsu = require("jiejie.jujutsu")
+    local orig_cli = jujutsu.cli
+    local calls = {}
+
+    jujutsu.cli = function(_, cmd, opts)
+      table.insert(calls, { cmd = cmd, args = opts.args })
+      if opts.args[1] == "remote" and opts.args[2] == "list" then
+        vim.schedule(function()
+          opts.on_exit({
+            code = 0,
+            stdout = "origin git@github.com:org/repo.git\nupstream https://github.com/up/repo.git\n",
+            stderr = "",
+          })
+        end)
+      elseif opts.on_exit then
+        opts.on_exit({ code = 0, stdout = "", stderr = "" })
+      end
+      return {}
+    end
+
+    local ctx = { root = "/tmp" }
+    local remotes = nil
+    api.remote_list(ctx, function(list)
+      remotes = list
+    end)
+    vim.wait(100, function()
+      return remotes ~= nil
+    end)
+    eq({
+      { name = "origin", url = "git@github.com:org/repo.git" },
+      { name = "upstream", url = "https://github.com/up/repo.git" },
+    }, remotes)
+
+    local notes = {}
+    local on_notify = function(msg)
+      table.insert(notes, msg)
+    end
+    api.remote_add(ctx, "fork", "git@github.com:me/repo.git", { on_notify = on_notify })
+    api.remote_rename(ctx, "fork", "mine", { on_notify = on_notify })
+    api.remote_set_url(ctx, "mine", "https://github.com/me/repo.git", { on_notify = on_notify })
+    api.remote_remove(ctx, "mine", { on_notify = on_notify })
+
+    vim.wait(100, function()
+      return #notes >= 4
+    end)
+    eq({ "remote", "add", "fork", "git@github.com:me/repo.git" }, calls[2].args)
+    eq({ "remote", "rename", "fork", "mine" }, calls[3].args)
+    eq({ "remote", "set-url", "mine", "https://github.com/me/repo.git" }, calls[4].args)
+    eq({ "remote", "remove", "mine" }, calls[5].args)
+    eq(4, #notes)
+
+    jujutsu.cli = orig_cli
+  end)
 end)

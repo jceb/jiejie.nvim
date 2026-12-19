@@ -461,7 +461,7 @@ M.fns = {
             vim.notify("Merged changes " .. vim
               .iter(vargs.changes)
               :map(function(change)
-                return api.get_change_id(change, true)
+                return api.get_change_id(change, true), nil
               end)
               :join(", "), vim.log.levels.INFO)
           end,
@@ -1457,7 +1457,6 @@ M.nmaps = {
     key = "g=",
     fn = function(args)
       api.close_all_diffs(args.ctx)
-      return true
     end,
     desc = "Close all inline diffs",
   },
@@ -2758,7 +2757,7 @@ M.nmaps = {
     desc = "Git push",
   },
   {
-    key = "grA",
+    key = "gsA",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = helpers.with_remote(function(args)
       api.cli(args.ctx, "git", {
@@ -2772,7 +2771,7 @@ M.nmaps = {
     desc = "Git push all bookmarks to remote",
   },
   {
-    key = "gra",
+    key = "gsa",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
       api.cli(args.ctx, "git", {
@@ -2786,19 +2785,19 @@ M.nmaps = {
     desc = "Git push all bookmarks",
   },
   {
-    key = { "grM", "grB" },
+    key = { "gsM", "gsB" },
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = M.fns.gr({ remote = false }),
     desc = "Git push any bookmark to remote",
   },
   {
-    key = { "grm", "grb" },
+    key = { "gsm", "gsb" },
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = M.fns.gr({ limit_to_change = true, remote = false }),
     desc = "Git push bookmark here to remote",
   },
   {
-    key = "grT",
+    key = "gsT",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = helpers.with_remote(function(args)
       local remote = args.remote or "origin"
@@ -2813,7 +2812,7 @@ M.nmaps = {
     desc = "Git push tags to remote",
   },
   {
-    key = "grt",
+    key = "gst",
     --- @type fun(args?: WithArgs): boolean Callback function
     fn = function(args)
       api.exec(args.ctx, "git", {
@@ -2825,6 +2824,84 @@ M.nmaps = {
       return true
     end,
     desc = "Git push tags",
+  },
+  {
+    key = "grl",
+    fn = function(args)
+      api.remote_list(args.ctx, function(remotes)
+        if #remotes == 0 then
+          vim.notify("No remotes configured", vim.log.levels.INFO)
+          return
+        end
+        vim.ui.select(remotes, {
+          prompt = "Git remotes (select to copy URL): ",
+          format_item = function(item)
+            return item.name .. "\t" .. item.url
+          end,
+        }, function(choice)
+          if choice then
+            pcall(vim.fn.setreg, "+", choice.url)
+            vim.fn.setreg('"', choice.url)
+            vim.notify("Copied URL for " .. choice.name .. ": " .. choice.url, vim.log.levels.INFO)
+          end
+        end)
+      end, { on_notify = vim.notify })
+    end,
+    desc = "List git remotes",
+  },
+  {
+    key = "gra",
+    fn = function(args)
+      vim.ui.input({ prompt = "New remote name: " }, function(name)
+        if not name or vim.trim(name) == "" then
+          return
+        end
+        vim.ui.input({ prompt = "Remote URL for " .. vim.trim(name) .. ": " }, function(url)
+          if not url or vim.trim(url) == "" then
+            return
+          end
+          api.remote_add(args.ctx, name, url, { on_notify = vim.notify })
+        end)
+      end)
+    end,
+    desc = "Add git remote",
+  },
+  {
+    key = "grR",
+    fn = helpers.with_remote(function(args)
+      vim.ui.input({ prompt = "Rename remote '" .. args.remote .. "' to: ", default = args.remote }, function(new_name)
+        if not new_name or vim.trim(new_name) == "" or vim.trim(new_name) == args.remote then
+          return
+        end
+        api.remote_rename(args.ctx, args.remote, new_name, { on_notify = vim.notify })
+      end)
+      return true
+    end, { prompt = "Select remote to rename: ", always_prompt = true }),
+    desc = "Rename git remote",
+  },
+  {
+    key = "grX",
+    fn = helpers.with_remote(function(args)
+      if vim.fn.confirm("Remove remote " .. args.remote, "&Yes\n&No", 2) ~= 1 then
+        api.remote_remove(args.ctx, args.remote, { on_notify = vim.notify })
+        return true
+      end
+      return false
+    end, { prompt = "Select remote to remove: ", always_prompt = true }),
+    desc = "Remove git remote",
+  },
+  {
+    key = "gru",
+    fn = helpers.with_remote(function(args)
+      vim.ui.input({ prompt = "URL for remote '" .. args.remote .. "': ", default = args.remote_url or "" }, function(url)
+        if not url or vim.trim(url) == "" then
+          return
+        end
+        api.remote_set_url(args.ctx, args.remote, url, { on_notify = vim.notify })
+      end)
+      return true
+    end, { prompt = "Select remote to update URL: ", always_prompt = true }),
+    desc = "Set git remote URL",
   },
   {
     key = "ghb",
@@ -3062,7 +3139,8 @@ M.groups = {
   { key = "d", group = "Diff" },
   { key = "g", group = "Git / Workspace", visual = true, trigger = false },
   { key = "!g", group = "Force: Split", visual = true },
-  { key = "gr", group = "Git push" },
+  { key = "gr", group = "Git remote" },
+  { key = "gs", group = "Git push" },
   { key = "gh", group = "Hub / PR" },
   { key = "gw", group = "Workspace" },
   { key = "p", group = "Duplicate", visual = true },

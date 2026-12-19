@@ -721,27 +721,45 @@ gP                      Push changes to a specific git remote.
                                                                      *jiejie_gp*
 gp                      Push changes to git remote.
 
-                                                                    *jiejie_grA*
-grA                     Push all bookmarks to a specific git remote.
+                                                                    *jiejie_gsA*
+gsA                     Push all bookmarks to a specific git remote.
+
+                                                                    *jiejie_gsa*
+gsa                     Push all bookmarks.
+
+                                                                    *jiejie_gsB*
+                                                                    *jiejie_gsM*
+gsB                     Push any bookmark to a specific git remote.
+gsM
+
+                                                                    *jiejie_gsb*
+                                                                    *jiejie_gsm*
+gsb                     Push the bookmark under the cursor to a specific git
+gsm                     remote.
+
+                                                                    *jiejie_gsT*
+gsT                     Push git tags to a specific git remote.
+
+                                                                    *jiejie_gst*
+gst                     Push git tags.
+
+                                                                    *jiejie_grl*
+grl                     List git remotes (`jj git remote list`) and copy the
+                        selected remote URL.
 
                                                                     *jiejie_gra*
-gra                     Push all bookmarks.
+gra                     Add a new git remote (`jj git remote add`).
 
-                                                                    *jiejie_grB*
-                                                                    *jiejie_grM*
-grB                     Push any bookmark to a specific git remote.
-grM
+                                                                    *jiejie_grR*
+grR                     Rename an existing git remote (`jj git remote rename`).
 
-                                                                    *jiejie_grb*
-                                                                    *jiejie_grm*
-grb                     Push the bookmark under the cursor to a specific git
-grm                     remote.
+                                                                    *jiejie_grX*
+grX                     Remove a git remote (`jj git remote remove`) after
+                        confirmation.
 
-                                                                    *jiejie_grT*
-grT                     Push git tags to a specific git remote.
-
-                                                                    *jiejie_grt*
-grt                     Push git tags.
+                                                                    *jiejie_gru*
+gru                     Update the URL of an existing git remote (`jj git
+                        remote set-url`).
 
                                                                     *jiejie_ghb*
 ghb                     Open the change or file under the cursor in the web

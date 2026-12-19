@@ -89,8 +89,15 @@ function M.with_remote(fn, opts)
             remotes = vim.list_extend(remotes, { { name = elems[1], url = elems[2] } })
           end
         end
-        if #remotes == 1 then
-          fn(vim.tbl_extend("force", largs, { [lopts.args_key or "remote"] = remotes[1].name }))
+        if #remotes == 0 then
+          vim.notify("No remotes found.", vim.log.levels.WARN)
+          return
+        end
+        if #remotes == 1 and not lopts.always_prompt then
+          fn(vim.tbl_extend("force", largs, {
+            [lopts.args_key or "remote"] = remotes[1].name,
+            remote_url = remotes[1].url,
+          }))
         else
           vim.ui.select(remotes, {
             prompt = prompt,
@@ -107,7 +114,10 @@ function M.with_remote(fn, opts)
             if not remote then
               fn(largs)
             else
-              fn(vim.tbl_extend("force", largs, { [lopts.args_key or "remote"] = remote.name }))
+              fn(vim.tbl_extend("force", largs, {
+                [lopts.args_key or "remote"] = remote.name,
+                remote_url = remote.url,
+              }))
             end
           end)
         end

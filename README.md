@@ -331,9 +331,14 @@ reference.
 | ------------- | -------------------------------------------------------- |
 | `gu`          | Git fetch all remotes                                    |
 | `gp` / `gP`   | Git push / push to specific remote                       |
-| `gra` / `grA` | Git push all bookmarks / to specific remote              |
-| `grb` / `grB` | Git push bookmark here / any bookmark to specific remote |
-| `grt` / `grT` | Git push tags / to specific remote                       |
+| `gsa` / `gsA` | Git push all bookmarks / to specific remote              |
+| `gsb` / `gsB` | Git push bookmark here / any bookmark to specific remote |
+| `gst` / `gsT` | Git push tags / to specific remote                       |
+| `grl`         | List git remotes (select to copy URL)                    |
+| `gra`         | Add git remote                                           |
+| `grR`         | Rename git remote                                        |
+| `grX`         | Remove git remote                                        |
+| `gru`         | Set / update git remote URL                              |
 | `ghb`         | Open change or file under cursor in browser (`:Jbrowse`) |
 | `gho`         | Open new PR in browser for change under cursor (`:Jpr`)  |
 | `ghc`         | Prompt for PR ID and check it out (`:Jpr checkout`)      |

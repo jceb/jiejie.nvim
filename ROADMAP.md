@@ -80,8 +80,6 @@
       from the log buffer
 - [ ] **File permissions (`jj file chmod`)**: toggle executable bit (`x`/`n`) on
       files from the log buffer
-- [ ] **Remote management (`jj git remote`)**: add, remove, rename, and set-url
-      for git remotes from the log buffer
 - [ ] **Config helper (`:Jconfig`)**: inspect or edit repo/user `jj` config
       (`jj config list` / `jj config edit`)
 
@@ -129,7 +127,8 @@
       multiple parents), `cN`, interactive terminal `split` & granular `squash`,
       visual mode support, force (`!`) prefix, `yy`/`yc`/`yC`, `K` preview,
       `o`/`O` splits, workspace management (`gw*` prefix), git push/pull with
-      multiple origins
+      multiple origins (`gp`/`gs*`) and remote management (`gr*`: list, add,
+      rename, remove, set-url)
 - [x] Log: changed files, jump to file, adjust revision count, toggle views
       (`detached_heads()`, dynamic views), author/description filters,
       `excluded_revset`, shifting commits (`<<`, `>>`), auto-reload on

@@ -616,6 +616,150 @@ function M.workspace_switch(ctx, workspace, opts)
     return false, err
   end
   M.show_log(target_ctx, { buffer_type = buffer.BUFFER_TYPE.LOG })
+  return true
+end
+
+--- List git remotes (`jj git remote list`)
+--- @param ctx Context
+--- @param callback fun(remotes: {name: string, url: string}[])
+--- @param opts? {on_notify?: fun(msg: string, level: integer)}
+function M.remote_list(ctx, callback, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(callback, "Callback not provided: callback")
+  local lopts = opts or {}
+  jujutsu.cli(ctx, "git", {
+    args = { "remote", "list" },
+    on_exit = vim.schedule_wrap(function(out)
+      if not out or out.code ~= 0 then
+        emit_notify(lopts, "Failed to list remotes:\n" .. (out and out.stderr or ""), vim.log.levels.ERROR)
+        return
+      end
+      local remotes = {}
+      for _, line in ipairs(vim.split(out.stdout or "", "\n", { trimempty = true })) do
+        local name, url = line:match("^(%S+)%s+(%S+)$")
+        if name and url then
+          table.insert(remotes, { name = name, url = url })
+        end
+      end
+      callback(remotes)
+    end),
+  })
+end
+
+--- Add a git remote (`jj git remote add`)
+--- @param ctx Context
+--- @param name string Remote name
+--- @param url string Remote URL
+--- @param opts? {on_notify?: fun(msg: string, level: integer), on_exit?: fun()}
+function M.remote_add(ctx, name, url, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(name and name ~= "", "Remote name not provided")
+  assert(url and url ~= "", "Remote URL not provided")
+  local lopts = opts or {}
+  local cmd = "git"
+  local args = { "remote", "add", vim.trim(name), vim.trim(url) }
+  jujutsu.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(
+      ctx,
+      table.concat(vim.list_extend({ cmd }, args), " "),
+      vim.tbl_extend("force", lopts, {
+        on_exit = function()
+          emit_notify(lopts, "Added remote " .. vim.trim(name) .. " (" .. vim.trim(url) .. ")", vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
+        end,
+      })
+    ),
+  })
+end
+
+--- Remove a git remote (`jj git remote remove`)
+--- @param ctx Context
+--- @param name string Remote name
+--- @param opts? {on_notify?: fun(msg: string, level: integer), on_exit?: fun()}
+function M.remote_remove(ctx, name, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(name and name ~= "", "Remote name not provided")
+  local lopts = opts or {}
+  local cmd = "git"
+  local args = { "remote", "remove", name }
+  jujutsu.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(
+      ctx,
+      table.concat(vim.list_extend({ cmd }, args), " "),
+      vim.tbl_extend("force", lopts, {
+        on_exit = function()
+          emit_notify(lopts, "Removed remote " .. name, vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
+        end,
+      })
+    ),
+  })
+end
+
+--- Rename a git remote (`jj git remote rename`)
+--- @param ctx Context
+--- @param old_name string Existing remote name
+--- @param new_name string New remote name
+--- @param opts? {on_notify?: fun(msg: string, level: integer), on_exit?: fun()}
+function M.remote_rename(ctx, old_name, new_name, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(old_name and old_name ~= "", "Old remote name not provided")
+  assert(new_name and new_name ~= "", "New remote name not provided")
+  local lopts = opts or {}
+  local trimmed = vim.trim(new_name)
+  local cmd = "git"
+  local args = { "remote", "rename", old_name, trimmed }
+  jujutsu.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(
+      ctx,
+      table.concat(vim.list_extend({ cmd }, args), " "),
+      vim.tbl_extend("force", lopts, {
+        on_exit = function()
+          emit_notify(lopts, "Renamed remote " .. old_name .. " to " .. trimmed, vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
+        end,
+      })
+    ),
+  })
+end
+
+--- Set/update a git remote URL (`jj git remote set-url`)
+--- @param ctx Context
+--- @param name string Remote name
+--- @param url string New remote URL
+--- @param opts? {on_notify?: fun(msg: string, level: integer), on_exit?: fun()}
+function M.remote_set_url(ctx, name, url, opts)
+  assert(ctx, "Context not provided: ctx")
+  assert(name and name ~= "", "Remote name not provided")
+  assert(url and url ~= "", "Remote URL not provided")
+  local lopts = opts or {}
+  local trimmed = vim.trim(url)
+  local cmd = "git"
+  local args = { "remote", "set-url", name, trimmed }
+  jujutsu.cli(ctx, cmd, {
+    args = args,
+    on_exit = M.reload_or_error(
+      ctx,
+      table.concat(vim.list_extend({ cmd }, args), " "),
+      vim.tbl_extend("force", lopts, {
+        on_exit = function()
+          emit_notify(lopts, "Updated URL for remote " .. name .. " to " .. trimmed, vim.log.levels.INFO)
+          if lopts.on_exit then
+            lopts.on_exit()
+          end
+        end,
+      })
+    ),
+  })
 end
 
 --- Abandon change
