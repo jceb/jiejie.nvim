@@ -193,7 +193,7 @@ end
 
 --- Parse jiejie:// URL into its componentens
 --- @param url string URL
---- @return JiejieURL?
+--- @return JiejieURL? parsed, string? err
 function M.parse_url(url)
   if not vim.startswith(url, "jiejie://") then
     return nil
@@ -209,7 +209,7 @@ function M.parse_url(url)
   end
   local repo_stats = vim.uv.fs_stat(root)
   if not repo_stats or repo_stats.type ~= "directory" then
-    error("Error: path does not point to a directory: " .. root)
+    return nil, "Path does not point to a directory: " .. root
   end
   local is_log = false
   local is_evolog = false
@@ -226,7 +226,7 @@ function M.parse_url(url)
       is_oprev = true
     end
   else
-    error("Unknown path in URL: " .. url)
+    return nil, "Unknown path in URL: " .. url
   end
   return {
     scheme = match[2],

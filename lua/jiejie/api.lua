@@ -28,7 +28,11 @@ local function start_dummy_editor(ctx, cmd, args, opts)
   assert(ctx, "Context not provided: ctx")
   assert(cmd, "Command not provided: cmd")
   local lopts = opts or {}
-  local editor = jujutsu.create_dummy_editor()
+  local editor, editor_err = jujutsu.create_dummy_editor()
+  if not editor then
+    emit_notify(lopts, editor_err or "Failed to create dummy editor", vim.log.levels.ERROR)
+    return false, editor_err
+  end
   local poll_timer
   local exited = false
   local exec = jujutsu.cli(ctx, cmd, {
@@ -509,16 +513,18 @@ end
 --- @param ctx Context Context
 --- @param workspace Workspace Workspace to remove
 --- @param opts? {on_notify?: fun(msg: string, level: integer)}
+--- @return boolean? ok, string? err
 function M.workspace_remove(ctx, workspace, opts)
   assert(ctx, "Context not provided: ctx")
   assert(workspace and workspace.name, "Workspace not provided")
   local lopts = opts or {}
   if not workspace.root or workspace.root == "" then
-    emit_notify(lopts, "Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
-    return
+    local err = "Unable to determine root path for workspace: " .. workspace.name
+    emit_notify(lopts, err, vim.log.levels.ERROR)
+    return false, err
   end
   if vim.fn.confirm("Remove workspace '" .. workspace.name .. "' and delete '" .. workspace.root .. "'?", "&Yes\n&No", 2) ~= 1 then
-    return
+    return false
   end
   local res = run_on_buf(function(bufnr)
     if bufnr ~= -1 and vim.api.nvim_buf_is_loaded(bufnr) then
@@ -526,8 +532,9 @@ function M.workspace_remove(ctx, workspace, opts)
     end
   end, { directory = true, on_notify = lopts.on_notify }, workspace.root)
   if not res then
-    emit_notify(lopts, "Failed to unload open buffer(s) for '" .. workspace.root .. "'", vim.log.levels.ERROR)
-    return
+    local err = "Failed to unload open buffer(s) for '" .. workspace.root .. "'"
+    emit_notify(lopts, err, vim.log.levels.ERROR)
+    return false, err
   end
   local normalized_root = workspace.root:gsub("/$", "")
   local jiejie_prefix = "jiejie://" .. normalized_root .. "/"
@@ -586,23 +593,27 @@ end
 --- @param ctx Context Current context
 --- @param workspace Workspace Target workspace
 --- @param opts? {on_notify?: fun(msg: string, level: integer)}
+--- @return boolean? ok, string? err
 function M.workspace_switch(ctx, workspace, opts)
   assert(ctx, "Context not provided: ctx")
   assert(workspace, "Workspace not provided")
   local lopts = opts or {}
   if not workspace.root or workspace.root == "" then
-    emit_notify(lopts, "Unable to determine root path for workspace: " .. workspace.name, vim.log.levels.ERROR)
-    return
+    local err = "Unable to determine root path for workspace: " .. workspace.name
+    emit_notify(lopts, err, vim.log.levels.ERROR)
+    return false, err
   end
   local normalized = vim.fn.fnamemodify(workspace.root, ":p"):gsub("/$", "")
   if vim.fn.isdirectory(normalized) ~= 1 then
-    emit_notify(lopts, "Workspace directory does not exist: " .. normalized, vim.log.levels.ERROR)
-    return
+    local err = "Workspace directory does not exist: " .. normalized
+    emit_notify(lopts, err, vim.log.levels.ERROR)
+    return false, err
   end
   local target_ctx = context.get_context(normalized)
   if not target_ctx then
-    emit_notify(lopts, "Unable to open workspace: " .. normalized, vim.log.levels.ERROR)
-    return
+    local err = "Unable to open workspace: " .. normalized
+    emit_notify(lopts, err, vim.log.levels.ERROR)
+    return false, err
   end
   M.show_log(target_ctx, { buffer_type = buffer.BUFFER_TYPE.LOG })
 end
@@ -1284,7 +1295,7 @@ end
 --- - start_line: 0-indexed start line for replacement (defaults to 0)
 --- - end_line: 0-indexed exclusive end line for replacement (defaults to -1)
 --- - callback: Callback function executed after buffer is updated
---- @return boolean?
+--- @return boolean? ok, string? err
 function M.object_read(ctx, file, change, opts)
   assert(ctx, "Context not provided: ctx")
   assert(file, "File not provided: file")
@@ -1292,15 +1303,17 @@ function M.object_read(ctx, file, change, opts)
   local lopts = opts or {}
   local buf = lopts.buf or vim.api.nvim_get_current_buf()
   if not vim.bo[buf].modifiable then
-    error("E21: Cannot make changes, 'modifiable' is off")
+    local err = "E21: Cannot make changes, 'modifiable' is off"
+    emit_notify(lopts, err, vim.log.levels.ERROR)
+    return false, err
   end
   local rev = change.current_working_copy and "@" or M.get_change_id(change)
-  local res = jujutsu.cli(ctx, "file", {
+  local res, cli_err = jujutsu.cli(ctx, "file", {
     args = { "show", "-r", rev, file },
     notify_on_failure = true,
   })
   if not res or res.code ~= 0 then
-    return false
+    return false, cli_err or (res and res.stderr)
   end
   local data = vim.split(res.stdout, "\n", { plain = true })
   if #data > 0 and data[#data] == "" then
@@ -1401,12 +1414,14 @@ function M.reload(ctx, callback, opts)
     require("jiejie.oplog").load(ctx, callback)
   elseif ft == "jiejie_evolog" then
     local filename = vim.api.nvim_buf_get_name(ctx.buf)
-    local url = parsers.parse_url(filename)
+    local url, url_err = parsers.parse_url(filename)
     if url and url.revision then
       require("jiejie.evolog").load(ctx, url.revision, callback)
     else
-      emit_notify(lopts, "Error identifying change ID in filename " .. filename, vim.log.levels.ERROR)
+      local err = url_err or ("Error identifying change ID in filename " .. filename)
+      emit_notify(lopts, err, vim.log.levels.ERROR)
       callback(nil)
+      return nil, err
     end
   end
   return true

@@ -52,7 +52,8 @@ function M.dirty_check()
     if vim.startswith(vim.bo[bufid].filetype, "jiejie") then
       api.reload(ctx, cleanup, { on_notify = vim.notify })
     else
-      error("Unkown file type, can't releoad: " .. vim.bo[bufid].filetype)
+      vim.notify("Unknown file type, can't reload: " .. vim.bo[bufid].filetype, vim.log.levels.ERROR)
+      return false, "Unknown file type, can't reload: " .. vim.bo[bufid].filetype
     end
   elseif M.dirty_check_cursor(bufid) then
     local pos = M.get_dirty_cursor(bufid)

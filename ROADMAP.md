@@ -55,7 +55,6 @@
 - [ ] `lua/jiejie/log_buffer_mappings.lua`: Split the ~3,000-line file into
       focused mapping modules (navigation, change ops, bookmarks/tags,
       git/workspace)
-- [ ] Refactor: follow Lua's style of returning errors
 
 ### Testing
 
@@ -208,6 +207,9 @@
 - [x] `lua/jiejie/log_diff.lua`: Scope `jiejie_diff_expansion` to
       `vim.b[ctx.buf]` and use `nvim_get_current_tabpage()` directly
 - [x] `lua/jiejie/log_buffer_mappings.lua`: Remove stray `vim.print()` in `cn`
+- [x] Refactor: follow Lua's style of returning `(nil, err)` / `(false, err)`
+      errors across `system.lua`, `jujutsu.lua`, `parsers.lua`, `api.lua`,
+      `log.lua`, `commands.lua`, and `log_dirty_check.lua`
 - [x] `tests/jiejie_spec.lua`: Add tests for `parse_hunk`, `system.exec`,
       `dirty_clear`, `log_view`, `buf_set_lines`, `reload_or_error`,
       `ignore_immutable`, oplog/evolog navigation, parallel `toggle_diff`, and

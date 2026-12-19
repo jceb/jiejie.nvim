@@ -11,13 +11,13 @@ local M = {}
 --- - error_on_failure? boolean Throws an error if command fails, default true
 --- - notify_on_failure? boolean Display an error message when a failure occurs, default false
 --- - set_busy_lock? boolean Lock jj workspace as busy, default false
---- @return table?
+--- @return table? result, string? err
 function M.exec(ctx, cmd, opts)
   local context = require("jiejie.context")
   local lopts = opts or {}
   if ctx and ctx.root and context.is_busy_locked(ctx.root) and lopts.set_busy_lock ~= false then
     context.notify_busy(ctx.root)
-    return nil
+    return nil, "Workspace is busy"
   end
   local command = vim.list_extend({ cmd }, lopts.args or {})
   local cmd_label = table.concat(command, " ")
@@ -45,7 +45,7 @@ function M.exec(ctx, cmd, opts)
   exec_ref = exec
   if not ok then
     context.clear_busy(ctx, lock)
-    error(exec)
+    return nil, tostring(exec)
   end
   if user_on_exit then
     context.register_job(ctx, exec, cmd_label, function()
@@ -58,14 +58,15 @@ function M.exec(ctx, cmd, opts)
   end)
   context.clear_busy(ctx, lock)
   if not wait_ok then
-    error(out)
+    return nil, tostring(out)
   end
   if out and out.code ~= 0 then
+    local err_msg = "Command failed with non-zero exit code: " .. out.code .. "\n\t" .. cmd_label
     if lopts.notify_on_failure then
       vim.notify((out.stdout or "") .. "\n" .. (out.stderr or ""), vim.log.levels.ERROR)
     end
     if lopts.error_on_failure ~= false then
-      error("Command failed with non-zero exit code: " .. out.code .. "\n\t" .. cmd_label)
+      return nil, err_msg
     end
   end
   vim.schedule(function()
@@ -81,12 +82,12 @@ end
 --- - args? string[] List of CLI arguments
 --- - env? table<string, string> Extra environment variables
 --- - on_exit? fun(out: {code: integer}) Callback invoked when the terminal process exits
---- @return integer? job_id
+--- @return integer? job_id, string? err
 function M.term(ctx, cmd, opts)
   local context = require("jiejie.context")
   if ctx and ctx.root and context.is_busy_locked(ctx.root) then
     context.notify_busy(ctx.root)
-    return nil
+    return nil, "Workspace is busy"
   end
   local lopts = opts or {}
   local command = vim.list_extend({ cmd }, lopts.args or {})
@@ -128,7 +129,7 @@ function M.term(ctx, cmd, opts)
     if vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
     end
-    error(not ok and job_id or ("Failed to start terminal command: " .. cmd_label))
+    return nil, not ok and tostring(job_id) or ("Failed to start terminal command: " .. cmd_label)
   end
   context.register_job(ctx, job_id, cmd_label, function()
     pcall(vim.fn.jobstop, job_id)

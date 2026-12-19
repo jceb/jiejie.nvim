@@ -110,11 +110,11 @@ end
 --- @field get_edited_file function File that contains the name of the file that shall be edited
 
 --- Create a dummy editor that will be executed by jj
---- @return Editor
+--- @return Editor? editor, string? err
 function M.create_dummy_editor()
   local fd, editorScript, err_msgx = vim.uv.fs_mkstemp((vim.env.TMPDIR or "/tmp") .. "/jj_editor_XXXXXX")
   if fd == nil or err_msgx then
-    error(err_msgx)
+    return nil, err_msgx or "Failed to create temporary editor script"
   end
   assert(vim.uv.fs_close(fd))
   local exitFile = editorScript .. ".exit"
@@ -178,7 +178,7 @@ end
 --- @param err_notify? boolean Send notification is change is not found
 --- @param err_continue? boolean Continue execution callback execution on error
 --- open file
---- @return string?
+--- @return string? root, string? err
 function M.get_root(directory, err_notify, err_continue)
   local cwd = directory or vim.fn.expand("%:p:h")
   local repo_stats = vim.uv.fs_stat(cwd)
@@ -193,10 +193,11 @@ function M.get_root(directory, err_notify, err_continue)
     })
     :wait()
   if res.code ~= 0 then
+    local err_msg = "Error finding workspace:\n" .. (res.stderr or "")
     if not err_continue and err_notify then
-      error("Error finding workspace:\n" .. res.stderr)
+      vim.notify(err_msg, vim.log.levels.ERROR)
     end
-    return nil
+    return nil, err_msg
   end
   return vim.trim(res.stdout)
 end

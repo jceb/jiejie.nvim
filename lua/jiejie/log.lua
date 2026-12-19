@@ -294,12 +294,13 @@ function M.setup(id)
     if lopts.from_bufread then
       vim.cmd.doau("BufReadPre")
     end
-    local url = parsers.parse_url(target_file)
+    local url, url_err = parsers.parse_url(target_file)
     if not url then
       if lopts.on_done then
         lopts.on_done()
       end
-      error("Error: unknown URL: " .. target_file)
+      vim.notify(url_err or ("Error: unknown URL: " .. target_file), vim.log.levels.ERROR)
+      return
     end
     vim.b[buf].jiejie_loading = true
     local function finish(fire_bufreadpost)

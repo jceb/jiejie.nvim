@@ -486,8 +486,7 @@ M.fns = {
           table.insert(changes, args.src_change)
         else
           vim.notify("Unknown action", vim.log.levels.ERROR)
-          error("Unknown action")
-          return
+          return false, "Unknown action"
         end
         api.change_new(args.ctx, {
           force = args.force,

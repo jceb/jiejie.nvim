@@ -272,9 +272,10 @@ function M.Jread(args)
   local path
   local cur_file = buf_name ~= "" and not vim.startswith(buf_name, "jiejie://") and vim.fn.fnamemodify(buf_name, ":p") or buf_name
   if vim.startswith(target_name, "jiejie://") then
-    local url = parsers.parse_url(target_name)
+    local url, url_err = parsers.parse_url(target_name)
     if not url then
-      error("Unknown URL: " .. target_name)
+      vim.notify(url_err or ("Unknown URL: " .. target_name), vim.log.levels.ERROR)
+      return
     end
     assert(url.path, "Path not specified in URL: " .. target_name)
     root = url.root
