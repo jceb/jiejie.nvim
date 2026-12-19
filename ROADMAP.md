@@ -69,10 +69,8 @@
 - [x] **Conflict resolution workflow**: `:Jconflicts` to populate quickfix with
       conflicted files, `]x` / `[x` to jump between conflict markers, and a
       built-in 3-way Neovim merge view (`jj resolve` integration),
-
-* `:Jconflicts` / `:Jlconflicts`, `:Jresolve` (3-way merge view with `d1o`/`d3o`
-  and `[x`/`]x` conflict navigation)
-
+  - `:Jconflicts` / `:Jlconflicts`, `:Jresolve` (3-way merge view with
+    `d1o`/`d3o` and `[x`/`]x` conflict navigation)
 - [ ] **Divergent change helper**: dedicated action on divergent changes (`??`)
       to interdiff the divergent commits side-by-side and abandon the unwanted
       copy
@@ -131,7 +129,8 @@
 - [x] Commands: new with multiple ancestors (`ci`, `ca`), merge (`cm`, `cM` with
       multiple parents), `cN`, interactive terminal `split` & granular `squash`,
       visual mode support, force (`!`) prefix, `yy`/`yc`/`yC`, `K` preview,
-      `o`/`O` splits, workspace management (`gw*` prefix), git push/pull with multiple origins
+      `o`/`O` splits, workspace management (`gw*` prefix), git push/pull with
+      multiple origins
 - [x] Log: changed files, jump to file, adjust revision count, toggle views
       (`detached_heads()`, dynamic views), author/description filters,
       `excluded_revset`, shifting commits (`<<`, `>>`), auto-reload on
