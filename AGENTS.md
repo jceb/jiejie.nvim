@@ -102,3 +102,6 @@ parentheses).
     already exists in `ROADMAP.md`, do not delete it upon completion—mark it
     completed (`- [x]`), update its description if needed, and move it under
     `## Completed`.
+- **Commit Messages**: After each command that modifies the repository's
+  contents, include a brief suggested commit message (e.g. Conventional Commits
+  format) in the response.
