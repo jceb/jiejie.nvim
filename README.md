@@ -316,13 +316,13 @@ reference.
 
 ### Workspaces
 
-| Key  | Action                                   |
-| ---- | ---------------------------------------- |
-| `ga` | Add workspace after change               |
-| `gw` | Switch to another workspace's log buffer |
-| `gR` | Rename current workspace                 |
-| `gF` | Forget workspace (keeps files on disk)   |
-| `gX` | Remove workspace                         |
+| Key   | Action                                   |
+| ----- | ---------------------------------------- |
+| `gwa` | Add workspace after change               |
+| `gws` | Switch to another workspace's log buffer |
+| `gwR` | Rename current workspace                 |
+| `gwF` | Forget workspace (keeps files on disk)   |
+| `gwX` | Remove workspace                         |
 
 ### Git
 

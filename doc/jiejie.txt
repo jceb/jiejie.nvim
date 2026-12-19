@@ -685,24 +685,24 @@ r<space>                Populate command line with ":Jj rebase -s <id> ".
 
 Workspace maps ~
 
-                                                                     *jiejie_ga*
-ga                      Add a new workspace started after the change under the
+                                                                    *jiejie_gwa*
+gwa                     Add a new workspace started after the change under the
                         cursor (`jj workspace add -r <change> <path>`).
 
-                                                                     *jiejie_gF*
-gF                      Forget a selected workspace (`jj workspace forget`),
+                                                                    *jiejie_gwF*
+gwF                     Forget a selected workspace (`jj workspace forget`),
                         keeping its files on disk.
 
-                                                                     *jiejie_gX*
-gX                      Remove a selected workspace (forgets it in jj and
+                                                                    *jiejie_gwX*
+gwX                     Remove a selected workspace (forgets it in jj and
                         deletes its directory from disk after confirmation).
 
-                                                                     *jiejie_gR*
-gR                      Rename the current workspace (`jj workspace rename`).
+                                                                    *jiejie_gwR*
+gwR                     Rename the current workspace (`jj workspace rename`).
 
-                                                           *jiejie_gw* *jiejie_gs*
-gw                      Switch to another workspace's status log buffer.
-gs
+                                                       *jiejie_gws* *jiejie_gww*
+gws                     Switch to another workspace's status log buffer.
+gww
 
                                                              *jiejie-g* *jiejie_g*
 Git maps ~

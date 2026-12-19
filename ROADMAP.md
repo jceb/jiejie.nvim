@@ -130,7 +130,7 @@
 - [x] Commands: new with multiple ancestors (`ci`, `ca`), merge (`cm`, `cM` with
       multiple parents), `cN`, interactive terminal `split` & granular `squash`,
       visual mode support, force (`!`) prefix, `yy`/`yc`/`yC`, `K` preview,
-      `o`/`O` splits, workspace management, git push/pull with multiple origins
+      `o`/`O` splits, workspace management (`gw*` prefix), git push/pull with multiple origins
 - [x] Log: changed files, jump to file, adjust revision count, toggle views
       (`detached_heads()`, dynamic views), author/description filters,
       `excluded_revset`, shifting commits (`<<`, `>>`), auto-reload on

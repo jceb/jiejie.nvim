@@ -2648,7 +2648,7 @@ M.nmaps = {
 
   -- Workspace maps {{{1
   {
-    key = "ga",
+    key = "gwa",
     fn = helpers.search_change(function(args)
       api.workspace_list(args.ctx, function(workspaces)
         local current_root = vim.fn.fnamemodify(args.ctx.root, ":p"):gsub("/$", "")
@@ -2677,7 +2677,7 @@ M.nmaps = {
     desc = "Add workspace",
   },
   {
-    key = "gF",
+    key = "gwF",
     fn = helpers.with_workspace(function(args)
       api.workspace_forget(args.ctx, args.workspace, { on_notify = vim.notify })
       return true
@@ -2685,7 +2685,7 @@ M.nmaps = {
     desc = "Forget workspace",
   },
   {
-    key = "gX",
+    key = "gwX",
     fn = helpers.with_workspace(function(args)
       api.workspace_remove(args.ctx, args.workspace, { on_notify = vim.notify })
       return true
@@ -2693,7 +2693,7 @@ M.nmaps = {
     desc = "Remove workspace",
   },
   {
-    key = "gR",
+    key = "gwR",
     fn = function(args)
       vim.ui.input({ prompt = "Rename current workspace: " }, function(new_name)
         if not new_name or vim.trim(new_name) == "" then
@@ -2705,7 +2705,7 @@ M.nmaps = {
     desc = "Rename current workspace",
   },
   {
-    key = { "gw", "gs" },
+    key = { "gws", "gww" },
     fn = helpers.with_workspace(function(args)
       api.workspace_switch(args.ctx, args.workspace, { on_notify = vim.notify })
       return true
@@ -3065,6 +3065,7 @@ M.groups = {
   { key = "!g", group = "Force: Split", visual = true },
   { key = "gr", group = "Git push" },
   { key = "gh", group = "Hub / PR" },
+  { key = "gw", group = "Workspace" },
   { key = "p", group = "Duplicate", visual = true },
   { key = "r", group = "Rebase", visual = true, with_force = true },
   { key = "rb", group = "Rebase onto bookmark", visual = true, with_force = true },
