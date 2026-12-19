@@ -2839,4 +2839,70 @@ describe("jiejie bug fixes", function()
     vim.api.nvim_buf_delete(blob_buf, { force = true })
     vim.api.nvim_buf_delete(commit_buf, { force = true })
   end)
+
+  it("Jj toggle and Jj! toggle log, oplog, and evolog windows", function()
+    local commands = require("jiejie.commands")
+    local context = require("jiejie.context")
+    local buffer = require("jiejie.buffer")
+    local jujutsu = require("jiejie.jujutsu")
+
+    local orig_get_root = jujutsu.get_root
+    local orig_get_context = context.get_context
+    local orig_focus = buffer.focus
+
+    local root = "/tmp/jiejie_toggle_test"
+    jujutsu.get_root = function()
+      return root
+    end
+
+    vim.cmd("tabnew")
+    local main_win = vim.api.nvim_get_current_win()
+    local log_buf = vim.api.nvim_create_buf(false, true)
+    local oplog_buf = vim.api.nvim_create_buf(false, true)
+    local ctx = { root = root, bufs = { log = log_buf, oplog = oplog_buf } }
+    context.get_context = function()
+      return ctx
+    end
+
+    local focus_calls = {}
+    buffer.focus = function(c, opts)
+      table.insert(focus_calls, opts.buffer_type)
+      vim.cmd("rightbelow split")
+      local b = opts.buffer_type == buffer.BUFFER_TYPE.OPLOG and oplog_buf or log_buf
+      vim.api.nvim_win_set_buf(0, b)
+      return c
+    end
+
+    -- :Jj toggle opens log when hidden, then closes it when visible
+    commands.Jj({ fargs = { "toggle" }, smods = {}, bang = false, range = 0, line1 = 1, line2 = 1 })
+    eq({ buffer.BUFFER_TYPE.LOG }, focus_calls)
+    eq(2, #vim.api.nvim_tabpage_list_wins(0))
+
+    commands.Jj({ fargs = { "toggle" }, smods = {}, bang = false, range = 0, line1 = 1, line2 = 1 })
+    eq(1, #vim.api.nvim_tabpage_list_wins(0))
+    eq(main_win, vim.api.nvim_get_current_win())
+
+    -- :Jj! (bang with no args) toggles log, and :Jj! oplog toggles oplog
+    commands.Jj({ fargs = {}, smods = {}, bang = true, range = 0, line1 = 1, line2 = 1 })
+    eq(2, #vim.api.nvim_tabpage_list_wins(0))
+    commands.Jj({ fargs = {}, smods = {}, bang = true, range = 0, line1 = 1, line2 = 1 })
+    eq(1, #vim.api.nvim_tabpage_list_wins(0))
+
+    commands.Jj({ fargs = { "oplog" }, smods = {}, bang = true, range = 0, line1 = 1, line2 = 1 })
+    eq(3, #focus_calls)
+    eq(buffer.BUFFER_TYPE.OPLOG, focus_calls[3])
+    eq(2, #vim.api.nvim_tabpage_list_wins(0))
+    commands.Jj({ fargs = { "oplog" }, smods = {}, bang = true, range = 0, line1 = 1, line2 = 1 })
+    eq(1, #vim.api.nvim_tabpage_list_wins(0))
+
+    vim.cmd("tabclose!")
+    jujutsu.get_root = orig_get_root
+    context.get_context = orig_get_context
+    buffer.focus = orig_focus
+    for _, b in ipairs({ log_buf, oplog_buf }) do
+      if vim.api.nvim_buf_is_valid(b) then
+        vim.api.nvim_buf_delete(b, { force = true })
+      end
+    end
+  end)
 end)

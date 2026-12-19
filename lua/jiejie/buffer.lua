@@ -145,6 +145,38 @@ function M.focus(ctx, opts)
   return ctx
 end
 
+--- Toggle visibility of a jiejie log buffer in the current tabpage
+--- @param ctx Context context
+--- @param opts? {vertical?: boolean, buffer_type?: JiejieBufferType, change?: Change}
+--- @return boolean opened True if opened/focused, false if closed
+function M.toggle(ctx, opts)
+  local helpers = require("jiejie.log_buffer_helpers")
+  local lopts = opts or {}
+  local target_buf
+  if lopts.buffer_type == M.BUFFER_TYPE.OPLOG then
+    target_buf = ctx.bufs and ctx.bufs.oplog
+  elseif lopts.buffer_type == M.BUFFER_TYPE.EVOLOG then
+    target_buf = ctx.bufs and ctx.bufs.evolog
+  else
+    target_buf = ctx.bufs and ctx.bufs.log
+  end
+  target_buf = helpers.is_valid(target_buf)
+  if target_buf then
+    for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.api.nvim_win_get_buf(winid) == target_buf then
+        if #vim.api.nvim_tabpage_list_wins(0) > 1 then
+          vim.api.nvim_win_close(winid, false)
+        else
+          vim.api.nvim_buf_delete(target_buf, { force = false })
+        end
+        return false
+      end
+    end
+  end
+  M.focus(ctx, opts)
+  return true
+end
+
 --- Register keymap groups with which-key if available
 --- @param buf number Buffer ID
 --- @param groups? {key: string, group: string, visual?: boolean, with_force?: boolean, trigger?: boolean}[] Group definitions

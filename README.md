@@ -177,7 +177,8 @@ coalesce(try(signature.email().local(), ""), email_placeholder)
 
 | Command                    | Description                                                                                                                |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `:J` / `:Jj` / `:JJ`       | Open or focus the status log buffer                                                                                        |
+| `:J` / `:Jj` / `:JJ`       | Open or focus the status log buffer (`!` toggles visibility)                                                               |
+| `:J toggle [log\|oplog\|evolog]` | Toggle visibility of the status log, operation log, or evolution log window                                         |
 | `:J [args]`                | Run any `jj` CLI command (`:J!` adds `--ignore-immutable`)                                                                 |
 | `:J log [file...]`         | Open status log, optionally filtered to specific file(s)                                                                   |
 | `:J oplog`                 | Open the operation log buffer                                                                                              |

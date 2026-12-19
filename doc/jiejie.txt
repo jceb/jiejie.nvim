@@ -97,6 +97,11 @@ COMMANDS                                                       *jiejie-commands*
                         (defaults to `@`). See |jiejie-evolog-maps|.
                         |:Jj| oplog: opens the oplog view. See
                         |jiejie-oplog-maps|.
+                        |:Jj| toggle [log|oplog|evolog]: toggles the visibility
+                        of the log, oplog, or evolog window.
+                        |:Jj!| [log|oplog|evolog]: toggles the corresponding
+                        log window (`!` on other subcommands passes
+                        `--ignore-immutable`).
 
                                                                    *:Jdiffsplit*
 :Jdiffsplit [object]    Perform a |vimdiff| against the given file, or if a

@@ -93,6 +93,11 @@ local commands = {
         vim.notify("Failed to load file's change history: " .. args[1], vim.log.levels.ERROR)
       end
     end
+    local largs = args or {}
+    if lopts.force and #largs == 0 then
+      api.toggle_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.LOG })
+      return
+    end
     api.show_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.LOG })
   end,
 
@@ -101,6 +106,10 @@ local commands = {
   --- @param opts? {force?: boolean, vertical?: boolean} Options
   oplog = function(ctx, cmd, args, opts)
     local lopts = opts or {}
+    if lopts.force then
+      api.toggle_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.OPLOG })
+      return
+    end
     api.show_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.OPLOG })
   end,
 
@@ -111,7 +120,28 @@ local commands = {
     local lopts = opts or {}
     local largs = args or {}
     local change = #largs > 0 and api.construct_dummy_change(largs[1]) or api.construct_dummy_change("@")
+    if lopts.force then
+      api.toggle_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.EVOLOG, change = change })
+      return
+    end
     api.show_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.EVOLOG, change = change })
+  end,
+
+  --- @param ctx Context context
+  --- @param args string[] Arguments for command
+  --- @param opts? {force?: boolean, vertical?: boolean} Options
+  toggle = function(ctx, cmd, args, opts)
+    local lopts = opts or {}
+    local largs = args or {}
+    local target = largs[1] or "log"
+    if target == "oplog" then
+      api.toggle_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.OPLOG })
+    elseif target == "evolog" then
+      local change = largs[2] and api.construct_dummy_change(largs[2]) or api.construct_dummy_change("@")
+      api.toggle_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.EVOLOG, change = change })
+    else
+      api.toggle_log(ctx, { vertical = lopts.vertical, buffer_type = buffer.BUFFER_TYPE.LOG })
+    end
   end,
 
   --- @param ctx Context context
@@ -472,7 +502,7 @@ end
 
 --- Configure commands
 function M.setup()
-  local cmdOpts = { desc = "Jujutsu command wrapper - shows log when no argument is provided", nargs = "*", range = 2, complete = "file" }
+  local cmdOpts = { desc = "Jujutsu command wrapper - shows log when no argument is provided", nargs = "*", range = 2, bang = true, complete = "file" }
   if vim.fn.exists(":J") ~= 2 then
     vim.api.nvim_create_user_command("J", M.Jj, cmdOpts)
   end

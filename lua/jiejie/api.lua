@@ -389,6 +389,16 @@ function M.show_log(ctx, opts)
   return ctx
 end
 
+--- Toggle visibility of a jiejie log window in the current tabpage
+--- @param ctx Context context
+--- @param opts? {vertical?: boolean, buffer_type?: JiejieBufferType, change?: Change} Options
+--- @return boolean opened True if opened/focused, false if closed
+function M.toggle_log(ctx, opts)
+  assert(ctx, "Context not provided: ctx")
+  local lopts = opts or {}
+  return buffer.toggle(ctx, { vertical = lopts.vertical or false, buffer_type = lopts.buffer_type, change = lopts.change })
+end
+
 --- List workspaces afresh via `jj workspace list`
 --- @param ctx Context Context
 --- @param callback fun(workspaces: Workspace[]) Callback receiving parsed workspaces
