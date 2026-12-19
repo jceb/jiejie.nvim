@@ -93,6 +93,12 @@ parentheses).
   Unicode-delimited `jj` templates paired with `lua/jiejie/parsers.lua`. Any
   change to a template must be mirrored in `parsers.lua` and covered by unit
   tests in `tests/jiejie_spec.lua`.
-- **Documentation**: When adding or changing commands, configuration options, or
-  keybindings, update the corresponding Vim help files in `doc/` and
-  `README.md`.
+- **Documentation & Roadmap**:
+  - When adding or changing commands, configuration options, or keybindings,
+    update the corresponding Vim help files in `doc/` and `README.md`.
+  - Always update `README.md` for every larger change (features, workflows,
+    requirements, configuration, or notable behavior).
+  - Always record an entry in `ROADMAP.md` for larger changes. If an entry
+    already exists in `ROADMAP.md`, do not delete it upon completion—mark it
+    completed (`- [x]`), update its description if needed, and move it under
+    `## Completed`.
